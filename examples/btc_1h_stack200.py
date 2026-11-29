@@ -1,0 +1,546 @@
+#!/usr/bin/env python3
+"""BTC 現貨 1 小時：7 / 14 / 25 多頭排列，而且 MA25 當根站上 MA200。
+
+進場（不看未來，用當根收盤才知道）：
+  前一根 MA25 <= MA200，當根 MA25 > MA200，
+  同時 MA7 > MA14 > MA25，收盤 > MA7，收盤 > MA200。
+  進場價 = 該根收盤。已有持倉不再進。
+
+出場（從下一根收盤開始看）：
+  MA7 > MA14 > MA25 > MA200 不再成立，或收盤 < MA200。
+  出場價 = 該根收盤。
+  收盤只跌破 MA7、三條均線仍多頭且都在 MA200 上，不出場。
+
+報酬未扣手續費與滑價。另列幣安合約慣用的來回 0.08%。
+加總是各筆相加，不是複利。
+
+用法:
+  python3 examples/btc_1h_stack200.py --days 30 --html docs/btc-1h-stack200-30d/index.html
+"""
+
+from __future__ import annotations
+
+import argparse
+import io
+import json
+import sys
+import zipfile
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from html import escape
+from pathlib import Path
+from typing import Optional, Sequence
+from urllib.request import Request, urlopen
+from zoneinfo import ZoneInfo
+
+import numpy as np
+import pandas as pd
+
+TPE = ZoneInfo("Asia/Taipei")
+VISION = "https://data.binance.vision/data/spot"
+FEE_ROUND_TRIP = 0.0008
+
+
+@dataclass(frozen=True)
+class Trade:
+    entry_idx: int
+    exit_idx: Optional[int]
+    entry_price: float
+    exit_price: Optional[float]
+    reason: str
+
+    @property
+    def closed(self) -> bool:
+        return self.exit_idx is not None and self.exit_price is not None
+
+    @property
+    def pnl_pct(self) -> Optional[float]:
+        if not self.closed:
+            return None
+        return self.exit_price / self.entry_price - 1.0
+
+
+def sma(close: np.ndarray, n: int) -> np.ndarray:
+    out = np.full(len(close), np.nan)
+    if n <= 0 or len(close) < n:
+        return out
+    csum = np.cumsum(close, dtype=float)
+    out[n - 1 :] = (csum[n - 1 :] - np.concatenate([[0.0], csum[:-n]])) / n
+    return out
+
+
+def _finite(*vals: float) -> bool:
+    return all(np.isfinite(v) for v in vals)
+
+
+def entry_bar(
+    close: np.ndarray,
+    ma7: np.ndarray,
+    ma14: np.ndarray,
+    ma25: np.ndarray,
+    ma200: np.ndarray,
+    i: int,
+) -> bool:
+    """MA25 剛站上 MA200，而且 7 > 14 > 25、收盤在 MA7 與 MA200 之上。"""
+    if i < 1:
+        return False
+    c, a7, a14, a25, a200 = (float(close[i]), float(ma7[i]), float(ma14[i]), float(ma25[i]), float(ma200[i]))
+    p25, p200 = float(ma25[i - 1]), float(ma200[i - 1])
+    if not _finite(c, a7, a14, a25, a200, p25, p200):
+        return False
+    crossed = p25 <= p200 and a25 > a200
+    stacked = a7 > a14 > a25
+    return bool(crossed and stacked and c > a7 and c > a200)
+
+
+def regime_broken(
+    close: np.ndarray,
+    ma7: np.ndarray,
+    ma14: np.ndarray,
+    ma25: np.ndarray,
+    ma200: np.ndarray,
+    i: int,
+) -> Optional[str]:
+    """多頭排列或站上 MA200 結束。只跌破 MA7 不算。"""
+    c, a7, a14, a25, a200 = (float(close[i]), float(ma7[i]), float(ma14[i]), float(ma25[i]), float(ma200[i]))
+    if not _finite(c, a7, a14, a25, a200):
+        return None
+    reasons = []
+    if not (a7 > a14 > a25 > a200):
+        reasons.append("排列破壞")
+    if c < a200:
+        reasons.append("收盤跌破MA200")
+    if not reasons:
+        return None
+    return "+".join(reasons)
+
+
+def simulate(
+    close: np.ndarray,
+    ma7: np.ndarray,
+    ma14: np.ndarray,
+    ma25: np.ndarray,
+    ma200: np.ndarray,
+    *,
+    entry_from: int = 0,
+    entry_to: Optional[int] = None,
+) -> list[Trade]:
+    """進場時間落在 [entry_from, entry_to]（含）才算一筆。出場可以在窗之後。"""
+    n = len(close)
+    last = n - 1 if entry_to is None else min(entry_to, n - 1)
+    trades: list[Trade] = []
+    i = max(1, entry_from)
+    while i <= last:
+        if not entry_bar(close, ma7, ma14, ma25, ma200, i):
+            i += 1
+            continue
+        entry_i = i
+        exit_i: Optional[int] = None
+        reason = "open"
+        j = i + 1
+        while j < n:
+            why = regime_broken(close, ma7, ma14, ma25, ma200, j)
+            if why:
+                exit_i = j
+                reason = why
+                break
+            j += 1
+        if exit_i is None:
+            trades.append(
+                Trade(entry_i, None, float(close[entry_i]), None, "open")
+            )
+            break
+        trades.append(
+            Trade(entry_i, exit_i, float(close[entry_i]), float(close[exit_i]), reason)
+        )
+        i = exit_i + 1
+    return trades
+
+
+def rejected_crosses(
+    close: np.ndarray,
+    ma7: np.ndarray,
+    ma14: np.ndarray,
+    ma25: np.ndarray,
+    ma200: np.ndarray,
+    *,
+    entry_from: int = 0,
+    entry_to: Optional[int] = None,
+) -> list[tuple[int, str]]:
+    """MA25 剛站上 MA200，但當根不是多頭排列或收盤不在均線上。"""
+    n = len(close)
+    last = n - 1 if entry_to is None else min(entry_to, n - 1)
+    out: list[tuple[int, str]] = []
+    for i in range(max(1, entry_from), last + 1):
+        c, a7, a14, a25, a200 = (float(close[i]), float(ma7[i]), float(ma14[i]), float(ma25[i]), float(ma200[i]))
+        p25, p200 = float(ma25[i - 1]), float(ma200[i - 1])
+        if not _finite(c, a7, a14, a25, a200, p25, p200):
+            continue
+        if not (p25 <= p200 and a25 > a200):
+            continue
+        if entry_bar(close, ma7, ma14, ma25, ma200, i):
+            continue
+        why = []
+        if not (a7 > a14):
+            why.append("MA7≤MA14")
+        elif not (a14 > a25):
+            why.append("MA14≤MA25")
+        if not (c > a7):
+            why.append("收盤≤MA7")
+        if not (c > a200):
+            why.append("收盤≤MA200")
+        out.append((i, "、".join(why) if why else "未進場"))
+    return out
+
+
+def _vision_zip(url: str) -> list[tuple]:
+    req = Request(url, headers={"User-Agent": "Mozilla/5.0"})
+    with urlopen(req, timeout=60) as resp:
+        raw = resp.read()
+    zf = zipfile.ZipFile(io.BytesIO(raw))
+    rows = []
+    for line in zf.read(zf.namelist()[0]).decode().strip().splitlines():
+        p = line.split(",")
+        ts = int(float(p[0]))
+        if ts > 10_000_000_000_000:
+            ts /= 1_000_000
+        elif ts > 10_000_000_000:
+            ts /= 1000
+        ot = datetime.fromtimestamp(ts, TPE)
+        o, h, l, c = (float(p[1]), float(p[2]), float(p[3]), float(p[4]))
+        v = float(p[5])
+        rows.append((ot, o, h, l, c, v))
+    return rows
+
+
+def load_btcusdt_1h(start: datetime, end: datetime) -> pd.DataFrame:
+    """現貨 BTCUSDT 1h。月檔沒有的月份改抓日檔。時間為 Asia/Taipei。"""
+    if start.tzinfo is None or end.tzinfo is None:
+        raise ValueError("start/end 需要時區")
+    rows: list[tuple] = []
+    cursor = datetime(start.year, start.month, 1, tzinfo=TPE)
+    end_month = datetime(end.year, end.month, 1, tzinfo=TPE)
+    while cursor <= end_month:
+        ym = cursor.strftime("%Y-%m")
+        url = f"{VISION}/monthly/klines/BTCUSDT/1h/BTCUSDT-1h-{ym}.zip"
+        try:
+            rows.extend(_vision_zip(url))
+        except Exception:
+            day = cursor
+            next_month = (cursor.replace(day=28) + timedelta(days=4)).replace(day=1)
+            while day < next_month and day <= end + timedelta(days=1):
+                ds = day.strftime("%Y-%m-%d")
+                daily = f"{VISION}/daily/klines/BTCUSDT/1h/BTCUSDT-1h-{ds}.zip"
+                try:
+                    rows.extend(_vision_zip(daily))
+                except Exception:
+                    if day.date() < end.date():
+                        pass
+                    else:
+                        break
+                day += timedelta(days=1)
+        if cursor.month == 12:
+            cursor = cursor.replace(year=cursor.year + 1, month=1)
+        else:
+            cursor = cursor.replace(month=cursor.month + 1)
+    if not rows:
+        raise RuntimeError("沒有抓到 BTCUSDT 1h")
+    frame = pd.DataFrame(rows, columns=["time", "open", "high", "low", "close", "volume"])
+    frame = frame.drop_duplicates("time").sort_values("time")
+    frame = frame[(frame["time"] >= start) & (frame["time"] <= end)]
+    return frame.set_index("time")
+
+
+def prepare(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    close = df["close"].to_numpy(float)
+    return close, sma(close, 7), sma(close, 14), sma(close, 25), sma(close, 200)
+
+
+def excursion(df: pd.DataFrame, trade: Trade) -> tuple[float, float]:
+    """持有期間（含進出場那根）最高 / 最低相對進場價。"""
+    end = trade.exit_idx if trade.exit_idx is not None else len(df) - 1
+    high = float(df["high"].iloc[trade.entry_idx : end + 1].max())
+    low = float(df["low"].iloc[trade.entry_idx : end + 1].min())
+    return high / trade.entry_price - 1.0, low / trade.entry_price - 1.0
+
+
+def _fmt_ts(ts: datetime) -> str:
+    return ts.strftime("%Y-%m-%d %H:%M")
+
+
+def summarize(trades: Sequence[Trade]) -> dict:
+    closed = [t for t in trades if t.closed]
+    pnls = [t.pnl_pct for t in closed if t.pnl_pct is not None]
+    wins = sum(1 for p in pnls if p > 0)
+    return {
+        "n": len(trades),
+        "closed": len(closed),
+        "open": sum(1 for t in trades if not t.closed),
+        "wins": wins,
+        "win_rate": (wins / len(pnls)) if pnls else None,
+        "avg": float(np.mean(pnls)) if pnls else None,
+        "sum": float(np.sum(pnls)) if pnls else None,
+        "net_sum": float(np.sum(pnls) - FEE_ROUND_TRIP * len(pnls)) if pnls else None,
+    }
+
+
+def render_html(
+    df: pd.DataFrame,
+    trades: Sequence[Trade],
+    rejected: Sequence[tuple[int, str]],
+    *,
+    window_start: datetime,
+    window_end: datetime,
+) -> str:
+    stats = summarize(trades)
+    ma7 = sma(df["close"].to_numpy(float), 7)
+    ma14 = sma(df["close"].to_numpy(float), 14)
+    ma25 = sma(df["close"].to_numpy(float), 25)
+    ma200 = sma(df["close"].to_numpy(float), 200)
+
+    def card(trade: Trade) -> str:
+        et = df.index[trade.entry_idx]
+        xt = df.index[trade.exit_idx] if trade.exit_idx is not None else None
+        mfe, mae = excursion(df, trade)
+        pnl = trade.pnl_pct
+        pnl_txt = f"{pnl * 100:+.2f}%" if pnl is not None else "未平"
+        hold = (trade.exit_idx - trade.entry_idx) if trade.exit_idx is not None else "—"
+        net = (pnl - FEE_ROUND_TRIP) * 100 if pnl is not None else None
+        net_txt = f"{net:+.2f}%" if net is not None else "—"
+        return f"""
+        <article class="card">
+          <div class="row"><span>進場</span><b>{escape(_fmt_ts(et))}　{trade.entry_price:,.2f}</b></div>
+          <div class="row"><span>出場</span><b>{escape(_fmt_ts(xt) if xt else "—")}　{"" if trade.exit_price is None else f"{trade.exit_price:,.2f}"}</b></div>
+          <div class="row"><span>原因</span><b>{escape(trade.reason)}</b></div>
+          <div class="row"><span>持有</span><b>{hold} 根</b></div>
+          <div class="row"><span>報酬</span><b class="{'up' if pnl and pnl > 0 else 'down'}">{pnl_txt}</b></div>
+          <div class="row"><span>扣 0.08% 來回</span><b>{net_txt}</b></div>
+          <div class="row"><span>持有高 / 低</span><b>{mfe * 100:+.2f}% / {mae * 100:+.2f}%</b></div>
+        </article>
+        """
+
+    rej_rows = []
+    for i, why in rejected:
+        ts = df.index[i]
+        rej_rows.append(
+            f"<li>{escape(_fmt_ts(ts))}　收盤 {df['close'].iloc[i]:,.2f}　{escape(why)}</li>"
+        )
+    rej_html = "\n".join(rej_rows) if rej_rows else "<li>沒有</li>"
+
+    # chart around the first trade, or the last 48 bars of the window
+    if trades:
+        center = trades[0].entry_idx
+        left = max(0, center - 36)
+        right = min(len(df) - 1, (trades[0].exit_idx or center) + 12)
+    else:
+        right = len(df) - 1
+        left = max(0, right - 48)
+    sl = df.iloc[left : right + 1]
+    payload = {
+        "t": [ts.strftime("%m-%d %H:%M") for ts in sl.index],
+        "o": sl["open"].tolist(),
+        "h": sl["high"].tolist(),
+        "l": sl["low"].tolist(),
+        "c": sl["close"].tolist(),
+        "ma7": [None if np.isnan(v) else float(v) for v in ma7[left : right + 1]],
+        "ma14": [None if np.isnan(v) else float(v) for v in ma14[left : right + 1]],
+        "ma25": [None if np.isnan(v) else float(v) for v in ma25[left : right + 1]],
+        "ma200": [None if np.isnan(v) else float(v) for v in ma200[left : right + 1]],
+        "entry": [df.index[t.entry_idx].strftime("%m-%d %H:%M") for t in trades],
+        "exit": [
+            df.index[t.exit_idx].strftime("%m-%d %H:%M") if t.exit_idx is not None else None
+            for t in trades
+        ],
+    }
+    win_txt = "—"
+    if stats["win_rate"] is not None:
+        win_txt = f"{stats['wins']}/{stats['closed']}　{stats['win_rate'] * 100:.1f}%"
+    sum_txt = "—" if stats["sum"] is None else f"{stats['sum'] * 100:+.2f}%"
+    net_txt = "—" if stats["net_sum"] is None else f"{stats['net_sum'] * 100:+.2f}%"
+    cards = "\n".join(card(t) for t in trades) or "<p class='empty'>這 30 天沒有進場。</p>"
+    data_json = json.dumps(payload)
+    sum_class = "up" if stats["sum"] and stats["sum"] > 0 else "down"
+    page = """<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>BTC 1h 多頭排列上 MA200　30 天</title>
+  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; background: #0b0e11; color: #e6edf3;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
+    }
+    .page { max-width: 720px; margin: 0 auto; padding: 16px 14px 40px; }
+    h1 { font-size: 20px; margin: 0 0 8px; }
+    h2 { font-size: 15px; margin: 22px 0 8px; }
+    p, li { color: #c9d1d9; font-size: 14px; line-height: 1.55; }
+    .muted { color: #8b949e; }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }
+    .stat {
+      background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+      padding: 10px 12px; min-width: 120px;
+    }
+    .stat b { display: block; font-size: 18px; margin-top: 2px; }
+    .card {
+      background: #161b22; border: 1px solid #30363d; border-radius: 12px;
+      padding: 8px 12px; margin: 8px 0 14px;
+    }
+    .row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-bottom: 1px solid #21262d; font-size: 14px; }
+    .row span { color: #8b949e; }
+    .up { color: #3fb950; }
+    .down { color: #f85149; }
+    ol { padding-left: 18px; }
+    #chart { height: 460px; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <h1>BTC 1 小時　7／14／25 多頭排列上 MA200</h1>
+    <p class="muted">現貨 BTCUSDT。進場窗 __WIN_START__ → __WIN_END__（台北）。資料到最後一根已收的 1 小時 K。</p>
+    <div class="stats">
+      <div class="stat">筆數<b>__CLOSED__ 平 / __OPEN__ 未平</b></div>
+      <div class="stat">勝率<b>__WIN_TXT__</b></div>
+      <div class="stat">加總<b class="__SUM_CLASS__">__SUM_TXT__</b></div>
+      <div class="stat">扣 0.08%<b>__NET_TXT__</b></div>
+    </div>
+    <h2>規則</h2>
+    <ol>
+      <li>均線是收盤價的簡單移動平均。MA200 用進場窗之前的 K 線暖機。</li>
+      <li>進場：前一根 MA25 ≤ MA200，當根 MA25 &gt; MA200，而且 MA7 &gt; MA14 &gt; MA25，收盤 &gt; MA7、收盤 &gt; MA200。進場價是該根收盤。</li>
+      <li>出場：之後第一根不再是 MA7 &gt; MA14 &gt; MA25 &gt; MA200，或收盤跌破 MA200。出場價是該根收盤。收盤只碰到 MA7 下面、排列還在，不出場。</li>
+      <li>同一時間只持有一筆。報酬 = 出場價 / 進場價 − 1，未扣手續費。扣 0.08% 是另列的來回估，不是成交假設。</li>
+    </ol>
+    <h2>交易</h2>
+    __CARDS__
+    <div id="chart"></div>
+    <h2>MA25 站上了 MA200，但這根沒進</h2>
+    <ul>
+      __REJ__
+    </ul>
+  </div>
+  <script>
+    const D = __DATA_JSON__;
+    const candle = {
+      type: "candlestick", x: D.t, open: D.o, high: D.h, low: D.l, close: D.c,
+      increasing: {line: {color: "#3fb950"}, fillcolor: "#3fb950"},
+      decreasing: {line: {color: "#f85149"}, fillcolor: "#f85149"},
+      name: "BTC"
+    };
+    const line = (y, name, color) => ({type: "scatter", mode: "lines", x: D.t, y: y, name: name, line: {color: color, width: 1.4}});
+    const layout = {
+      paper_bgcolor: "#0b0e11", plot_bgcolor: "#0b0e11",
+      font: {color: "#e6edf3", size: 11},
+      margin: {l: 56, r: 12, t: 10, b: 28},
+      legend: {orientation: "h", y: 1.12},
+      xaxis: {rangeslider: {visible: false}, gridcolor: "#21262d"},
+      yaxis: {gridcolor: "#21262d"},
+      shapes: []
+    };
+    D.entry.forEach((t) => layout.shapes.push({type: "line", x0: t, x1: t, y0: 0, y1: 1, yref: "paper", line: {color: "#f0b90b", width: 1}}));
+    D.exit.forEach((t) => { if (t) layout.shapes.push({type: "line", x0: t, x1: t, y0: 0, y1: 1, yref: "paper", line: {color: "#f85149", width: 1}}); });
+    Plotly.newPlot("chart", [
+      candle,
+      line(D.ma7, "MA7", "#f0b90b"),
+      line(D.ma14, "MA14", "#4dd0e1"),
+      line(D.ma25, "MA25", "#d28cff"),
+      line(D.ma200, "MA200", "#8d6e63")
+    ], layout, {displayModeBar: false, responsive: true});
+  </script>
+</body>
+</html>
+"""
+    return (
+        page.replace("__WIN_START__", escape(_fmt_ts(window_start)))
+        .replace("__WIN_END__", escape(_fmt_ts(window_end)))
+        .replace("__CLOSED__", str(stats["closed"]))
+        .replace("__OPEN__", str(stats["open"]))
+        .replace("__WIN_TXT__", win_txt)
+        .replace("__SUM_CLASS__", sum_class)
+        .replace("__SUM_TXT__", sum_txt)
+        .replace("__NET_TXT__", net_txt)
+        .replace("__CARDS__", cards)
+        .replace("__REJ__", rej_html)
+        .replace("__DATA_JSON__", data_json)
+    )
+
+
+def run_backtest(days: int = 30) -> tuple[pd.DataFrame, list[Trade], list[tuple[int, str]], datetime, datetime]:
+    # 先探最後一根：抓今天與昨天的日檔，沒有就退回已知月份。
+    probe_end = datetime.now(TPE)
+    probe_start = probe_end - timedelta(days=3)
+    tail = load_btcusdt_1h(probe_start, probe_end)
+    last = tail.index[-1].to_pydatetime()
+    window_end = last
+    window_start = last - timedelta(days=days)
+    warmup_start = window_start - timedelta(days=21)
+    df = load_btcusdt_1h(warmup_start, window_end)
+    close, ma7, ma14, ma25, ma200 = prepare(df)
+    times = list(df.index)
+    entry_from = next(i for i, ts in enumerate(times) if ts.to_pydatetime() >= window_start)
+    entry_to = len(df) - 1
+    trades = simulate(
+        close, ma7, ma14, ma25, ma200, entry_from=entry_from, entry_to=entry_to
+    )
+    rejected = rejected_crosses(
+        close, ma7, ma14, ma25, ma200, entry_from=entry_from, entry_to=entry_to
+    )
+    return df, trades, rejected, times[entry_from].to_pydatetime(), times[entry_to].to_pydatetime()
+
+
+def main(argv: Optional[Sequence[str]] = None) -> int:
+    parser = argparse.ArgumentParser(description="BTC 1h 多頭排列上 MA200，回測最近 N 天")
+    parser.add_argument("--days", type=int, default=30)
+    parser.add_argument("--html", type=Path, default=None)
+    args = parser.parse_args(argv)
+    df, trades, rejected, window_start, window_end = run_backtest(args.days)
+    stats = summarize(trades)
+    print(f"窗 {window_start:%Y-%m-%d %H:%M} → {window_end:%Y-%m-%d %H:%M} 台北")
+    sum_txt = "—" if stats["sum"] is None else f"{stats['sum'] * 100:+.2f}%"
+    net_txt = "—" if stats["net_sum"] is None else f"{stats['net_sum'] * 100:+.2f}%"
+    print(
+        f"平倉 {stats['closed']}  未平 {stats['open']}  "
+        f"勝 {stats['wins']}  加總 {sum_txt}  扣0.08% {net_txt}"
+    )
+    close, ma7, ma14, ma25, ma200 = prepare(df)
+    for t in trades:
+        et = df.index[t.entry_idx]
+        xt = df.index[t.exit_idx] if t.exit_idx is not None else None
+        pnl = "" if t.pnl_pct is None else f"{t.pnl_pct*100:+.2f}%"
+        mfe, mae = excursion(df, t)
+        print(
+            f"{et:%Y-%m-%d %H:%M} {t.entry_price:.2f} -> "
+            f"{xt:%Y-%m-%d %H:%M} {t.exit_price:.2f}  {pnl}  {t.reason}  "
+            f"高{mfe*100:+.2f}% 低{mae*100:+.2f}%"
+            if xt is not None and t.exit_price is not None
+            else f"{et:%Y-%m-%d %H:%M} {t.entry_price:.2f} 未平"
+        )
+        i = t.entry_idx
+        print(
+            f"  進場均線 MA7 {ma7[i]:.2f}  MA14 {ma14[i]:.2f}  MA25 {ma25[i]:.2f}  MA200 {ma200[i]:.2f}"
+        )
+        if t.exit_idx is not None:
+            j = t.exit_idx
+            print(
+                f"  出場均線 MA7 {ma7[j]:.2f}  MA14 {ma14[j]:.2f}  MA25 {ma25[j]:.2f}  MA200 {ma200[j]:.2f}"
+            )
+    if rejected:
+        print("沒進的穿越：")
+        for i, why in rejected:
+            print(f"  {df.index[i]:%Y-%m-%d %H:%M} {df['close'].iloc[i]:.2f}  {why}")
+    else:
+        print("沒有「MA25 站上 MA200 但條件不足」的 K")
+    if args.html:
+        args.html.parent.mkdir(parents=True, exist_ok=True)
+        args.html.write_text(
+            render_html(df, trades, rejected, window_start=window_start, window_end=window_end),
+            encoding="utf-8",
+        )
+        print(f"html {args.html}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
