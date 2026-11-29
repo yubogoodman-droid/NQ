@@ -284,6 +284,35 @@ def summarize(trades: Sequence[Trade]) -> dict:
     }
 
 
+def _chart_payload(
+    df: pd.DataFrame,
+    ma7: np.ndarray,
+    ma14: np.ndarray,
+    ma25: np.ndarray,
+    ma200: np.ndarray,
+    left: int,
+    right: int,
+    trades: Sequence[Trade],
+) -> dict:
+    sl = df.iloc[left : right + 1]
+    return {
+        "t": [ts.strftime("%m-%d %H:%M") for ts in sl.index],
+        "o": sl["open"].tolist(),
+        "h": sl["high"].tolist(),
+        "l": sl["low"].tolist(),
+        "c": sl["close"].tolist(),
+        "ma7": [None if np.isnan(v) else float(v) for v in ma7[left : right + 1]],
+        "ma14": [None if np.isnan(v) else float(v) for v in ma14[left : right + 1]],
+        "ma25": [None if np.isnan(v) else float(v) for v in ma25[left : right + 1]],
+        "ma200": [None if np.isnan(v) else float(v) for v in ma200[left : right + 1]],
+        "entry": [df.index[t.entry_idx].strftime("%m-%d %H:%M") for t in trades],
+        "exit": [
+            df.index[t.exit_idx].strftime("%m-%d %H:%M") if t.exit_idx is not None else None
+            for t in trades
+        ],
+    }
+
+
 def render_html(
     df: pd.DataFrame,
     trades: Sequence[Trade],
@@ -291,6 +320,7 @@ def render_html(
     *,
     window_start: datetime,
     window_end: datetime,
+    days: int,
 ) -> str:
     stats = summarize(trades)
     ma7 = sma(df["close"].to_numpy(float), 7)
@@ -327,45 +357,32 @@ def render_html(
         )
     rej_html = "\n".join(rej_rows) if rej_rows else "<li>沒有</li>"
 
-    # chart around the first trade, or the last 48 bars of the window
-    if trades:
-        center = trades[0].entry_idx
-        left = max(0, center - 36)
-        right = min(len(df) - 1, (trades[0].exit_idx or center) + 12)
-    else:
-        right = len(df) - 1
-        left = max(0, right - 48)
-    sl = df.iloc[left : right + 1]
-    payload = {
-        "t": [ts.strftime("%m-%d %H:%M") for ts in sl.index],
-        "o": sl["open"].tolist(),
-        "h": sl["high"].tolist(),
-        "l": sl["low"].tolist(),
-        "c": sl["close"].tolist(),
-        "ma7": [None if np.isnan(v) else float(v) for v in ma7[left : right + 1]],
-        "ma14": [None if np.isnan(v) else float(v) for v in ma14[left : right + 1]],
-        "ma25": [None if np.isnan(v) else float(v) for v in ma25[left : right + 1]],
-        "ma200": [None if np.isnan(v) else float(v) for v in ma200[left : right + 1]],
-        "entry": [df.index[t.entry_idx].strftime("%m-%d %H:%M") for t in trades],
-        "exit": [
-            df.index[t.exit_idx].strftime("%m-%d %H:%M") if t.exit_idx is not None else None
-            for t in trades
-        ],
-    }
+    blocks: list[str] = []
+    charts: list[dict] = []
+    if not trades:
+        blocks.append("<p class='empty'>這段沒有進場。</p>")
+    for n, trade in enumerate(trades):
+        end = trade.exit_idx if trade.exit_idx is not None else len(df) - 1
+        left = max(0, trade.entry_idx - 24)
+        right = min(len(df) - 1, end + 12)
+        charts.append(_chart_payload(df, ma7, ma14, ma25, ma200, left, right, [trade]))
+        blocks.append(card(trade))
+        blocks.append(f'<div id="chart-{n}" class="chart"></div>')
     win_txt = "—"
     if stats["win_rate"] is not None:
         win_txt = f"{stats['wins']}/{stats['closed']}　{stats['win_rate'] * 100:.1f}%"
     sum_txt = "—" if stats["sum"] is None else f"{stats['sum'] * 100:+.2f}%"
     net_txt = "—" if stats["net_sum"] is None else f"{stats['net_sum'] * 100:+.2f}%"
-    cards = "\n".join(card(t) for t in trades) or "<p class='empty'>這 30 天沒有進場。</p>"
-    data_json = json.dumps(payload)
+    avg_txt = "—" if stats["avg"] is None else f"{stats['avg'] * 100:+.2f}%"
+    cards = "\n".join(blocks)
+    data_json = json.dumps(charts)
     sum_class = "up" if stats["sum"] and stats["sum"] > 0 else "down"
     page = """<!DOCTYPE html>
 <html lang="zh-Hant">
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>BTC 1h 多頭排列上 MA200　30 天</title>
+  <title>BTC 1h 多頭排列上 MA200　__DAYS__ 天</title>
   <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     * { box-sizing: border-box; }
@@ -393,7 +410,7 @@ def render_html(
     .up { color: #3fb950; }
     .down { color: #f85149; }
     ol { padding-left: 18px; }
-    #chart { height: 460px; }
+    .chart { height: 420px; margin: 0 0 18px; }
   </style>
 </head>
 <body>
@@ -403,6 +420,7 @@ def render_html(
     <div class="stats">
       <div class="stat">筆數<b>__CLOSED__ 平 / __OPEN__ 未平</b></div>
       <div class="stat">勝率<b>__WIN_TXT__</b></div>
+      <div class="stat">平均<b>__AVG_TXT__</b></div>
       <div class="stat">加總<b class="__SUM_CLASS__">__SUM_TXT__</b></div>
       <div class="stat">扣 0.08%<b>__NET_TXT__</b></div>
     </div>
@@ -415,45 +433,47 @@ def render_html(
     </ol>
     <h2>交易</h2>
     __CARDS__
-    <div id="chart"></div>
     <h2>MA25 站上了 MA200，但這根沒進</h2>
     <ul>
       __REJ__
     </ul>
   </div>
   <script>
-    const D = __DATA_JSON__;
-    const candle = {
-      type: "candlestick", x: D.t, open: D.o, high: D.h, low: D.l, close: D.c,
-      increasing: {line: {color: "#3fb950"}, fillcolor: "#3fb950"},
-      decreasing: {line: {color: "#f85149"}, fillcolor: "#f85149"},
-      name: "BTC"
-    };
-    const line = (y, name, color) => ({type: "scatter", mode: "lines", x: D.t, y: y, name: name, line: {color: color, width: 1.4}});
-    const layout = {
-      paper_bgcolor: "#0b0e11", plot_bgcolor: "#0b0e11",
-      font: {color: "#e6edf3", size: 11},
-      margin: {l: 56, r: 12, t: 10, b: 28},
-      legend: {orientation: "h", y: 1.12},
-      xaxis: {rangeslider: {visible: false}, gridcolor: "#21262d"},
-      yaxis: {gridcolor: "#21262d"},
-      shapes: []
-    };
-    D.entry.forEach((t) => layout.shapes.push({type: "line", x0: t, x1: t, y0: 0, y1: 1, yref: "paper", line: {color: "#f0b90b", width: 1}}));
-    D.exit.forEach((t) => { if (t) layout.shapes.push({type: "line", x0: t, x1: t, y0: 0, y1: 1, yref: "paper", line: {color: "#f85149", width: 1}}); });
-    Plotly.newPlot("chart", [
-      candle,
-      line(D.ma7, "MA7", "#f0b90b"),
-      line(D.ma14, "MA14", "#4dd0e1"),
-      line(D.ma25, "MA25", "#d28cff"),
-      line(D.ma200, "MA200", "#8d6e63")
-    ], layout, {displayModeBar: false, responsive: true});
+    const charts = __DATA_JSON__;
+    const line = (x, y, name, color) => ({type: "scatter", mode: "lines", x: x, y: y, name: name, line: {color: color, width: 1.4}});
+    charts.forEach((D, i) => {
+      const layout = {
+        paper_bgcolor: "#0b0e11", plot_bgcolor: "#0b0e11",
+        font: {color: "#e6edf3", size: 11},
+        margin: {l: 56, r: 12, t: 10, b: 28},
+        legend: {orientation: "h", y: 1.12},
+        xaxis: {rangeslider: {visible: false}, gridcolor: "#21262d"},
+        yaxis: {gridcolor: "#21262d"},
+        shapes: []
+      };
+      D.entry.forEach((t) => layout.shapes.push({type: "line", x0: t, x1: t, y0: 0, y1: 1, yref: "paper", line: {color: "#f0b90b", width: 1}}));
+      D.exit.forEach((t) => { if (t) layout.shapes.push({type: "line", x0: t, x1: t, y0: 0, y1: 1, yref: "paper", line: {color: "#f85149", width: 1}}); });
+      Plotly.newPlot("chart-" + i, [
+        {
+          type: "candlestick", x: D.t, open: D.o, high: D.h, low: D.l, close: D.c,
+          increasing: {line: {color: "#3fb950"}, fillcolor: "#3fb950"},
+          decreasing: {line: {color: "#f85149"}, fillcolor: "#f85149"},
+          name: "BTC"
+        },
+        line(D.t, D.ma7, "MA7", "#f0b90b"),
+        line(D.t, D.ma14, "MA14", "#4dd0e1"),
+        line(D.t, D.ma25, "MA25", "#d28cff"),
+        line(D.t, D.ma200, "MA200", "#8d6e63")
+      ], layout, {displayModeBar: false, responsive: true});
+    });
   </script>
 </body>
 </html>
 """
     return (
-        page.replace("__WIN_START__", escape(_fmt_ts(window_start)))
+        page.replace("__DAYS__", str(days))
+        .replace("__AVG_TXT__", avg_txt)
+        .replace("__WIN_START__", escape(_fmt_ts(window_start)))
         .replace("__WIN_END__", escape(_fmt_ts(window_end)))
         .replace("__CLOSED__", str(stats["closed"]))
         .replace("__OPEN__", str(stats["open"]))
@@ -535,7 +555,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     if args.html:
         args.html.parent.mkdir(parents=True, exist_ok=True)
         args.html.write_text(
-            render_html(df, trades, rejected, window_start=window_start, window_end=window_end),
+            render_html(
+                df,
+                trades,
+                rejected,
+                window_start=window_start,
+                window_end=window_end,
+                days=args.days,
+            ),
             encoding="utf-8",
         )
         print(f"html {args.html}")
