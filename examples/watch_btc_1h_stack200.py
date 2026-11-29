@@ -30,7 +30,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from btc_1h_stack200 import alert_indexes, prepare  # noqa: E402
+from btc_1h_stack200 import alert_indexes, four_h_blurb, prepare  # noqa: E402
 
 TPE = ZoneInfo("Asia/Taipei")
 REPO = Path(__file__).resolve().parents[1]
@@ -143,6 +143,8 @@ def pending_alerts(
         seen.add(key)
         texts.append(
             format_alert(ts, float(close[i]), float(ma7[i]), float(ma14[i]), float(ma25[i]), float(ma200[i]))
+            + "\n"
+            + four_h_blurb(df, i)
         )
     return texts
 

@@ -10,7 +10,17 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from btc_1h_stack200 import Trade, alert_indexes, candle_svg, entry_bar, regime_broken, simulate  # noqa: E402
+from btc_1h_stack200 import (  # noqa: E402
+    Trade,
+    alert_indexes,
+    candle_svg,
+    entry_bar,
+    four_h_asof,
+    four_h_view,
+    regime_broken,
+    render_html,
+    simulate,
+)
 from watch_btc_1h_stack200 import pending_alerts  # noqa: E402
 
 
@@ -136,6 +146,78 @@ def _ohlc(idx, closes):
     )
 
 
+def test_four_h_snapshot_stops_at_the_signal_close():
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    import pandas as pd
+
+    tpe = ZoneInfo("Asia/Taipei")
+    start = datetime(2026, 9, 18, 8, tzinfo=tpe)
+    idx = [start + timedelta(hours=i) for i in range(5)]  # 08 09 10 11 12
+    df = pd.DataFrame(
+        {
+            "open": [10, 11, 12, 13, 20],
+            "high": [15, 16, 17, 18, 25],
+            "low": [9, 10, 11, 12, 19],
+            "close": [11, 12, 13, 14, 21],
+        },
+        index=idx,
+    )
+    # 11:00 收盤時，08:00 開的 4 小時剛好走完；12:00 是下一根，不能混進來。
+    bars = four_h_asof(df, 3)
+    assert len(bars) == 1
+    assert bars.index[0].to_pydatetime() == start
+    assert bars["open"].iloc[0] == 10
+    assert bars["high"].iloc[0] == 18
+    assert bars["low"].iloc[0] == 9
+    assert bars["close"].iloc[0] == 14
+    view = four_h_view(df, 3)
+    assert view["hour"] == 4 and view["closed"]
+    mid = four_h_view(df, 1)
+    assert mid["hour"] == 2 and not mid["closed"]
+    assert mid["c"] == 12 and mid["h"] == 16
+    later = four_h_asof(df, 4)
+    assert len(later) == 2
+    assert later["close"].iloc[0] == 14
+    assert later["open"].iloc[1] == 20
+
+
+def test_report_shows_the_4h_candle_at_the_alert():
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    import pandas as pd
+
+    tpe = ZoneInfo("Asia/Taipei")
+    start = datetime(2026, 9, 18, 8, tzinfo=tpe)
+    idx = [start + timedelta(hours=i) for i in range(6)]
+    df = pd.DataFrame(
+        {
+            "open": [100, 101, 102, 103, 104, 105],
+            "high": [102, 104, 106, 108, 110, 112],
+            "low": [99, 100, 101, 102, 103, 104],
+            "close": [101, 103, 105, 107, 109, 111],
+            "volume": [1.0] * 6,
+        },
+        index=idx,
+    )
+    trade = Trade(3, 5, 107.0, 111.0, "排列破壞")
+    html = render_html(
+        df,
+        [trade],
+        [],
+        window_start=idx[0],
+        window_end=idx[-1],
+        days=1,
+    )
+    assert "當下的 4 小時" in html
+    assert "09-18 08:00" in html
+    assert "第 4/4 根已收" in html
+    assert "通知" in html and "當下" in html
+    assert "plotly" not in html.lower()
+
+
 def test_svg_draws_candles_without_script():
     from datetime import datetime, timedelta
     from zoneinfo import ZoneInfo
@@ -172,6 +254,8 @@ if __name__ == "__main__":
     test_exit_ignores_a_close_under_ma7_if_stack_holds()
     test_exit_when_bull_order_breaks()
     test_exit_when_close_loses_ma200()
+    test_four_h_snapshot_stops_at_the_signal_close()
+    test_report_shows_the_4h_candle_at_the_alert()
     test_svg_draws_candles_without_script()
     test_alert_is_only_the_cross_bar()
     test_pending_alert_does_not_repeat_on_the_next_bar()

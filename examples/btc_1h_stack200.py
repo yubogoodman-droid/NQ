@@ -294,6 +294,77 @@ def summarize(trades: Sequence[Trade]) -> dict:
     }
 
 
+def four_h_open(ts: datetime) -> pd.Timestamp:
+    """幣安 4 小時 K 的開盤：UTC 0/4/8/12/16/20，回台北時間。"""
+    t = pd.Timestamp(ts)
+    if t.tzinfo is None:
+        t = t.tz_localize(TPE)
+    else:
+        t = t.tz_convert(TPE)
+    return t.tz_convert("UTC").floor("4h").tz_convert(TPE)
+
+
+def four_h_asof(df: pd.DataFrame, asof_idx: int) -> pd.DataFrame:
+    """通知那根 1 小時收盤當下的 4 小時 K。
+
+    已走完的 4 小時用整根。包含這根 1 小時的那根 4 小時，只加到這根收盤，
+    後面的 1 小時不放進去。
+    """
+    sl = df.iloc[: asof_idx + 1]
+    opens = [four_h_open(ts) for ts in sl.index]
+    out = sl.groupby(opens, sort=True).agg(
+        open=("open", "first"),
+        high=("high", "max"),
+        low=("low", "min"),
+        close=("close", "last"),
+    )
+    out.index.name = "time"
+    return out
+
+
+def four_h_view(df: pd.DataFrame, asof_idx: int) -> dict:
+    """當下那根 4 小時的開盤時間、第幾根 1 小時、OHLC，以及 4 小時均線。"""
+    bars = four_h_asof(df, asof_idx)
+    opened = pd.Timestamp(bars.index[-1])
+    asof = pd.Timestamp(df.index[asof_idx])
+    if asof.tzinfo is None:
+        asof = asof.tz_localize(TPE)
+    hour = int((asof - opened) / pd.Timedelta(hours=1)) + 1
+    close = bars["close"].to_numpy(float)
+    ma7, ma14, ma25, ma200 = sma(close, 7), sma(close, 14), sma(close, 25), sma(close, 200)
+    last = bars.iloc[-1]
+    return {
+        "bars": bars,
+        "open_time": opened.to_pydatetime(),
+        "hour": hour,
+        "closed": hour >= 4,
+        "o": float(last["open"]),
+        "h": float(last["high"]),
+        "l": float(last["low"]),
+        "c": float(last["close"]),
+        "ma7": float(ma7[-1]),
+        "ma14": float(ma14[-1]),
+        "ma25": float(ma25[-1]),
+        "ma200": float(ma200[-1]),
+        "ma_pack": (ma7, ma14, ma25, ma200),
+    }
+
+
+def four_h_blurb(df: pd.DataFrame, asof_idx: int) -> str:
+    view = four_h_view(df, asof_idx)
+    status = "已收" if view["closed"] else "未收完"
+    lines = [
+        f"4h {view['open_time']:%m-%d %H:%M} 開 第{view['hour']}/4 根{status}",
+        f"O {view['o']:,.2f}  H {view['h']:,.2f}  L {view['l']:,.2f}  C {view['c']:,.2f}",
+    ]
+    if all(np.isfinite(view[k]) for k in ("ma7", "ma14", "ma25", "ma200")):
+        lines.append(
+            f"4h MA7 {view['ma7']:,.2f}  MA14 {view['ma14']:,.2f}  "
+            f"MA25 {view['ma25']:,.2f}  MA200 {view['ma200']:,.2f}"
+        )
+    return "\n".join(lines)
+
+
 def candle_svg(
     df: pd.DataFrame,
     ma7: np.ndarray,
@@ -303,6 +374,8 @@ def candle_svg(
     left: int,
     right: int,
     trade: Trade,
+    *,
+    mark_label: str = "通知",
 ) -> str:
     """K 棒直接畫進 SVG，不靠外部腳本，頁面擋 JavaScript 也看得到。"""
     width, height = 680, 390
@@ -419,7 +492,7 @@ def candle_svg(
             f'<text x="{x:.1f}" y="{y_badge + 13:.1f}" fill="#0b0e11" font-size="12" font-weight="700" text-anchor="middle">{label}</text>'
         )
 
-    marker(trade.entry_idx, "#f0b90b", "通知", badge=True)
+    marker(trade.entry_idx, "#f0b90b", mark_label, badge=True)
     if trade.exit_idx is not None:
         marker(trade.exit_idx, "#f85149", "出場", badge=False)
 
@@ -468,6 +541,14 @@ def render_html(
         hold = (trade.exit_idx - trade.entry_idx) if trade.exit_idx is not None else "—"
         net = (pnl - FEE_ROUND_TRIP) * 100 if pnl is not None else None
         net_txt = f"{net:+.2f}%" if net is not None else "—"
+        h4 = four_h_view(df, trade.entry_idx)
+        h4_status = "已收" if h4["closed"] else "未收完"
+        ma_txt = "—"
+        if all(np.isfinite(h4[k]) for k in ("ma7", "ma14", "ma25", "ma200")):
+            ma_txt = (
+                f"MA7 {h4['ma7']:,.0f}　MA14 {h4['ma14']:,.0f}　"
+                f"MA25 {h4['ma25']:,.0f}　MA200 {h4['ma200']:,.0f}"
+            )
         return f"""
         <article class="card">
           <div class="row"><span>進場</span><b>{escape(_fmt_ts(et))}　{trade.entry_price:,.2f}</b></div>
@@ -477,6 +558,9 @@ def render_html(
           <div class="row"><span>報酬</span><b class="{'up' if pnl and pnl > 0 else 'down'}">{pnl_txt}</b></div>
           <div class="row"><span>扣 0.08% 來回</span><b>{net_txt}</b></div>
           <div class="row"><span>持有高 / 低</span><b>{mfe * 100:+.2f}% / {mae * 100:+.2f}%</b></div>
+          <div class="row"><span>當下 4h</span><b>{escape(h4['open_time'].strftime('%m-%d %H:%M'))} 開　第 {h4['hour']}/4 根{h4_status}</b></div>
+          <div class="row"><span>4h OHLC</span><b>{h4['o']:,.2f} / {h4['h']:,.2f} / {h4['l']:,.2f} / {h4['c']:,.2f}</b></div>
+          <div class="row"><span>4h 均線</span><b>{ma_txt}</b></div>
         </article>
         """
 
@@ -496,7 +580,24 @@ def render_html(
         left = max(0, trade.entry_idx - 24)
         right = min(len(df) - 1, end + 12)
         blocks.append(card(trade))
+        blocks.append('<p class="chart-title">1 小時</p>')
         blocks.append(candle_svg(df, ma7, ma14, ma25, ma200, left, right, trade))
+        h4 = four_h_view(df, trade.entry_idx)
+        h4_df = h4["bars"]
+        h4_ma7, h4_ma14, h4_ma25, h4_ma200 = h4["ma_pack"]
+        h4_right = len(h4_df) - 1
+        h4_left = max(0, h4_right - 41)
+        h4_trade = Trade(h4_right, None, h4["c"], None, "")
+        status = "這根已收" if h4["closed"] else "這根還沒收完"
+        blocks.append(
+            f'<p class="chart-title">當下的 4 小時　{escape(h4["open_time"].strftime("%m-%d %H:%M"))} 開　'
+            f'第 {h4["hour"]}/4 根，{status}</p>'
+        )
+        blocks.append(
+            candle_svg(
+                h4_df, h4_ma7, h4_ma14, h4_ma25, h4_ma200, h4_left, h4_right, h4_trade, mark_label="當下"
+            )
+        )
     win_txt = "—"
     if stats["win_rate"] is not None:
         win_txt = f"{stats['wins']}/{stats['closed']}　{stats['win_rate'] * 100:.1f}%"
@@ -537,7 +638,8 @@ def render_html(
     .up { color: #3fb950; }
     .down { color: #f85149; }
     ol { padding-left: 18px; }
-    .chart { width: 100%; height: auto; display: block; margin: 0 0 22px; border: 1px solid #30363d; border-radius: 12px; }
+    .chart-title { margin: 4px 0 6px; color: #8b949e; font-size: 13px; }
+    .chart { width: 100%; height: auto; display: block; margin: 0 0 18px; border: 1px solid #30363d; border-radius: 12px; }
   </style>
 </head>
 <body>
@@ -557,6 +659,7 @@ def render_html(
       <li>進場：前一根收盤 ≤ MA200，當根收盤 &gt; MA200，而且 MA7 &gt; MA14 &gt; MA25，收盤 &gt; MA7。進場價是該根收盤。</li>
       <li>出場：之後第一根不再是 MA7 &gt; MA14 &gt; MA25，或收盤跌破 MA200。出場價是該根收盤。收盤只碰到 MA7 下面、排列還在，不出場。</li>
       <li>同一時間只持有一筆。報酬 = 出場價 / 進場價 − 1，未扣手續費。扣 0.08% 是另列的來回估，不是成交假設。</li>
+      <li>每筆下面的 4 小時圖，是 1 小時通知收盤那一刻看得到的 K。進行中的那根只累計到這根 1 小時，不看後面。4 小時不參與進出場。</li>
     </ol>
     <h2>交易</h2>
     __CARDS__
@@ -592,7 +695,8 @@ def run_backtest(days: int = 30) -> tuple[pd.DataFrame, list[Trade], list[tuple[
     last = tail.index[-1].to_pydatetime()
     window_end = last
     window_start = last - timedelta(days=days)
-    warmup_start = window_start - timedelta(days=21)
+    # 4 小時 MA200 要 200 根，約 34 天。多留一點，1 小時的進出場不受影響。
+    warmup_start = window_start - timedelta(days=45)
     df = load_btcusdt_1h(warmup_start, window_end)
     close, ma7, ma14, ma25, ma200 = prepare(df)
     times = list(df.index)
