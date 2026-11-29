@@ -10,7 +10,8 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from btc_1h_stack200 import Trade, candle_svg, entry_bar, regime_broken, simulate  # noqa: E402
+from btc_1h_stack200 import Trade, alert_indexes, candle_svg, entry_bar, regime_broken, simulate  # noqa: E402
+from watch_btc_1h_stack200 import pending_alerts  # noqa: E402
 
 
 def _arr(*rows: tuple[float, float, float, float, float]):
@@ -90,6 +91,51 @@ def test_exit_when_close_loses_ma200():
     assert trades[0].pnl_pct == 100 / 112 - 1
 
 
+def test_alert_is_only_the_cross_bar():
+    close, ma7, ma14, ma25, ma200 = _arr(
+        (100, 103, 102, 99, 101),
+        (112, 110, 106, 102, 101),
+        (114, 111, 107, 103, 101),
+    )
+    assert alert_indexes(close, ma7, ma14, ma25, ma200) == [1]
+
+
+def test_pending_alert_does_not_repeat_on_the_next_bar():
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    tpe = ZoneInfo("Asia/Taipei")
+    start = datetime(2026, 9, 1, 0, tzinfo=tpe)
+    closes = [100.0] * 200 + [110.0]
+    idx = [start + timedelta(hours=i) for i in range(len(closes))]
+    df = _ohlc(idx, closes)
+    seen: set[str] = set()
+    first = pending_alerts(df, seen, lookback_bars=6)
+    assert len(first) == 1
+    assert "09-09 08:00" in first[0]
+    assert "110.00" in first[0]
+    closes.append(111.0)
+    idx.append(start + timedelta(hours=len(closes) - 1))
+    nxt = _ohlc(idx, closes)
+    assert pending_alerts(nxt, seen, lookback_bars=6) == []
+
+
+def _ohlc(idx, closes):
+    import pandas as pd
+
+    closes = list(closes)
+    return pd.DataFrame(
+        {
+            "open": closes,
+            "high": [c + 1 for c in closes],
+            "low": [c - 1 for c in closes],
+            "close": closes,
+            "volume": [1.0] * len(closes),
+        },
+        index=idx,
+    )
+
+
 def test_svg_draws_candles_without_script():
     from datetime import datetime, timedelta
     from zoneinfo import ZoneInfo
@@ -114,7 +160,7 @@ def test_svg_draws_candles_without_script():
     svg = candle_svg(df, ma, ma, ma, ma, 0, len(df) - 1, trade)
     assert svg.startswith("<svg")
     assert svg.count("<rect") >= 6
-    assert "進" in svg and "出" in svg
+    assert "通知" in svg and "出" in svg
     assert "plotly" not in svg.lower()
 
 
@@ -127,4 +173,6 @@ if __name__ == "__main__":
     test_exit_when_bull_order_breaks()
     test_exit_when_close_loses_ma200()
     test_svg_draws_candles_without_script()
+    test_alert_is_only_the_cross_bar()
+    test_pending_alert_does_not_repeat_on_the_next_bar()
     print("ok")

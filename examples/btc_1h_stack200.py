@@ -72,6 +72,17 @@ def _finite(*vals: float) -> bool:
     return all(np.isfinite(v) for v in vals)
 
 
+def alert_indexes(
+    close: np.ndarray,
+    ma7: np.ndarray,
+    ma14: np.ndarray,
+    ma25: np.ndarray,
+    ma200: np.ndarray,
+) -> list[int]:
+    """多頭排列站上 MA200 的那幾根。下一根還在上面不算新通知。"""
+    return [i for i in range(1, len(close)) if entry_bar(close, ma7, ma14, ma25, ma200, i)]
+
+
 def entry_bar(
     close: np.ndarray,
     ma7: np.ndarray,
@@ -383,7 +394,7 @@ def candle_svg(
             f'<text x="{x + 3:.1f}" y="{pad_t + 12}" fill="{color}" font-size="12">{label}</text>'
         )
 
-    marker(trade.entry_idx, "#f0b90b", "進")
+    marker(trade.entry_idx, "#f0b90b", "通知")
     if trade.exit_idx is not None:
         marker(trade.exit_idx, "#f85149", "出")
 
