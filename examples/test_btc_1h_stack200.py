@@ -160,7 +160,7 @@ def test_svg_draws_candles_without_script():
     svg = candle_svg(df, ma, ma, ma, ma, 0, len(df) - 1, trade)
     assert svg.startswith("<svg")
     assert svg.count("<rect") >= 6
-    assert "通知" in svg and "出" in svg
+    assert "通知" in svg and "出場" in svg
     assert "plotly" not in svg.lower()
 
 

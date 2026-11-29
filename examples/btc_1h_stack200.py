@@ -383,20 +383,45 @@ def candle_svg(
             f'<rect x="{x - body_w / 2:.1f}" y="{top:.1f}" width="{body_w:.1f}" height="{bot - top:.1f}" fill="{color}"/>'
         )
 
-    def marker(idx: int, color: str, label: str) -> None:
+    def marker(idx: int, color: str, label: str, *, badge: bool) -> None:
         if idx < left or idx > right:
             return
-        x = x_of(idx - left)
+        i = idx - left
+        x = x_of(i)
+        dash = "" if badge else ' stroke-dasharray="3 3"'
         parts.append(
-            f'<line x1="{x:.1f}" y1="{pad_t}" x2="{x:.1f}" y2="{height - pad_b}" stroke="{color}" stroke-dasharray="3 3" stroke-width="1"/>'
+            f'<line x1="{x:.1f}" y1="{pad_t}" x2="{x:.1f}" y2="{height - pad_b}" stroke="{color}" stroke-width="{"2.4" if badge else "1"}"{dash}/>'
+        )
+        y_px = y_of(float(closes[i]))
+        parts.append(
+            f'<circle cx="{x:.1f}" cy="{y_px:.1f}" r="{"8" if badge else "4"}" fill="none" stroke="{color}" stroke-width="2.5"/>'
+        )
+        top = min(y_of(float(opens[i])), y_of(float(closes[i])))
+        bot = max(y_of(float(opens[i])), y_of(float(closes[i])))
+        if bot - top < 1:
+            bot = top + 1
+        parts.append(
+            f'<rect x="{x - body_w / 2 - 1.5:.1f}" y="{top - 1.5:.1f}" width="{body_w + 3:.1f}" height="{bot - top + 3:.1f}" fill="none" stroke="{color}" stroke-width="2"/>'
+        )
+        if not badge:
+            parts.append(
+                f'<text x="{x + 4:.1f}" y="{pad_t + 14}" fill="{color}" font-size="12">{label}</text>'
+            )
+            return
+        label_w = 13 * len(label) + 10
+        y_badge = y_of(float(highs[i])) - 26
+        if y_badge < pad_t + 4:
+            y_badge = y_of(float(lows[i])) + 8
+        parts.append(
+            f'<rect x="{x - label_w / 2:.1f}" y="{y_badge:.1f}" width="{label_w}" height="18" rx="4" fill="{color}"/>'
         )
         parts.append(
-            f'<text x="{x + 3:.1f}" y="{pad_t + 12}" fill="{color}" font-size="12">{label}</text>'
+            f'<text x="{x:.1f}" y="{y_badge + 13:.1f}" fill="#0b0e11" font-size="12" font-weight="700" text-anchor="middle">{label}</text>'
         )
 
-    marker(trade.entry_idx, "#f0b90b", "通知")
+    marker(trade.entry_idx, "#f0b90b", "通知", badge=True)
     if trade.exit_idx is not None:
-        marker(trade.exit_idx, "#f85149", "出")
+        marker(trade.exit_idx, "#f85149", "出場", badge=False)
 
     label_at = {0, n - 1}
     if left <= trade.entry_idx <= right:
