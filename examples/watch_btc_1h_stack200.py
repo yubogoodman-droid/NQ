@@ -2,8 +2,8 @@
 """BTC 現貨 1 小時：多頭排列站上 MA200 的那根收盤，跳 Telegram。
 
 條件與 btc_1h_stack200.entry_bar 相同：
-  前一根 MA25 ≤ MA200，當根 MA25 > MA200，
-  同時 MA7 > MA14 > MA25，收盤 > MA7，收盤 > MA200。
+  前一根收盤 ≤ MA200，當根收盤 > MA200，
+  同時 MA7 > MA14 > MA25，收盤 > MA7。
 只通知這根。下一根還在均線上不重發，也不跟出場。
 
 憑證放專案根 tg_config.env（已 gitignore），或環境變數

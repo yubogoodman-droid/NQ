@@ -20,7 +20,7 @@ def _arr(*rows: tuple[float, float, float, float, float]):
 
 
 def test_entry_on_ma25_cross_with_bull_stack():
-    # 前一根 MA25 在 MA200 下；當根站上，而且 7 > 14 > 25、收盤在 MA7 上。
+    # 前一根收盤在 MA200 下；當根收盤站上，而且 7 > 14 > 25、收盤在 MA7 上。
     close, ma7, ma14, ma25, ma200 = _arr(
         (100, 103, 102, 99, 101),
         (112, 110, 106, 102, 101),
@@ -46,10 +46,10 @@ def test_reject_when_close_is_under_ma7():
     assert not entry_bar(close, ma7, ma14, ma25, ma200, 1)
 
 
-def test_reject_when_ma25_was_already_above():
+def test_reject_when_price_was_already_above_ma200():
     close, ma7, ma14, ma25, ma200 = _arr(
-        (100, 110, 106, 102, 101),
-        (112, 111, 107, 103, 101),
+        (112, 110, 106, 102, 101),
+        (114, 111, 107, 103, 101),
     )
     assert not entry_bar(close, ma7, ma14, ma25, ma200, 1)
 
@@ -168,7 +168,7 @@ if __name__ == "__main__":
     test_entry_on_ma25_cross_with_bull_stack()
     test_reject_cross_when_ma14_still_under_ma25()
     test_reject_when_close_is_under_ma7()
-    test_reject_when_ma25_was_already_above()
+    test_reject_when_price_was_already_above_ma200()
     test_exit_ignores_a_close_under_ma7_if_stack_holds()
     test_exit_when_bull_order_breaks()
     test_exit_when_close_loses_ma200()

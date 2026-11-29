@@ -1,15 +1,15 @@
 #!/usr/bin/env python3
-"""BTC 現貨 1 小時：7 / 14 / 25 多頭排列，而且 MA25 當根站上 MA200。
+"""BTC 現貨 1 小時：7 / 14 / 25 多頭排列，收盤站上 MA200 的那根。
 
 進場（不看未來，用當根收盤才知道）：
-  前一根 MA25 <= MA200，當根 MA25 > MA200，
-  同時 MA7 > MA14 > MA25，收盤 > MA7，收盤 > MA200。
+  前一根收盤 <= MA200，當根收盤 > MA200，
+  同時 MA7 > MA14 > MA25，收盤 > MA7。
   進場價 = 該根收盤。已有持倉不再進。
 
 出場（從下一根收盤開始看）：
-  MA7 > MA14 > MA25 > MA200 不再成立，或收盤 < MA200。
+  MA7 > MA14 > MA25 不再成立，或收盤 < MA200。
   出場價 = 該根收盤。
-  收盤只跌破 MA7、三條均線仍多頭且都在 MA200 上，不出場。
+  收盤只跌破 MA7、三條均線仍多頭且價還在 MA200 上，不出場。
 
 報酬未扣手續費與滑價。另列幣安合約慣用的來回 0.08%。
 加總是各筆相加，不是複利。
@@ -91,16 +91,18 @@ def entry_bar(
     ma200: np.ndarray,
     i: int,
 ) -> bool:
-    """MA25 剛站上 MA200，而且 7 > 14 > 25、收盤在 MA7 與 MA200 之上。"""
+    """收盤剛站上 MA200，而且 7 > 14 > 25、收盤在 MA7 之上。"""
     if i < 1:
         return False
-    c, a7, a14, a25, a200 = (float(close[i]), float(ma7[i]), float(ma14[i]), float(ma25[i]), float(ma200[i]))
-    p25, p200 = float(ma25[i - 1]), float(ma200[i - 1])
-    if not _finite(c, a7, a14, a25, a200, p25, p200):
+    c = float(close[i])
+    prev_c = float(close[i - 1])
+    a7, a14, a25, a200 = (float(ma7[i]), float(ma14[i]), float(ma25[i]), float(ma200[i]))
+    p200 = float(ma200[i - 1])
+    if not _finite(c, prev_c, a7, a14, a25, a200, p200):
         return False
-    crossed = p25 <= p200 and a25 > a200
+    crossed = prev_c <= p200 and c > a200
     stacked = a7 > a14 > a25
-    return bool(crossed and stacked and c > a7 and c > a200)
+    return bool(crossed and stacked and c > a7)
 
 
 def regime_broken(
@@ -116,7 +118,7 @@ def regime_broken(
     if not _finite(c, a7, a14, a25, a200):
         return None
     reasons = []
-    if not (a7 > a14 > a25 > a200):
+    if not (a7 > a14 > a25):
         reasons.append("排列破壞")
     if c < a200:
         reasons.append("收盤跌破MA200")
@@ -177,16 +179,16 @@ def rejected_crosses(
     entry_from: int = 0,
     entry_to: Optional[int] = None,
 ) -> list[tuple[int, str]]:
-    """MA25 剛站上 MA200，但當根不是多頭排列或收盤不在均線上。"""
+    """收盤剛站上 MA200，但當根不是多頭排列或收盤不在 MA7 上。"""
     n = len(close)
     last = n - 1 if entry_to is None else min(entry_to, n - 1)
     out: list[tuple[int, str]] = []
     for i in range(max(1, entry_from), last + 1):
         c, a7, a14, a25, a200 = (float(close[i]), float(ma7[i]), float(ma14[i]), float(ma25[i]), float(ma200[i]))
-        p25, p200 = float(ma25[i - 1]), float(ma200[i - 1])
-        if not _finite(c, a7, a14, a25, a200, p25, p200):
+        prev_c, p200 = float(close[i - 1]), float(ma200[i - 1])
+        if not _finite(c, prev_c, a7, a14, a25, a200, p200):
             continue
-        if not (p25 <= p200 and a25 > a200):
+        if not (prev_c <= p200 and c > a200):
             continue
         if entry_bar(close, ma7, ma14, ma25, ma200, i):
             continue
@@ -197,8 +199,6 @@ def rejected_crosses(
             why.append("MA14≤MA25")
         if not (c > a7):
             why.append("收盤≤MA7")
-        if not (c > a200):
-            why.append("收盤≤MA200")
         out.append((i, "、".join(why) if why else "未進場"))
     return out
 
@@ -554,13 +554,13 @@ def render_html(
     <h2>規則</h2>
     <ol>
       <li>均線是收盤價的簡單移動平均。MA200 用進場窗之前的 K 線暖機。</li>
-      <li>進場：前一根 MA25 ≤ MA200，當根 MA25 &gt; MA200，而且 MA7 &gt; MA14 &gt; MA25，收盤 &gt; MA7、收盤 &gt; MA200。進場價是該根收盤。</li>
-      <li>出場：之後第一根不再是 MA7 &gt; MA14 &gt; MA25 &gt; MA200，或收盤跌破 MA200。出場價是該根收盤。收盤只碰到 MA7 下面、排列還在，不出場。</li>
+      <li>進場：前一根收盤 ≤ MA200，當根收盤 &gt; MA200，而且 MA7 &gt; MA14 &gt; MA25，收盤 &gt; MA7。進場價是該根收盤。</li>
+      <li>出場：之後第一根不再是 MA7 &gt; MA14 &gt; MA25，或收盤跌破 MA200。出場價是該根收盤。收盤只碰到 MA7 下面、排列還在，不出場。</li>
       <li>同一時間只持有一筆。報酬 = 出場價 / 進場價 − 1，未扣手續費。扣 0.08% 是另列的來回估，不是成交假設。</li>
     </ol>
     <h2>交易</h2>
     __CARDS__
-    <h2>MA25 站上了 MA200，但這根沒進</h2>
+    <h2>收盤站上了 MA200，但這根沒進</h2>
     <ul>
       __REJ__
     </ul>
@@ -648,7 +648,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         for i, why in rejected:
             print(f"  {df.index[i]:%Y-%m-%d %H:%M} {df['close'].iloc[i]:.2f}  {why}")
     else:
-        print("沒有「MA25 站上 MA200 但條件不足」的 K")
+        print("沒有「收盤站上 MA200 但條件不足」的 K")
     if args.html:
         args.html.parent.mkdir(parents=True, exist_ok=True)
         args.html.write_text(
