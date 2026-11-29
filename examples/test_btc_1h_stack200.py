@@ -10,7 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from btc_1h_stack200 import entry_bar, regime_broken, simulate  # noqa: E402
+from btc_1h_stack200 import Trade, candle_svg, entry_bar, regime_broken, simulate  # noqa: E402
 
 
 def _arr(*rows: tuple[float, float, float, float, float]):
@@ -90,6 +90,34 @@ def test_exit_when_close_loses_ma200():
     assert trades[0].pnl_pct == 100 / 112 - 1
 
 
+def test_svg_draws_candles_without_script():
+    from datetime import datetime, timedelta
+    from zoneinfo import ZoneInfo
+
+    import pandas as pd
+
+    tpe = ZoneInfo("Asia/Taipei")
+    start = datetime(2026, 9, 18, 20, tzinfo=tpe)
+    idx = [start + timedelta(hours=i) for i in range(6)]
+    close = [101.0, 103.0, 102.0, 104.0, 103.0, 102.0]
+    df = pd.DataFrame(
+        {
+            "open": [100, 101, 103, 102, 104, 103],
+            "high": [102, 104, 106, 105, 107, 104],
+            "low": [99, 100, 102, 101, 103, 101],
+            "close": close,
+        },
+        index=idx,
+    )
+    ma = df["close"].to_numpy(float)
+    trade = Trade(1, 4, 103.0, 103.0, "排列破壞")
+    svg = candle_svg(df, ma, ma, ma, ma, 0, len(df) - 1, trade)
+    assert svg.startswith("<svg")
+    assert svg.count("<rect") >= 6
+    assert "進" in svg and "出" in svg
+    assert "plotly" not in svg.lower()
+
+
 if __name__ == "__main__":
     test_entry_on_ma25_cross_with_bull_stack()
     test_reject_cross_when_ma14_still_under_ma25()
@@ -98,4 +126,5 @@ if __name__ == "__main__":
     test_exit_ignores_a_close_under_ma7_if_stack_holds()
     test_exit_when_bull_order_breaks()
     test_exit_when_close_loses_ma200()
+    test_svg_draws_candles_without_script()
     print("ok")

@@ -22,7 +22,6 @@ from __future__ import annotations
 
 import argparse
 import io
-import json
 import sys
 import zipfile
 from dataclasses import dataclass
@@ -284,7 +283,7 @@ def summarize(trades: Sequence[Trade]) -> dict:
     }
 
 
-def _chart_payload(
+def candle_svg(
     df: pd.DataFrame,
     ma7: np.ndarray,
     ma14: np.ndarray,
@@ -292,25 +291,121 @@ def _chart_payload(
     ma200: np.ndarray,
     left: int,
     right: int,
-    trades: Sequence[Trade],
-) -> dict:
+    trade: Trade,
+) -> str:
+    """K 棒直接畫進 SVG，不靠外部腳本，頁面擋 JavaScript 也看得到。"""
+    width, height = 680, 390
+    pad_l, pad_r, pad_t, pad_b = 8, 64, 28, 36
+    plot_w = width - pad_l - pad_r
+    plot_h = height - pad_t - pad_b
     sl = df.iloc[left : right + 1]
-    return {
-        "t": [ts.strftime("%m-%d %H:%M") for ts in sl.index],
-        "o": sl["open"].tolist(),
-        "h": sl["high"].tolist(),
-        "l": sl["low"].tolist(),
-        "c": sl["close"].tolist(),
-        "ma7": [None if np.isnan(v) else float(v) for v in ma7[left : right + 1]],
-        "ma14": [None if np.isnan(v) else float(v) for v in ma14[left : right + 1]],
-        "ma25": [None if np.isnan(v) else float(v) for v in ma25[left : right + 1]],
-        "ma200": [None if np.isnan(v) else float(v) for v in ma200[left : right + 1]],
-        "entry": [df.index[t.entry_idx].strftime("%m-%d %H:%M") for t in trades],
-        "exit": [
-            df.index[t.exit_idx].strftime("%m-%d %H:%M") if t.exit_idx is not None else None
-            for t in trades
-        ],
-    }
+    n = len(sl)
+    if n == 0:
+        return ""
+    opens = sl["open"].to_numpy(float)
+    highs = sl["high"].to_numpy(float)
+    lows = sl["low"].to_numpy(float)
+    closes = sl["close"].to_numpy(float)
+    series = [highs, lows, closes, opens]
+    for arr in (ma7, ma14, ma25, ma200):
+        window = arr[left : right + 1]
+        finite = window[np.isfinite(window)]
+        if len(finite):
+            series.append(finite)
+    lo = float(min(np.min(s) for s in series))
+    hi = float(max(np.max(s) for s in series))
+    if hi <= lo:
+        hi = lo + 1.0
+    pad = (hi - lo) * 0.06
+    lo -= pad
+    hi += pad
+
+    def y_of(price: float) -> float:
+        return pad_t + (hi - price) / (hi - lo) * plot_h
+
+    def x_of(i: int) -> float:
+        return pad_l + (i + 0.5) * plot_w / n
+
+    parts = [
+        f'<svg class="chart" viewBox="0 0 {width} {height}" role="img" aria-label="K線">',
+        f'<rect width="{width}" height="{height}" fill="#0b0e11"/>',
+    ]
+    for k in range(5):
+        price = lo + (hi - lo) * k / 4
+        y = y_of(price)
+        parts.append(
+            f'<line x1="{pad_l}" y1="{y:.1f}" x2="{width - pad_r}" y2="{y:.1f}" stroke="#21262d"/>'
+        )
+        parts.append(
+            f'<text x="{width - pad_r + 6}" y="{y + 4:.1f}" fill="#8b949e" font-size="11">{price:,.0f}</text>'
+        )
+
+    def poly(values: np.ndarray, color: str) -> None:
+        pts = []
+        for i, val in enumerate(values):
+            if not np.isfinite(val):
+                continue
+            pts.append(f"{x_of(i):.1f},{y_of(float(val)):.1f}")
+        if len(pts) >= 2:
+            parts.append(
+                f'<polyline fill="none" stroke="{color}" stroke-width="1.5" points="{" ".join(pts)}"/>'
+            )
+
+    poly(ma200[left : right + 1], "#8d6e63")
+    poly(ma25[left : right + 1], "#d28cff")
+    poly(ma14[left : right + 1], "#4dd0e1")
+    poly(ma7[left : right + 1], "#f0b90b")
+
+    body_w = max(2.0, plot_w / n * 0.62)
+    for i in range(n):
+        o, h, l, c = opens[i], highs[i], lows[i], closes[i]
+        color = "#3fb950" if c >= o else "#f85149"
+        x = x_of(i)
+        parts.append(
+            f'<line x1="{x:.1f}" y1="{y_of(h):.1f}" x2="{x:.1f}" y2="{y_of(l):.1f}" stroke="{color}" stroke-width="1"/>'
+        )
+        top = min(y_of(o), y_of(c))
+        bot = max(y_of(o), y_of(c))
+        if bot - top < 1:
+            bot = top + 1
+        parts.append(
+            f'<rect x="{x - body_w / 2:.1f}" y="{top:.1f}" width="{body_w:.1f}" height="{bot - top:.1f}" fill="{color}"/>'
+        )
+
+    def marker(idx: int, color: str, label: str) -> None:
+        if idx < left or idx > right:
+            return
+        x = x_of(idx - left)
+        parts.append(
+            f'<line x1="{x:.1f}" y1="{pad_t}" x2="{x:.1f}" y2="{height - pad_b}" stroke="{color}" stroke-dasharray="3 3" stroke-width="1"/>'
+        )
+        parts.append(
+            f'<text x="{x + 3:.1f}" y="{pad_t + 12}" fill="{color}" font-size="12">{label}</text>'
+        )
+
+    marker(trade.entry_idx, "#f0b90b", "進")
+    if trade.exit_idx is not None:
+        marker(trade.exit_idx, "#f85149", "出")
+
+    label_at = {0, n - 1}
+    if left <= trade.entry_idx <= right:
+        label_at.add(trade.entry_idx - left)
+    if trade.exit_idx is not None and left <= trade.exit_idx <= right:
+        label_at.add(trade.exit_idx - left)
+    for i in sorted(label_at):
+        ts = sl.index[i]
+        anchor = "start" if i < n * 0.15 else "end" if i > n * 0.85 else "middle"
+        parts.append(
+            f'<text x="{x_of(i):.1f}" y="{height - 12}" fill="#8b949e" font-size="11" text-anchor="{anchor}">{ts.strftime("%m-%d %H:%M")}</text>'
+        )
+    legend = [("MA7", "#f0b90b"), ("MA14", "#4dd0e1"), ("MA25", "#d28cff"), ("MA200", "#8d6e63")]
+    lx = pad_l
+    for name, color in legend:
+        parts.append(f'<rect x="{lx}" y="8" width="12" height="3" fill="{color}"/>')
+        parts.append(f'<text x="{lx + 16}" y="14" fill="#c9d1d9" font-size="11">{name}</text>')
+        lx += 62
+    parts.append("</svg>")
+    return "".join(parts)
 
 
 def render_html(
@@ -358,16 +453,14 @@ def render_html(
     rej_html = "\n".join(rej_rows) if rej_rows else "<li>沒有</li>"
 
     blocks: list[str] = []
-    charts: list[dict] = []
     if not trades:
         blocks.append("<p class='empty'>這段沒有進場。</p>")
-    for n, trade in enumerate(trades):
+    for trade in trades:
         end = trade.exit_idx if trade.exit_idx is not None else len(df) - 1
         left = max(0, trade.entry_idx - 24)
         right = min(len(df) - 1, end + 12)
-        charts.append(_chart_payload(df, ma7, ma14, ma25, ma200, left, right, [trade]))
         blocks.append(card(trade))
-        blocks.append(f'<div id="chart-{n}" class="chart"></div>')
+        blocks.append(candle_svg(df, ma7, ma14, ma25, ma200, left, right, trade))
     win_txt = "—"
     if stats["win_rate"] is not None:
         win_txt = f"{stats['wins']}/{stats['closed']}　{stats['win_rate'] * 100:.1f}%"
@@ -375,7 +468,6 @@ def render_html(
     net_txt = "—" if stats["net_sum"] is None else f"{stats['net_sum'] * 100:+.2f}%"
     avg_txt = "—" if stats["avg"] is None else f"{stats['avg'] * 100:+.2f}%"
     cards = "\n".join(blocks)
-    data_json = json.dumps(charts)
     sum_class = "up" if stats["sum"] and stats["sum"] > 0 else "down"
     page = """<!DOCTYPE html>
 <html lang="zh-Hant">
@@ -383,7 +475,6 @@ def render_html(
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>BTC 1h 多頭排列上 MA200　__DAYS__ 天</title>
-  <script src="https://cdn.plot.ly/plotly-2.35.2.min.js"></script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -410,7 +501,7 @@ def render_html(
     .up { color: #3fb950; }
     .down { color: #f85149; }
     ol { padding-left: 18px; }
-    .chart { height: 420px; margin: 0 0 18px; }
+    .chart { width: 100%; height: auto; display: block; margin: 0 0 22px; border: 1px solid #30363d; border-radius: 12px; }
   </style>
 </head>
 <body>
@@ -438,35 +529,6 @@ def render_html(
       __REJ__
     </ul>
   </div>
-  <script>
-    const charts = __DATA_JSON__;
-    const line = (x, y, name, color) => ({type: "scatter", mode: "lines", x: x, y: y, name: name, line: {color: color, width: 1.4}});
-    charts.forEach((D, i) => {
-      const layout = {
-        paper_bgcolor: "#0b0e11", plot_bgcolor: "#0b0e11",
-        font: {color: "#e6edf3", size: 11},
-        margin: {l: 56, r: 12, t: 10, b: 28},
-        legend: {orientation: "h", y: 1.12},
-        xaxis: {rangeslider: {visible: false}, gridcolor: "#21262d"},
-        yaxis: {gridcolor: "#21262d"},
-        shapes: []
-      };
-      D.entry.forEach((t) => layout.shapes.push({type: "line", x0: t, x1: t, y0: 0, y1: 1, yref: "paper", line: {color: "#f0b90b", width: 1}}));
-      D.exit.forEach((t) => { if (t) layout.shapes.push({type: "line", x0: t, x1: t, y0: 0, y1: 1, yref: "paper", line: {color: "#f85149", width: 1}}); });
-      Plotly.newPlot("chart-" + i, [
-        {
-          type: "candlestick", x: D.t, open: D.o, high: D.h, low: D.l, close: D.c,
-          increasing: {line: {color: "#3fb950"}, fillcolor: "#3fb950"},
-          decreasing: {line: {color: "#f85149"}, fillcolor: "#f85149"},
-          name: "BTC"
-        },
-        line(D.t, D.ma7, "MA7", "#f0b90b"),
-        line(D.t, D.ma14, "MA14", "#4dd0e1"),
-        line(D.t, D.ma25, "MA25", "#d28cff"),
-        line(D.t, D.ma200, "MA200", "#8d6e63")
-      ], layout, {displayModeBar: false, responsive: true});
-    });
-  </script>
 </body>
 </html>
 """
@@ -483,7 +545,6 @@ def render_html(
         .replace("__NET_TXT__", net_txt)
         .replace("__CARDS__", cards)
         .replace("__REJ__", rej_html)
-        .replace("__DATA_JSON__", data_json)
     )
 
 
