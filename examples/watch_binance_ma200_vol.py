@@ -5,6 +5,7 @@ TRUMPUSDC 2026-12-01 21:00（台北）就是這條：收 0.826 站上 MA200 0.81
 量 113 萬是前一根 52 萬的 2.2 倍。22:00 以後已經在均線上，不再重報。
 
     python3 examples/watch_binance_ma200_vol.py --symbol TRUMPUSDC --backtest 14
+    python3 examples/watch_binance_ma200_vol.py --backtest 30 --html docs/binance/ma200-vol-2x-30d/index.html
     python3 examples/watch_binance_ma200_vol.py --once
     python3 examples/watch_binance_ma200_vol.py
     python3 examples/watch_binance_ma200_vol.py --test
@@ -302,26 +303,175 @@ def scan_symbol(
     return hits
 
 
-def scan_all(symbols: list[str], vol_mult: float, since_ms: int, limit: int, last_bar_only: bool) -> list[dict]:
+def _scan_one(symbol: str, vol_mult: float, since_ms: int, limit: int, last_bar_only: bool) -> tuple[str, list[dict], str | None]:
+    try:
+        return symbol, scan_symbol(symbol, vol_mult, since_ms, limit, last_bar_only), None
+    except Exception as e:
+        return symbol, [], str(e)
+
+
+def scan_all(
+    symbols: list[str],
+    vol_mult: float,
+    since_ms: int,
+    limit: int,
+    last_bar_only: bool,
+    errors: list | None = None,
+) -> list[dict]:
     found: list[dict] = []
-    workers = 8 if len(symbols) > 1 else 1
+    workers = 4 if len(symbols) > 1 else 1
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        futs = [
-            pool.submit(scan_symbol, sym, vol_mult, since_ms, limit, last_bar_only) for sym in symbols
-        ]
+        futs = [pool.submit(_scan_one, sym, vol_mult, since_ms, limit, last_bar_only) for sym in symbols]
         done = 0
         for fut in as_completed(futs):
             done += 1
-            try:
-                hits = fut.result()
-            except Exception as e:
-                print(f"  err: {e}", flush=True)
-                hits = []
+            symbol, hits, err = fut.result()
+            if err:
+                print(f"  err {symbol}: {err}", flush=True)
+                if errors is not None:
+                    errors.append({"symbol": symbol, "error": err})
             found.extend(hits)
-            if done % 80 == 0 or done == len(symbols):
+            if done % 40 == 0 or done == len(symbols):
                 print(f"  進度 {done}/{len(symbols)} 訊號 {len(found)}", flush=True)
     found.sort(key=lambda h: (h["t"], h.get("symbol", "")))
     return found
+
+
+def _esc(s: str) -> str:
+    return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace('"', "&quot;")
+
+
+def write_report(path: Path, hits: list[dict], meta: dict) -> None:
+    """靜態網頁：標題上的數字是伺服器寫好的，表格可再用搜尋框過濾。"""
+    ordered = sorted(hits, key=lambda h: (-int(h["t"]), h.get("symbol", "")))
+    by_day: dict[str, int] = {}
+    by_sym: dict[str, int] = {}
+    for h in ordered:
+        day = datetime.fromtimestamp(int(h["t"]) / 1000, TZ).strftime("%m-%d")
+        by_day[day] = by_day.get(day, 0) + 1
+        sym = str(h.get("symbol", ""))
+        by_sym[sym] = by_sym.get(sym, 0) + 1
+    peak = max(by_day.values()) if by_day else 1
+    day_rows = []
+    for day in sorted(by_day):
+        n = by_day[day]
+        width = max(4, int(round(100 * n / peak)))
+        day_rows.append(
+            f'<div class="day"><span>{day}</span><span class="bar" style="width:{width}%"></span><b>{n}</b></div>'
+        )
+    top = sorted(by_sym.items(), key=lambda kv: (-kv[1], kv[0]))[:12]
+    top_html = "".join(f'<span class="pill">{_esc(sym)} {n}</span>' for sym, n in top)
+    body_rows = []
+    for h in ordered:
+        sym = str(h.get("symbol", ""))
+        mark = " mark" if sym.startswith("TRUMP") else ""
+        href = "https://www.binance.com/zh-TC/futures/" + sym
+        body_rows.append(
+            "<tr class='row{mark}' data-symbol='{sym}'>"
+            "<td>{time}</td>"
+            "<td><a href='{href}'>{sym_esc}</a></td>"
+            "<td>{close}</td><td>{ma}</td><td>{ratio:.2f}</td>"
+            "<td>{vol}</td><td>{prev}</td><td>{low}</td>"
+            "</tr>".format(
+                mark=mark,
+                sym=_esc(sym),
+                time=_esc(hm(int(h["t"]))),
+                href=_esc(href),
+                sym_esc=_esc(sym),
+                close=px(float(h["c"])),
+                ma=px(float(h["ma200"])),
+                ratio=float(h["vol_ratio"]),
+                vol=vol_txt(float(h["vol"])),
+                prev=vol_txt(float(h["prev_vol"])),
+                low=px(float(h["l"])),
+            )
+        )
+    n_hits = len(ordered)
+    n_sym = len(by_sym)
+    min_quote = float(meta.get("min_quote") or 0)
+    if min_quote > 0:
+        gate = f"24 小時成交額至少 {int(min_quote):,}。"
+    else:
+        gate = "指定合約，不看成交額門檻。"
+    html = f"""<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<title>幣安 1h 站上 MA200 放量 · 近 30 天</title>
+<style>
+:root {{ --bg:#0c1210; --ink:#e8f0ea; --muted:#8aa193; --line:rgba(232,240,234,.14); --long:#3dba7a; --accent:#c9a227; --panel:#14201b; }}
+* {{ box-sizing:border-box; }}
+body {{ margin:0; color:var(--ink); background:var(--bg); font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif; }}
+.wrap {{ max-width:1080px; margin:0 auto; padding:20px 14px 48px; }}
+h1 {{ font-size:1.45rem; margin:0 0 8px; }}
+.sub {{ color:var(--muted); line-height:1.55; margin:0 0 14px; }}
+.kpis {{ display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:8px; margin-bottom:14px; }}
+.kpi {{ background:var(--panel); border:1px solid var(--line); padding:12px 14px; }}
+.kpi .lab {{ color:var(--muted); font-size:.75rem; }}
+.kpi .val {{ font-size:1.45rem; margin-top:4px; font-variant-numeric:tabular-nums; }}
+.card {{ background:var(--panel); border:1px solid var(--line); padding:12px 14px; margin-bottom:12px; }}
+h2 {{ font-size:1rem; margin:0 0 10px; }}
+.day {{ display:grid; grid-template-columns:52px 1fr 36px; gap:8px; align-items:center; margin:3px 0; font-variant-numeric:tabular-nums; font-size:.82rem; }}
+.bar {{ display:block; height:8px; background:var(--long); }}
+.pills {{ display:flex; flex-wrap:wrap; gap:6px; }}
+.pill {{ border:1px solid var(--line); padding:4px 8px; font-size:.78rem; }}
+input {{ width:100%; background:#0c1210; color:var(--ink); border:1px solid var(--line); padding:10px 12px; font-size:1rem; }}
+.table-wrap {{ overflow:auto; }}
+table {{ width:100%; border-collapse:collapse; font-size:.84rem; }}
+th,td {{ padding:8px 8px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2) {{ text-align:left; }}
+th {{ color:var(--muted); font-weight:500; }}
+a {{ color:var(--accent); text-decoration:none; }}
+tr.mark td {{ background:rgba(201,162,39,.08); }}
+.note {{ color:var(--muted); font-size:.8rem; line-height:1.5; }}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>幣安 1 小時：收盤站上 MA200，量能至少是前一根的 2 倍</h1>
+  <p class="sub">{_esc(meta["since"])} → {_esc(meta["until"])}（台北時間）。掃 {_esc(str(meta["scanned"]))} 個 USDT／USDC 永續，{gate}讀取失敗 {int(meta["failed"])} 個。這頁只數符合的 K 線，沒有算損益。</p>
+  <div class="kpis">
+    <div class="kpi"><div class="lab">符合</div><div class="val">{n_hits} 根</div></div>
+    <div class="kpi"><div class="lab">有訊號的合約</div><div class="val">{n_sym}</div></div>
+    <div class="kpi"><div class="lab">有掃到的合約</div><div class="val">{int(meta["scanned"]) - int(meta["failed"])}</div></div>
+    <div class="kpi"><div class="lab">平均每天</div><div class="val">{(n_hits / max(len(by_day), 1)):.1f}</div></div>
+  </div>
+  <div class="card">
+    <h2>每天幾根</h2>
+    {''.join(day_rows) or '<p class="note">這段沒有符合的 K 線。</p>'}
+  </div>
+  <div class="card">
+    <h2>出現最多次的合約</h2>
+    <div class="pills">{top_html or '<span class="note">沒有</span>'}</div>
+  </div>
+  <div class="card">
+    <h2>每一根</h2>
+    <input id="q" type="search" placeholder="篩合約，例如 TRUMP" autocomplete="off" />
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>時間</th><th>合約</th><th>收盤</th><th>MA200</th><th>倍數</th><th>這根量</th><th>前一根</th><th>低點</th></tr></thead>
+        <tbody id="rows">
+        {''.join(body_rows)}
+        </tbody>
+      </table>
+    </div>
+    <p class="note">倍數＝這根成交量 ÷ 前一根。收盤要從 MA200 之下收到之上。點合約開幣安合約圖。</p>
+  </div>
+</div>
+<script>
+document.getElementById("q").addEventListener("input", function () {{
+  var q = this.value.trim().toUpperCase();
+  document.querySelectorAll("#rows tr").forEach(function (tr) {{
+    tr.hidden = q.length > 0 && tr.dataset.symbol.indexOf(q) === -1;
+  }});
+}});
+</script>
+</body>
+</html>
+"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(html, encoding="utf-8")
 
 
 def wait_next_close() -> None:
@@ -337,15 +487,32 @@ def test_telegram() -> int:
     return 0 if ok else 1
 
 
-def run_backtest(symbols: list[str], days: int, vol_mult: float) -> int:
+def run_backtest(symbols: list[str], days: int, vol_mult: float, html_path: str = "", min_quote: float = 0) -> int:
     since_ms = int((time.time() - days * 86400) * 1000)
+    until = datetime.now(TZ)
     limit = min(1500, days * 24 + 220)
     print(f"回測近 {days} 天、{len(symbols)} 個合約，量能 >= 前一根的 {vol_mult:g} 倍", flush=True)
-    hits = scan_all(symbols, vol_mult, since_ms, limit, last_bar_only=False)
-    print(f"\n共 {len(hits)} 根", flush=True)
-    for h in hits:
-        print(format_alert(h["symbol"], h), flush=True)
-        print("", flush=True)
+    errors: list[dict] = []
+    hits = scan_all(symbols, vol_mult, since_ms, limit, last_bar_only=False, errors=errors)
+    print(f"\n共 {len(hits)} 根，讀取失敗 {len(errors)}", flush=True)
+    if html_path:
+        write_report(
+            Path(html_path),
+            hits,
+            {
+                "since": datetime.fromtimestamp(since_ms / 1000, TZ).strftime("%Y-%m-%d %H:%M"),
+                "until": until.strftime("%Y-%m-%d %H:%M"),
+                "scanned": len(symbols),
+                "failed": len(errors),
+                "min_quote": min_quote,
+                "vol_mult": vol_mult,
+            },
+        )
+        print(f"網頁已寫入 {html_path}", flush=True)
+    else:
+        for h in hits:
+            print(format_alert(h["symbol"], h), flush=True)
+            print("", flush=True)
     return 0
 
 
@@ -368,6 +535,7 @@ def main() -> int:
     p.add_argument("--symbol", action="append", default=[], help="只看這個合約，可重複。例如 TRUMPUSDC")
     p.add_argument("--vol-mult", type=float, default=VOL_MULT, help="這根量至少是前一根的幾倍（預設 2）")
     p.add_argument("--min-quote", type=float, default=1_000_000, help="24h 成交額下限，--symbol 時不用")
+    p.add_argument("--html", default="", help="回測結果寫成這個網頁路徑")
     args = p.parse_args()
     apply_keys()
     if args.test:
@@ -379,7 +547,8 @@ def main() -> int:
     if not telegram_ready():
         print("Telegram 未填，訊號只印在終端。", flush=True)
     if args.backtest > 0:
-        return run_backtest(symbols, args.backtest, args.vol_mult)
+        quote = 0 if args.symbol else args.min_quote
+        return run_backtest(symbols, args.backtest, args.vol_mult, args.html, quote)
 
     seen = load_seen()
     print(f"監看 {len(symbols)} 個｜1h 收盤站上 MA200 且量 >= 前一根 {args.vol_mult:g} 倍", flush=True)

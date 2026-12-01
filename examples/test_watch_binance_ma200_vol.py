@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import sys
+import tempfile
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
@@ -19,6 +20,7 @@ from watch_binance_ma200_vol import (  # noqa: E402
     signal_at,
     sma,
     with_ma200,
+    write_report,
 )
 
 
@@ -86,10 +88,37 @@ def test_trumpusdc_dec1_2100_is_the_only_hit() -> None:
     assert "2.19 倍" in text
 
 
+def test_report_lists_the_trump_hit() -> None:
+    path = Path(__file__).resolve().parent / "fixtures" / "trumpusdc_1h_ma200_cross.json"
+    raw = json.loads(path.read_text())
+    hits = find_signals(bars_to_dict(raw["bars"]), vol_mult=2.0)
+    assert len(hits) == 1
+    hits[0]["symbol"] = "TRUMPUSDC"
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "index.html"
+        write_report(
+            out,
+            hits,
+            {
+                "since": "2026-11-02 01:00",
+                "until": "2026-12-02 01:00",
+                "scanned": 1,
+                "failed": 0,
+                "min_quote": 1_000_000,
+            },
+        )
+        text = out.read_text(encoding="utf-8")
+    assert "1 根" in text
+    assert "TRUMPUSDC" in text
+    assert "2.19" in text
+    assert "24 小時成交額至少 1,000,000。" in text
+
+
 if __name__ == "__main__":
     test_sma()
     test_double_volume_cross_fires()
     test_below_double_volume_does_not_fire()
     test_already_above_ma200_does_not_fire()
     test_trumpusdc_dec1_2100_is_the_only_hit()
+    test_report_lists_the_trump_hit()
     print("ok")
