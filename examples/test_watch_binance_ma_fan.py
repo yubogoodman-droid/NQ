@@ -19,6 +19,7 @@ from watch_binance_ma_fan import (  # noqa: E402
     fetch_klines,
     format_alert,
     interval_ms,
+    iter_signals,
     load_csv_candles,
     load_state,
     maybe_alert,
@@ -26,6 +27,7 @@ from watch_binance_ma_fan import (  # noqa: E402
     rolling_sma,
     save_state,
     scan_csv,
+    simulate_trade,
 )
 
 
@@ -258,6 +260,62 @@ def test_fetch_falls_back_after_451_and_then_stays_there() -> None:
         fan._announced_fallback = False
 
 
+def _flat_candles(prices, ma14):
+    start = 1_700_000_000_000
+    candles = []
+    for i, c in enumerate(prices):
+        candles.append({
+            "ts": start + i * 300_000,
+            "o": c, "h": c, "l": c, "c": c, "v": 1.0,
+        })
+    series = {"ma": {14: list(ma14), 25: list(ma14)}}
+    return candles, series
+
+
+def test_iter_signals_matches_bar_by_bar_check() -> None:
+    full = long_book()
+    _series, found = iter_signals(full, "balanced", True, "5m")
+    manual = [i for i in range(len(full)) if check_signal(full, preset_name="balanced", idx=i)]
+    assert [s["idx"] for s in found] == manual
+    assert SIGNAL_AT in manual
+    mirrored = make_candles([200.0 - c for c in make_closes()], boost_at=SIGNAL_AT)
+    _s2, shorts = iter_signals(mirrored, "balanced", True, "5m")
+    assert any(s["idx"] == SIGNAL_AT and s["side"] == "SHORT" for s in shorts)
+
+
+def test_simulate_stop_gap_trail_and_breakeven() -> None:
+    # 跳空穿停損，用開盤價出
+    candles, series = _flat_candles([100, 97, 96], [99, 99, 99])
+    candles[1]["o"] = 97
+    candles[1]["h"] = 97.2
+    candles[1]["l"] = 96.5
+    sig = {"side": "LONG", "price": 100.0, "sl": 99.0, "be_trigger": 103.0, "trail_ma": "MA14"}
+    out = simulate_trade(candles, series, 0, sig)
+    assert out["reason"] == "stop" and out["exit_px"] == 97 and out["exit_idx"] == 1
+
+    # 先收在 MA14 上，下一根收盤跌破才移動停利；中間沒刺到停損
+    prices = [100, 101, 100.4, 99.2]
+    ma = [99.5, 100.2, 100.0, 100.0]
+    candles, series = _flat_candles(prices, ma)
+    for i, (h, l) in enumerate(((100.2, 99.8), (101.2, 100.6), (100.8, 100.1), (100.3, 99.0))):
+        candles[i]["h"] = h
+        candles[i]["l"] = l
+        candles[i]["o"] = prices[i]
+    sig = {"side": "LONG", "price": 100.0, "sl": 98.0, "be_trigger": 104.0, "trail_ma": "MA14"}
+    out = simulate_trade(candles, series, 0, sig)
+    assert out["reason"] == "trail" and out["exit_idx"] == 3 and abs(out["exit_px"] - 99.2) < 1e-9
+
+    # +1.5R 那根沒停損，下一根才把停損掛在進場價
+    prices = [100, 103.2, 100.4]
+    ma = [99, 99, 99]
+    candles, series = _flat_candles(prices, ma)
+    candles[1].update(o=100.5, h=104.0, l=100.2, c=103.2)
+    candles[2].update(o=103.0, h=103.1, l=99.4, c=100.4)
+    sig = {"side": "LONG", "price": 100.0, "sl": 98.0, "be_trigger": 103.0, "trail_ma": "MA14"}
+    out = simulate_trade(candles, series, 0, sig)
+    assert out["reason"] == "be" and out["exit_idx"] == 2 and out["exit_px"] == 100.0
+
+
 def test_cheap_price_formatting_and_error_payload() -> None:
     assert format_alert(
         "X",
@@ -294,5 +352,7 @@ if __name__ == "__main__":
     test_cooldown_same_bar_and_state_file()
     test_csv_scan_finds_the_one_long()
     test_fetch_falls_back_after_451_and_then_stays_there()
+    test_iter_signals_matches_bar_by_bar_check()
+    test_simulate_stop_gap_trail_and_breakeven()
     test_cheap_price_formatting_and_error_payload()
     print("ALL TESTS PASSED")

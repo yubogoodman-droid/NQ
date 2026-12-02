@@ -118,28 +118,25 @@ def compute_atr14(candles):
     return rolling_sma(tr, 14)
 
 
-def check_signal(candles, preset_name: str = "balanced", enable_short: bool = True, idx: int = -1):
-    """檢查指定已收盤 K（預設最後一根）是否為多／空微發散站上／跌破 MA200。
-
-    前 4 根並非每一根都已同時滿足「六線發散 + 站上／跌破 MA200」才算剛啟動。
-    只用到這一根以前的資料，後面的 K 不會改寫這一根的判斷。
-    """
-    n = len(candles)
-    i = n + idx if idx < 0 else idx
-    cfg = PRESETS[preset_name]
-    if i < 0 or i >= n or i < 205 + cfg["fresh_bars"]:
-        return None
-
+def prepare_series(candles) -> dict:
     closes = [x["c"] for x in candles]
-    highs = [x["h"] for x in candles]
-    lows = [x["l"] for x in candles]
-    vols = [x["v"] for x in candles]
+    return {
+        "closes": closes,
+        "highs": [x["h"] for x in candles],
+        "lows": [x["l"] for x in candles],
+        "vols": [x["v"] for x in candles],
+        "ma": {p: rolling_sma(closes, p) for p in (7, 14, 25, 60, 99, 120, 200)},
+        "vma20": rolling_sma([x["v"] for x in candles], 20),
+        "atr14": compute_atr14(candles),
+    }
+
+
+def eval_bar(series: dict, candles, i: int, cfg: dict, preset_name: str, enable_short: bool):
+    """單根判斷。series 必須由同一份 candles 先算好，且只用到 i 與更早的值。"""
+    closes, highs, lows, vols = series["closes"], series["highs"], series["lows"], series["vols"]
+    ma, vma20, atr14 = series["ma"], series["vma20"], series["atr14"]
     if closes[i] <= 0:
         return None
-
-    ma = {p: rolling_sma(closes, p) for p in (7, 14, 25, 60, 99, 120, 200)}
-    vma20 = rolling_sma(vols, 20)
-    atr14 = compute_atr14(candles)
     needed = (
         ma[7][i], ma[14][i], ma[25][i], ma[60][i], ma[99][i], ma[120][i], ma[200][i],
         ma[7][i - 3], ma[120][i - 3], vma20[i], atr14[i],
@@ -241,6 +238,110 @@ def check_signal(candles, preset_name: str = "balanced", enable_short: bool = Tr
     return None
 
 
+def check_signal(candles, preset_name: str = "balanced", enable_short: bool = True, idx: int = -1):
+    """檢查指定已收盤 K（預設最後一根）是否為多／空微發散站上／跌破 MA200。
+
+    前 4 根並非每一根都已同時滿足「六線發散 + 站上／跌破 MA200」才算剛啟動。
+    只用到這一根以前的資料，後面的 K 不會改寫這一根的判斷。
+    """
+    n = len(candles)
+    i = n + idx if idx < 0 else idx
+    cfg = PRESETS[preset_name]
+    if i < 0 or i >= n or i < 205 + cfg["fresh_bars"]:
+        return None
+    return eval_bar(prepare_series(candles), candles, i, cfg, preset_name, enable_short)
+
+
+def iter_signals(candles, preset_name: str = "balanced", enable_short: bool = True, interval: str = "5m"):
+    """每根已收盤 K 都用同一組均線判斷。alert=True 代表通過同方向冷卻、即時監控會推。"""
+    cfg = PRESETS[preset_name]
+    series = prepare_series(candles)
+    start = 205 + cfg["fresh_bars"]
+    cooldown_ms = cfg["cooldown_bars"] * interval_ms(interval)
+    last_ts: dict[str, int] = {}
+    found = []
+    for i in range(start, len(candles)):
+        sig = eval_bar(series, candles, i, cfg, preset_name, enable_short)
+        if not sig:
+            continue
+        alert = sig["ts"] - last_ts.get(sig["side"], 0) > cooldown_ms
+        if alert:
+            last_ts[sig["side"]] = sig["ts"]
+        found.append({**sig, "idx": i, "alert": alert})
+    return series, found
+
+
+def simulate_trade(candles, series: dict, entry_idx: int, sig: dict) -> dict:
+    """收盤價進場。下一根起：跳空或刺到停損先出；否則收盤跌破／站回移動均線才出。
+
+    移動停利要先有一根收在均線獲利的那一側，才把之後的跌破／站回當出場。
+    +1.5R 那根若沒停損，下一根起停損改掛進場價。同一根先看進場當下已經生效的停損。
+    """
+    side = sig["side"]
+    entry = float(sig["price"])
+    stop = float(sig["sl"])
+    be = float(sig["be_trigger"])
+    trail_n = 14 if sig["trail_ma"] == "MA14" else 25
+    trail = series["ma"][trail_n]
+    armed = False
+    ma0 = trail[entry_idx]
+    if ma0 is None:
+        seen_trail = False
+    elif side == "LONG":
+        seen_trail = entry >= ma0
+    else:
+        seen_trail = entry <= ma0
+    exit_i = len(candles) - 1
+    exit_px = float(candles[-1]["c"])
+    reason = "open"
+    for j in range(entry_idx + 1, len(candles)):
+        o, h, l, c = candles[j]["o"], candles[j]["h"], candles[j]["l"], candles[j]["c"]
+        ma = trail[j]
+        if side == "LONG":
+            if o <= stop:
+                exit_i, exit_px, reason = j, o, "be" if armed else "stop"
+                break
+            if l <= stop:
+                exit_i, exit_px, reason = j, stop, "be" if armed else "stop"
+                break
+            if seen_trail and ma is not None and c < ma:
+                exit_i, exit_px, reason = j, c, "trail"
+                break
+            if ma is not None and c >= ma:
+                seen_trail = True
+            if not armed and h >= be:
+                armed = True
+                stop = entry
+        else:
+            if o >= stop:
+                exit_i, exit_px, reason = j, o, "be" if armed else "stop"
+                break
+            if h >= stop:
+                exit_i, exit_px, reason = j, stop, "be" if armed else "stop"
+                break
+            if seen_trail and ma is not None and c > ma:
+                exit_i, exit_px, reason = j, c, "trail"
+                break
+            if ma is not None and c <= ma:
+                seen_trail = True
+            if not armed and l <= be:
+                armed = True
+                stop = entry
+    risk_pct = abs(entry - float(sig["sl"])) / entry * 100.0
+    pnl = (exit_px - entry) / entry * 100.0
+    if side == "SHORT":
+        pnl = -pnl
+    return {
+        "exit_idx": exit_i,
+        "exit_ts": candles[exit_i]["ts"],
+        "exit_px": exit_px,
+        "reason": reason,
+        "pnl_pct": pnl,
+        "r_mult": pnl / risk_pct if risk_pct else 0.0,
+        "bars": exit_i - entry_idx,
+    }
+
+
 def parse_klines(raw, now_ms: int) -> list[dict]:
     """幣安 K 線陣列轉成已收盤 dict。close_time 還在未來的那根（進行中）直接丟掉。"""
     if isinstance(raw, dict):
@@ -291,6 +392,81 @@ def fetch_klines(symbol: str, interval: str = "5m", limit: int = FETCH_LIMIT, no
         return parse_klines(raw, now_ms)
     assert last_error is not None
     raise last_error
+
+
+def _get_klines_raw(params: dict):
+    """沿用 fetch_klines 的網域切換，回傳幣安原始陣列。"""
+    global _api_host, _announced_fallback
+    query = urllib.parse.urlencode(params)
+    hosts = [_api_host] + [h for h in API_HOSTS if h != _api_host]
+    last_error: urllib.error.HTTPError | None = None
+    for host in hosts:
+        req = urllib.request.Request(
+            f"{host}/fapi/v1/klines?{query}",
+            headers={"User-Agent": "Mozilla/5.0"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as resp:
+                raw = json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            last_error = e
+            if e.code in (403, 451) and host != hosts[-1]:
+                continue
+            raise
+        if isinstance(raw, dict):
+            raise RuntimeError(str(raw.get("msg") or raw))
+        if host != API_HOSTS[0] and not _announced_fallback:
+            code = last_error.code if last_error is not None else 451
+            print(f"[行情] fapi.binance.com 回 HTTP {code}，改走 {host}", flush=True)
+            _announced_fallback = True
+        _api_host = host
+        return raw
+    assert last_error is not None
+    raise last_error
+
+
+def fetch_klines_range(symbol: str, interval: str, start_ms: int, end_ms: int | None = None) -> list[dict]:
+    """由 start_ms 拉到 end_ms 的已收盤 K，含頭不含未收盤的最後一根。"""
+    step = interval_ms(interval)
+    if end_ms is None:
+        end_ms = int(time.time() * 1000)
+    candles: list[dict] = []
+    seen: set[int] = set()
+    cursor = start_ms
+    while cursor < end_ms:
+        raw = _get_klines_raw({
+            "symbol": symbol,
+            "interval": interval,
+            "startTime": cursor,
+            "endTime": end_ms,
+            "limit": 1500,
+        })
+        if not raw:
+            break
+        for k in raw:
+            ts = int(k[0])
+            close_time = int(k[6])
+            if ts in seen or close_time > end_ms:
+                continue
+            seen.add(ts)
+            candles.append({
+                "ts": ts,
+                "close_ts": close_time,
+                "o": float(k[1]),
+                "h": float(k[2]),
+                "l": float(k[3]),
+                "c": float(k[4]),
+                "v": float(k[5]),
+            })
+        nxt = int(raw[-1][0]) + step
+        if nxt <= cursor:
+            break
+        cursor = nxt
+        if len(raw) < 1500:
+            break
+        time.sleep(0.05)
+    candles.sort(key=lambda x: x["ts"])
+    return candles
 
 
 def maybe_alert(symbol, candles, preset_name, enable_short, last_bar_ts, last_alert_ts, bar_ms):

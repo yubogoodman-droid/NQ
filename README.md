@@ -153,7 +153,12 @@ python3 examples/watch_binance_ma_fan.py --long-only
 # CSV 欄位：open_time,open,high,low,close,volume（open_time 為毫秒）
 python3 examples/watch_binance_ma_fan.py --verify-csv your_5m.csv --dry-run
 python3 examples/test_watch_binance_ma_fan.py
+
+# 回測並為每一根符合的 K 出一張圖（預設 SOXSUSDT、balanced、近 200 天）
+python3 examples/backtest_binance_ma_fan.py
 ```
+
+SOXSUSDT 5m 從上市到 2026-12-03 01:30（UTC+8）共 40134 根：balanced 符合 **138** 根，同方向冷卻後會推 **60** 根。這 60 筆出場都落在下一筆推播之前，已平勝率 **45.0%**、平均 **+0.37%**、累計 **+21.98%**、PF **2.07**（多 36／空 24；移動停利 51、停損 8、保本 1）。未扣手續費與滑價。138 張圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-ma-fan-alert-1991/docs/binance-ma-fan-soxsusdt-5m/view.html
 
 ## 快速開始
 
