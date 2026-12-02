@@ -124,6 +124,37 @@ python3 examples/watch_binance_ribbon.py --backtest 7   # 回測近 7 天（原�
 python3 examples/test_watch_binance_ribbon.py           # 離線單元測試
 ```
 
+## 幣安 5m 均線微發散站上／跌破 MA200
+
+5 分鐘圖：7/14/25/60/99/120 六線排好、總帶寬正在張開，而且是剛站上（或跌破）MA200 的第一波才通知。進行中的 K 不看，收盤後才算，所以不會重繪。只發 Telegram／Discord／終端機，不會下單。純標準函式庫。行情先打 `fapi.binance.com`，若回 451／403 就改走 `www.binance.com`（跟黏帶監看同一條路）。
+
+預設標的 `SOXSUSDT`，檔位是 V4 **balanced**。V5 **sniper** 把帶寬、新鮮度、乖離和量比收緊。同方向 15 根 K 冷卻；狀態記在 `output/binance_ma_fan_state.json`（重開不會把同一根再發一次）。
+
+|  | balanced | sniper |
+|---|---:|---:|
+| 總帶寬 | 1.0%–4.0% | 1.2%–3.5% |
+| 近 N 根曾觸 MA200 | 60 | 36 |
+| 距 MA200 最大乖離 | 3.0% | 2.5% |
+| 近 3 根最大量 / 20 均量 | ≥ 1.0 | ≥ 1.1 |
+| ATR14/收盤 | ≥ 0.30% | ≥ 0.30% |
+| 移動停利參考 | 跌破／站回 MA14 | 跌破／站回 MA25 |
+
+停損距離是 `max(0.8% 價, min(2.5% 價, 2×ATR14))`，通知裡的 +1.5R 是保本位觸發價。
+
+```bash
+# 憑證放專案根 tg_config.env（TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID），或環境變數
+# Discord 用 DISCORD_WEBHOOK。沒填就只印在終端機。
+python3 examples/watch_binance_ma_fan.py --test
+python3 examples/watch_binance_ma_fan.py --once --dry-run
+python3 examples/watch_binance_ma_fan.py
+python3 examples/watch_binance_ma_fan.py --preset sniper --symbols BTCUSDT ETHUSDT
+python3 examples/watch_binance_ma_fan.py --long-only
+
+# CSV 欄位：open_time,open,high,low,close,volume（open_time 為毫秒）
+python3 examples/watch_binance_ma_fan.py --verify-csv your_5m.csv --dry-run
+python3 examples/test_watch_binance_ma_fan.py
+```
+
 ## 快速開始
 
 ```bash
