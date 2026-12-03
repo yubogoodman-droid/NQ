@@ -38,6 +38,8 @@
 
 台北 2026-09-03 → 12-02（同一套規則）。Yahoo 一分 K 抓不到 9 月。能算的是 10-15 14:15 美東之後：11-13 那次下載的 **10-21 +66.0、10-27 +46.1**，加上 12-03 重下的 **11-27 +31.1**。合計 **3 筆、勝率 100%、+143.2 點／+4.50R**，最大回撤 0。9 月 3 日到 10 月 15 日下午沒有一分 K。
 
+同一套規則改跑 BingX TQQQ 永續 `NCSKTQQQ2USD-USDT`（2026-09-03 → 12-02 台北，只回測）。NQ 點數 ÷ 27000 換成百分比後 **再 ×3**（3 倍槓桿；不乘 3 的話停損會縮成一兩分錢）。**10 筆、勝率 40%、+1.293%／+2.54R**，最大單筆虧損 −0.491%，最大回撤 1.166%。缺 9/4 08:00–9/5 08:00 台北。`python3 examples/tqqq_bingx_ma20_retest.py`
+
 ```bash
 python3 examples/nq_5m_ma20_retest.py --interval 1m --period 30d --pages
 python3 examples/nq_5m_ma20_retest.py --interval 1m --period 7d --html docs/nq-1m-ma20-retest-7d/index.html
@@ -50,7 +52,8 @@ python3 examples/test_nq_5m_ma20_retest.py
 近一週（8/28–9/04）：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/1m-right-shoulder-ma20-d3c2/docs/nq-1m-ma20-retest-7d/view.html  
 樣本外（10/15–11/13）：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/1m-right-shoulder-ma20-d3c2/docs/nq-1m-ma20-retest-octnov/view.html  
 台北 11/5–12/2：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/1m-right-shoulder-ma20-d3c2/docs/nq-1m-ma20-retest-202611/view.html  
-台北 9/3–12/2（實際只到 10/15 之後）：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/1m-right-shoulder-ma20-d3c2/docs/nq-1m-ma20-retest-202609/view.html
+台北 9/3–12/2（實際只到 10/15 之後）：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/1m-right-shoulder-ma20-d3c2/docs/nq-1m-ma20-retest-202609/view.html  
+TQQQ 永續 9/3–12/2：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/1m-right-shoulder-ma20-d3c2/docs/tqqq-bingx-ma20-retest-202609/view.html
 
 ## 型態定義
 
