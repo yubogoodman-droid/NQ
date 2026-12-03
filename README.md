@@ -45,6 +45,49 @@ python3 examples/nq_ma_reclaim.py alert
 外網（合併後）：https://yubogoodman-droid.github.io/NQ/nq-ma-reclaim/  
 現在先看圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-ma-reclaim-2484/docs/nq-ma-reclaim/view.html
 
+## 台股 5 分 K 空頭排列跌破 MA60
+
+前一盤箱體站在 **MA60** 上，當根真下穿（距線 0.7%–3%）。五分圖 **MA5 < MA10 < MA20 且三條下彎**。開盤第一根也算，一天只取第一筆。國巨 09-29 那種破年線用 `--ma 240`。
+
+| 條件 | 預設 |
+|------|------|
+| 週期 | 5 分 K |
+| 空排 | MA5 < MA10 < MA20，且三條都比前一根低 |
+| 跌破 | 前一根收盤 ≥ MA60，當根收盤跌破，距線 0.7%–3% |
+| 前一盤 | 前一交易日最後 12 根裡，收盤相對 MA60 最少 +0.5%（不含當天） |
+| 收盤 | 低於 MA5 / MA10 / MA20 / MA60 |
+| 次數 | 同一標的同一天只取第一筆 |
+| 做空 | 停損在跌破那根高點與 MA60 較高者上方 0.3%；目標 2R；收到收 |
+
+```bash
+# 近兩個禮拜（自包含 HTML）
+python3 examples/backtest_tw_5m_fade_standalone.py --since 2026-10-17 --until 2026-10-30 --html docs/tw-5m-fade-2w-1017-1030/index.html
+
+# 近一個月（60d 養均線，只計近 30 天）
+python3 examples/watch_tw_5m_fade.py scan --limit 80 --pool 80 --max-price 700 --range 60d --since 2026-08-31 --pages
+
+# 國巨年線版
+python3 examples/watch_tw_5m_fade.py scan --limit 80 --pool 80 --max-price 700 --range 60d --since 2026-08-31 --ma 240 --pages
+
+# Telegram（憑證放 tg_config.env）
+python3 examples/watch_tw_5m_fade.py alert --test
+python3 examples/watch_tw_5m_fade.py alert
+```
+
+盤中每根 5 分 K 收盤掃一次；第一次啟動只記歷史、不洗版。TradingView 鎖定 MA60：`pinescript/tw_5m_fade_ma60.pine`。可調均線版：`pinescript/tw_5m_fade_ma_stack.pine`。
+
+近三個月（請求 2026-09-03–12-02；Yahoo 5 分 K 最早只有 2026-09-07，統計用 09-07–12-02 正規盤 09:00–13:30，略過 10/23，成交額前 80、股價 ≤700、實掃 53 檔）：**99 筆、勝率 51.5%、總報酬 +80.05%、總 R +35.41、平均 +0.81%、最大單筆虧損 −3.63%、最大回撤 −25.83%／−9.83R**（未扣手續費與稅）。同一套一個月（11-03–12-02、當時 49 檔）是 58 筆、46.6%、+36.12%、+16.53R、回撤 −10.83R。
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-5m-fade-short-9faf/docs/tw-5m-fade-3m-0903-1202/index.html
+
+近一個月（2026-11-03–12-02，正規盤 09:00–13:30，成交額前 80、股價 ≤700、實掃 49 檔）：**58 筆、勝率 46.6%、總報酬 +36.12%、總 R +16.53、平均 +0.62%、最大單筆虧損 −3.63%、最大回撤 −27.60%／−10.83R**（未扣手續費與稅）。Yahoo 5 分 K 實際涵蓋 2026-09-04–12-02，統計只計 11-03 起。
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-5m-fade-short-9faf/docs/tw-5m-fade-1m-1103-1202/index.html
+
+近兩個禮拜（2026-10-17–10-30，正規盤 09:00–13:30、略過 10/23 颱風休市，成交額前 80、股價 ≤700、實掃 42 檔）：**8 筆、勝率 37.5%、平均 +0.51%、中位數 −1.43%、最好 +6.44%、最差 −2.95%、合計 +4.07%**（未扣手續費與稅）。
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-5m-fade-short-9faf/docs/tw-5m-fade-2w-1017-1030/index.html
+
+近一個月（2026-08-31–09-30，成交額前 80、700 以上拿掉、實掃 46 檔）：5m 破 **MA60** **23 筆、勝率 65.2%、合計 +32.8%**。同濾網破 MA240 是 31 筆、64.5%、+28.0%。垂直空砸距線 >3% 不追。
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-5m-fade-short-9faf/docs/tw-5m-fade/view.html
+
 ## 台股成交額前 100 · 同一套破底翻（一週）
 
 ```bash
