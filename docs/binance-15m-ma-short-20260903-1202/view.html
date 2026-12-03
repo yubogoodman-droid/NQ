@@ -1,0 +1,806 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>15m 同時跌破 99/120/200 做空</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif}
+.page{max-width:560px;margin:0 auto;padding:14px 12px 32px}
+h1{font-size:18px;margin:0 0 6px}
+.muted{color:#8b949e;font-size:13px;line-height:1.55}
+.summary{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.card{background:#0d1117;padding:10px 12px;border-radius:10px;min-width:96px;border:1px solid #21262d}
+.card b{display:block;font-size:20px;margin-top:4px}
+.equity{margin:10px 0 4px}
+.trade-card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 14px 10px;margin-bottom:14px;overflow:hidden}
+.card-header{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.trade-no{font-size:15px;font-weight:700}
+.trade-time{font-size:12px;color:#8b949e}
+.card-pnl{font-size:16px;font-weight:700;white-space:nowrap}
+.pnl-win{color:#00c805} .pnl-loss{color:#ff5252} .pnl-flat{color:#8b949e}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid transparent}
+.tag-tp{background:rgba(0,200,5,0.15);color:#3ddc68;border-color:rgba(0,200,5,0.35)}
+.tag-sl{background:rgba(255,82,82,0.15);color:#ff7b72;border-color:rgba(255,82,82,0.35)}
+.tag-time{background:rgba(255,193,7,0.12);color:#f0c14b;border-color:rgba(255,193,7,0.3)}
+.tag-info{background:rgba(88,166,255,0.12);color:#79c0ff;border-color:rgba(88,166,255,0.28)}
+.trade-detail{margin:0 0 10px;padding:10px 12px;background:#0d1117;border-radius:10px;border:1px solid #21262d;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.55;color:#c9d1d9;white-space:pre-wrap}
+.mini-chart{margin:0 -6px -4px;border-radius:10px;overflow:hidden}
+.empty{text-align:center;color:#8b949e;padding:40px 16px;background:#161b22;border-radius:14px;border:1px solid #30363d}
+</style></head><body>
+<div class="page">
+<section class="summary">
+<h1>15m 同時跌破 99/120/200 做空</h1>
+<p class="muted">2026-09-03 00:00 → 2026-12-02 23:59 台北 · 335 檔 15m · 只回測、不下單 · 資料最後一根 2026-12-03 22:30 台北</p>
+<div class="cards">
+<div class="card">筆數<b>54</b></div>
+<div class="card">勝率<b>44.4%</b></div>
+<div class="card">總報酬<b class="pnl-win">+2.52%</b></div>
+<div class="card">勝/負<b>24/30</b></div>
+</div>
+<p class="muted">停損＝破位 K 高點 +0.1%（單根風險 ≤6.6%）· 停利 2R · 收復 MA25/MA99 或持倉 32 根（8h）平倉。破位 K 需放量 ≥3.2x、實體 ≥70%、下影線 ≤20%，進場前多數收在長均之上。高週期確認：上根 1h 仍在 MA99 上且本 15m 首次打穿 1h MA99；上根 4h 仍在 MA25（100h）上且本 15m 首次把 4h 短均（7/14/25）全打穿，且 1h／4h 上根不是明顯 7&gt;14&gt;25。上圖 15m、中圖 1h、下圖 4h。報酬是單筆價格百分比，未計資金費。</p>
+<p class='muted'>漏斗：從三條之上一次打穿　2591 → 7&lt;14&lt;25＋放量實心K　162 → 1h 首次打穿 MA99　61 → 4h 首次打穿短均　54（淺破 6128 · 短均未排列 1712 · 量弱或留影線 610 · 沒騎在黏帶上 36 · 單根過大 71 · 1h 已破 MA99 太晚 40 · 15m 沒打到 1h MA99 41 · 1h 仍多頭張開 19 · 4h 已破 MA25 太晚 2 · 15m 沒打穿 4h 短均 1 · 4h 仍多頭張開 4）</p><p class='muted'>單筆加總 +2.52%（合計 +3.95R，平均每筆 +0.05%／+0.07R）。最大單筆虧損 CBRSUSDT 11-27 22:45 −3.91%（−1.00R）。單筆加總曲線最大回撤 16.04 個百分點（10-20 USAR 之後的高點 +18.55% 一路落到結束 +2.52%）。100 USDT × 3 倍、同時只能一單：做 35 筆、略過 19 筆，滾到 140.41 USDT（+40.41%），帳戶最大回撤 14.41%（134.88 → 115.45）。9 月 3 日到 11 月 2 日 32 筆、勝率 50%、+13.30%（+5.90R）；11 月 3 日到 12 月 2 日 22 筆、勝率 36.4%、−10.78%（−1.95R）。標的是幣安 USDT 永續，24 小時計價。15 分資料最早 2026-08-13 08:30，最後一根已收盤 2026-12-03 22:30；335 檔裡有 6 檔歷史起點晚於 9 月 3 日，只從上市後計算。訊號只收 2026-09-03 00:00 至 2026-12-02 23:59。</p>
+<div class="equity"><svg viewBox="0 0 720 180" width="100%" style="background:#0f172a;border-radius:8px"><line x1="0" y1="139.2" x2="720" y2="139.2" stroke="#334155" stroke-dasharray="4 4"/><polyline fill="none" stroke="#16a34a" stroke-width="2" points="0.0,139.2 13.3,142.0 26.7,147.6 40.0,160.8 53.3,164.0 66.7,160.6 80.0,156.9 93.3,126.1 106.7,123.7 120.0,135.2 133.3,147.7 146.7,121.2 160.0,99.0 173.3,114.3 186.7,69.8 200.0,82.0 213.3,79.1 226.7,88.1 240.0,73.8 253.3,81.7 266.7,89.2 280.0,90.0 293.3,63.3 306.7,45.6 320.0,39.5 333.3,32.6 346.7,16.0 360.0,17.0 373.3,41.5 386.7,29.8 400.0,26.5 413.3,49.1 426.7,50.9 440.0,39.3 453.3,29.3 466.7,39.4 480.0,44.6 493.3,62.7 506.7,77.3 520.0,97.3 533.3,112.9 546.7,121.8 560.0,118.7 573.3,116.1 586.7,96.9 600.0,85.4 613.3,97.6 626.7,106.9 640.0,90.3 653.3,94.1 666.7,82.1 680.0,83.7 693.3,94.5 706.7,120.5 720.0,122.5"/></svg></div>
+</section>
+<section class='summary'><h1>MUBARAKUSDT（截圖標的）</h1><p class='muted'>同一套規則，只看圖上那檔。</p><div class='cards'><div class='card'>筆數<b>0</b></div><div class='card'>勝率<b>0.0%</b></div><div class='card'>總報酬<b class='pnl-win'>+0.00%</b></div><div class='card'>勝/負<b>0/0</b></div></div><div class='equity'></div></section><div class='empty'>這一週 MUBARAK 沒打出同時跌破＋空頭排列</div>
+<article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#1 · XMRUSDT</span><span class='trade-time'>2026-09-04 09:45 → 09-04 14:15 台北</span></div><div class='card-pnl pnl-loss'>-0.43%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 4.5x</span></div><pre class='trade-detail'>entry 508.93
+stop  519.55  (風險 2.09%)
+target 487.69  (2.0R)
+exit  511.11  reclaim_ma99
+打穿長均 1.59%  cluster 514.70–517.14
+15m MA7 517.49 < MA14 519.42 < MA25 521.48  張開 0.77%
+15m MA99 517.14 / MA120 514.70 / MA200 515.55
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-04 09:00
+1h MA7 520.79 / MA14 520.34 / MA25 516.86  短均未空頭
+1h MA99 515.05 / MA120 510.47 / MA200 490.81
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-04 08:00
+4h MA7 516.75 / MA14 513.95 / MA25 516.38  短均未空頭
+4h MA99 459.76 / MA120 451.54 / MA200 422.58</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t01_XMRUSDT_0904_0945.png' alt='#1 XMRUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#2 · XAGUSDT</span><span class='trade-time'>2026-09-04 20:30 → 09-05 02:15 台北</span></div><div class='card-pnl pnl-loss'>-0.84%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 13.5x</span></div><pre class='trade-detail'>entry 65.4800
+stop  67.2872  (風險 2.76%)
+target 61.8656  (2.0R)
+exit  66.0300  reclaim_ma99
+打穿長均 2.09%  cluster 66.1628–66.8769
+15m MA7 66.7429 < MA14 66.7957 < MA25 66.8600  張開 0.18%
+15m MA99 66.8769 / MA120 66.7007 / MA200 66.1628
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-04 20:00
+1h MA7 66.7086 / MA14 66.8007 / MA25 66.8744  7<14<25
+1h MA99 65.7772 / MA120 65.9488 / MA200 66.6977
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-04 20:00
+4h MA7 66.8843 / MA14 66.1907 / MA25 65.8356  短均未空頭
+4h MA99 67.5411 / MA120 67.1032 / MA200 65.4787</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t02_XAGUSDT_0904_2030.png' alt='#2 XAGUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#3 · PANWUSDT</span><span class='trade-time'>2026-09-11 21:30 → 09-11 21:45 台北</span></div><div class='card-pnl pnl-loss'>-1.98%</div></header><div class='tags'><span class='tag tag-sl'>stop_loss</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 12.7x</span></div><pre class='trade-detail'>entry 333.79
+stop  340.40  (風險 1.98%)
+target 320.57  (2.0R)
+exit  340.40  stop_loss
+打穿長均 1.84%  cluster 337.81–340.06
+15m MA7 339.86 < MA14 340.84 < MA25 341.57  張開 0.50%
+15m MA99 340.06 / MA120 339.21 / MA200 337.81
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-11 21:00
+1h MA7 341.74 / MA14 340.87 / MA25 340.41  短均未空頭
+1h MA99 336.42 / MA120 336.36 / MA200 335.43
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-11 20:00
+4h MA7 338.64 / MA14 337.23 / MA25 335.96  短均未空頭
+4h MA99 349.50 / MA120 350.08 / MA200 360.24</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t03_PANWUSDT_0911_2130.png' alt='#3 PANWUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#4 · ZKUSDT</span><span class='trade-time'>2026-09-14 06:00 → 09-14 09:45 台北</span></div><div class='card-pnl pnl-loss'>-0.49%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 4.2x</span></div><pre class='trade-detail'>entry 0.009483
+stop  0.009653  (風險 1.79%)
+target 0.009144  (2.0R)
+exit  0.009529  reclaim_ma99
+打穿長均 1.40%  cluster 0.009601–0.009617
+15m MA7 0.00963 < MA14 0.009647 < MA25 0.009679  張開 0.51%
+15m MA99 0.009612 / MA120 0.009617 / MA200 0.009601
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-14 06:00
+1h MA7 0.009646 / MA14 0.009593 / MA25 0.009605  短均未空頭
+1h MA99 0.0096 / MA120 0.009749 / MA200 0.010086
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-14 04:00
+4h MA7 0.009582 / MA14 0.009578 / MA25 0.009569  短均未空頭
+4h MA99 0.009546 / MA120 0.009396 / MA200 0.008855</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t04_ZKUSDT_0914_0600.png' alt='#4 ZKUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#5 · XPTUSDT</span><span class='trade-time'>2026-09-17 02:00 → 09-17 07:15 台北</span></div><div class='card-pnl pnl-win'>+0.52%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 7.4x</span></div><pre class='trade-detail'>entry 1773.67
+stop  1798.94  (風險 1.42%)
+target 1723.14  (2.0R)
+exit  1764.50  reclaim_ma99
+打穿長均 0.83%  cluster 1779.01–1788.55
+15m MA7 1785.80 < MA14 1789.75 < MA25 1791.22  張開 0.30%
+15m MA99 1788.55 / MA120 1785.88 / MA200 1779.01
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-17 02:00
+1h MA7 1788.03 / MA14 1789.09 / MA25 1787.64  短均未空頭
+1h MA99 1784.20 / MA120 1786.79 / MA200 1807.47
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-17 00:00
+4h MA7 1783.92 / MA14 1775.76 / MA25 1782.17  短均未空頭
+4h MA99 1804.66 / MA120 1811.05 / MA200 1814.73</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t05_XPTUSDT_0917_0200.png' alt='#5 XPTUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#6 · APPUSDT</span><span class='trade-time'>2026-09-17 21:30 → 09-18 03:15 台北</span></div><div class='card-pnl pnl-win'>+0.55%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 10.2x</span></div><pre class='trade-detail'>entry 320.12
+stop  333.77  (風險 4.27%)
+target 292.81  (2.0R)
+exit  318.35  reclaim_ma99
+打穿長均 2.85%  cluster 328.84–329.53
+15m MA7 328.81 < MA14 329.18 < MA25 329.76  張開 0.29%
+15m MA99 328.84 / MA120 329.25 / MA200 329.53
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-17 21:00
+1h MA7 328.60 / MA14 328.87 / MA25 328.47  短均未空頭
+1h MA99 326.92 / MA120 325.64 / MA200 321.05
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-17 20:00
+4h MA7 327.27 / MA14 328.75 / MA25 326.89  短均未空頭
+4h MA99 319.36 / MA120 318.81 / MA200 315.26</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t06_APPUSDT_0917_2130.png' alt='#6 APPUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#7 · PORTALUSDT</span><span class='trade-time'>2026-09-18 01:00 → 09-18 01:15 台北</span></div><div class='card-pnl pnl-win'>+4.64%</div></header><div class='tags'><span class='tag tag-tp'>take_profit</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 5.3x</span></div><pre class='trade-detail'>entry 0.01849
+stop  0.018919  (風險 2.32%)
+target 0.017632  (2.0R)
+exit  0.017632  take_profit
+打穿長均 1.05%  cluster 0.018554–0.018687
+15m MA7 0.018827 < MA14 0.018886 < MA25 0.018905  張開 0.41%
+15m MA99 0.018687 / MA120 0.018554 / MA200 0.018591
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-18 01:00
+1h MA7 0.018841 / MA14 0.018824 / MA25 0.018706  短均未空頭
+1h MA99 0.018543 / MA120 0.01852 / MA200 0.017992
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-18 00:00
+4h MA7 0.018576 / MA14 0.018511 / MA25 0.018491  短均未空頭
+4h MA99 0.016964 / MA120 0.016608 / MA200 0.015583</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t07_PORTALUSDT_0918_0100.png' alt='#7 PORTALUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#8 · NETUSDT</span><span class='trade-time'>2026-09-18 21:30 → 09-19 02:30 台北</span></div><div class='card-pnl pnl-win'>+0.36%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 11.5x</span></div><pre class='trade-detail'>entry 323.12
+stop  337.49  (風險 4.45%)
+target 294.39  (2.0R)
+exit  321.97  reclaim_ma99
+打穿長均 3.39%  cluster 330.81–334.45
+15m MA7 334.00 < MA14 334.48 < MA25 334.98  張開 0.29%
+15m MA99 334.45 / MA120 332.97 / MA200 330.81
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-18 21:00
+1h MA7 333.08 / MA14 334.41 / MA25 334.04  短均未空頭
+1h MA99 329.09 / MA120 325.44 / MA200 319.31
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-18 20:00
+4h MA7 332.96 / MA14 329.99 / MA25 329.25  短均未空頭
+4h MA99 301.78 / MA120 301.31</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t08_NETUSDT_0918_2130.png' alt='#8 NETUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#9 · PLTRUSDT</span><span class='trade-time'>2026-09-18 21:30 → 09-18 23:15 台北</span></div><div class='card-pnl pnl-loss'>-1.73%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 10.1x</span></div><pre class='trade-detail'>entry 172.95
+stop  178.12  (風險 2.99%)
+target 162.61  (2.0R)
+exit  175.95  reclaim_ma99
+打穿長均 1.72%  cluster 175.13–175.98
+15m MA7 175.93 < MA14 176.05 < MA25 176.07  張開 0.08%
+15m MA99 175.98 / MA120 175.91 / MA200 175.13
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-18 21:00
+1h MA7 175.92 / MA14 175.96 / MA25 175.95  短均未空頭
+1h MA99 173.70 / MA120 172.37 / MA200 170.36
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-18 20:00
+4h MA7 176.27 / MA14 175.36 / MA25 174.02  短均未空頭
+4h MA99 172.53 / MA120 174.65 / MA200 175.72</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t09_PLTRUSDT_0918_2130.png' alt='#9 PLTRUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#10 · ASTERUSDT</span><span class='trade-time'>2026-09-21 23:15 → 09-21 23:30 台北</span></div><div class='card-pnl pnl-loss'>-1.88%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 4.6x</span></div><pre class='trade-detail'>entry 0.736
+stop  0.761761  (風險 3.50%)
+target 0.684478  (2.0R)
+exit  0.7498  reclaim_ma99
+打穿長均 1.48%  cluster 0.742122–0.747065
+15m MA7 0.753757 < MA14 0.7563 < MA25 0.758128  張開 0.58%
+15m MA99 0.744304 / MA120 0.742122 / MA200 0.747065
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-21 23:00
+1h MA7 0.756986 / MA14 0.748957 / MA25 0.7447  短均未空頭
+1h MA99 0.750709 / MA120 0.744232 / MA200 0.722513
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-21 20:00
+4h MA7 0.7426 / MA14 0.748164 / MA25 0.75058  7<14<25
+4h MA99 0.730618 / MA120 0.72918 / MA200 0.712318</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t10_ASTERUSDT_0921_2315.png' alt='#10 ASTERUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#11 · SLXUSDT</span><span class='trade-time'>2026-09-28 08:30 → 09-28 11:30 台北</span></div><div class='card-pnl pnl-win'>+3.99%</div></header><div class='tags'><span class='tag tag-tp'>take_profit</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 4.6x</span></div><pre class='trade-detail'>entry 0.07026
+stop  0.071662  (風險 1.99%)
+target 0.067457  (2.0R)
+exit  0.067457  take_profit
+打穿長均 1.58%  cluster 0.070747–0.071386
+15m MA7 0.071336 < MA14 0.071394 < MA25 0.07153  張開 0.27%
+15m MA99 0.071386 / MA120 0.071091 / MA200 0.070747
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-28 08:00
+1h MA7 0.071461 / MA14 0.071506 / MA25 0.071367  短均未空頭
+1h MA99 0.070754 / MA120 0.071168 / MA200 0.069107
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-28 08:00
+4h MA7 0.070886 / MA14 0.070579 / MA25 0.070606  短均未空頭
+4h MA99 0.066483 / MA120 0.066729 / MA200 0.067559</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t11_SLXUSDT_0928_0830.png' alt='#11 SLXUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#12 · MRNAUSDT</span><span class='trade-time'>2026-09-30 17:00 → 10-01 00:45 台北</span></div><div class='card-pnl pnl-win'>+3.34%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 9.4x</span></div><pre class='trade-detail'>entry 196.27
+stop  203.79  (風險 3.83%)
+target 181.22  (2.0R)
+exit  189.72  reclaim_ma99
+打穿長均 2.46%  cluster 198.47–201.22
+15m MA7 203.82 < MA14 204.70 < MA25 204.76  張開 0.46%
+15m MA99 201.22 / MA120 200.32 / MA200 198.47
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 09-30 17:00
+1h MA7 203.46 / MA14 203.28 / MA25 201.24  短均未空頭
+1h MA99 198.69 / MA120 198.47 / MA200 192.52
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 09-30 16:00
+4h MA7 200.30 / MA14 198.21 / MA25 198.59  短均未空頭
+4h MA99 173.09 / MA120 167.71 / MA200 157.74</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t12_MRNAUSDT_0930_1700.png' alt='#12 MRNAUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#13 · ALABUSDT</span><span class='trade-time'>2026-10-01 21:30 → 10-01 21:45 台北</span></div><div class='card-pnl pnl-loss'>-2.30%</div></header><div class='tags'><span class='tag tag-sl'>stop_loss</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 5.4x</span></div><pre class='trade-detail'>entry 353.35
+stop  361.46  (風險 2.30%)
+target 337.13  (2.0R)
+exit  361.46  stop_loss
+打穿長均 1.32%  cluster 357.74–358.09
+15m MA7 359.46 < MA14 360.48 < MA25 361.58  張開 0.59%
+15m MA99 358.09 / MA120 357.74 / MA200 358.03
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-01 21:00
+1h MA7 362.14 / MA14 362.42 / MA25 358.38  短均未空頭
+1h MA99 357.33 / MA120 359.13 / MA200 360.06
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-01 20:00
+4h MA7 358.57 / MA14 358.23 / MA25 357.04  短均未空頭
+4h MA99 330.46 / MA120 321.71 / MA200 310.61</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t13_ALABUSDT_1001_2130.png' alt='#13 ALABUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#14 · SHAZUSDT</span><span class='trade-time'>2026-10-01 21:30 → 10-01 23:00 台北</span></div><div class='card-pnl pnl-win'>+6.71%</div></header><div class='tags'><span class='tag tag-tp'>take_profit</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 7.1x</span></div><pre class='trade-detail'>entry 53.2400
+stop  55.0250  (風險 3.35%)
+target 49.6701  (2.0R)
+exit  49.6701  take_profit
+打穿長均 2.78%  cluster 54.4534–54.7607
+15m MA7 54.8943 < MA14 55.1521 < MA25 55.3080  張開 0.75%
+15m MA99 54.7607 / MA120 54.6126 / MA200 54.4534
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-01 21:00
+1h MA7 54.9043 / MA14 54.9729 / MA25 54.6936  短均未空頭
+1h MA99 54.1444 / MA120 54.3306 / MA200 55.4186
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-01 20:00
+4h MA7 54.0400 / MA14 54.0771 / MA25 53.8960  短均未空頭
+4h MA99 55.8055 / MA120 56.0618 / MA200 55.5498</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t14_SHAZUSDT_1001_2130.png' alt='#14 SHAZUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#15 · SPXUSDT</span><span class='trade-time'>2026-10-04 10:45 → 10-04 14:45 台北</span></div><div class='card-pnl pnl-loss'>-1.85%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 12.4x</span></div><pre class='trade-detail'>entry 0.4324
+stop  0.444044  (風險 2.69%)
+target 0.409113  (2.0R)
+exit  0.4404  reclaim_ma99
+打穿長均 1.27%  cluster 0.435055–0.437977
+15m MA7 0.440957 < MA14 0.442814 < MA25 0.4441  張開 0.71%
+15m MA99 0.437436 / MA120 0.435055 / MA200 0.437977
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-04 10:00
+1h MA7 0.442843 / MA14 0.441779 / MA25 0.437192  短均未空頭
+1h MA99 0.437387 / MA120 0.433219 / MA200 0.437008
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-04 08:00
+4h MA7 0.436743 / MA14 0.437607 / MA25 0.436892  短均未空頭
+4h MA99 0.457361 / MA120 0.460757 / MA200 0.492526</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t15_SPXUSDT_1004_1045.png' alt='#15 SPXUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#16 · IRENUSDT</span><span class='trade-time'>2026-10-05 21:30 → 10-06 03:00 台北</span></div><div class='card-pnl pnl-win'>+0.44%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 9.3x</span></div><pre class='trade-detail'>entry 40.7600
+stop  42.2722  (風險 3.71%)
+target 37.7355  (2.0R)
+exit  40.5800  reclaim_ma99
+打穿長均 2.84%  cluster 41.7144–41.9529
+15m MA7 41.8471 < MA14 41.9086 < MA25 41.9404  張開 0.22%
+15m MA99 41.9529 / MA120 41.9063 / MA200 41.7144
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-05 21:00
+1h MA7 41.7414 / MA14 41.9721 / MA25 41.8944  短均未空頭
+1h MA99 41.4776 / MA120 41.4676 / MA200 41.9695
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-05 20:00
+4h MA7 41.7129 / MA14 41.6014 / MA25 41.4356  短均未空頭
+4h MA99 44.1012 / MA120 44.0515 / MA200 43.7659</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t16_IRENUSDT_1005_2130.png' alt='#16 IRENUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#17 · MSTRUSDT</span><span class='trade-time'>2026-10-05 21:30 → 10-05 21:45 台北</span></div><div class='card-pnl pnl-loss'>-1.36%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 10.2x</span></div><pre class='trade-detail'>entry 162.08
+stop  165.50  (風險 2.11%)
+target 155.25  (2.0R)
+exit  164.28  reclaim_ma99
+打穿長均 1.16%  cluster 163.65–163.98
+15m MA7 163.84 < MA14 164.16 < MA25 164.39  張開 0.33%
+15m MA99 163.97 / MA120 163.98 / MA200 163.65
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-05 21:00
+1h MA7 164.53 / MA14 164.45 / MA25 164.00  短均未空頭
+1h MA99 162.39 / MA120 160.97 / MA200 159.69
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-05 20:00
+4h MA7 163.79 / MA14 163.50 / MA25 162.58  短均未空頭
+4h MA99 160.45 / MA120 155.95 / MA200 147.76</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t17_MSTRUSDT_1005_2130.png' alt='#17 MSTRUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#18 · KORUUSDT</span><span class='trade-time'>2026-10-06 08:00 → 10-06 15:30 台北</span></div><div class='card-pnl pnl-win'>+2.15%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 7.4x</span></div><pre class='trade-detail'>entry 22.3300
+stop  22.8728  (風險 2.43%)
+target 21.2443  (2.0R)
+exit  21.8500  reclaim_ma99
+打穿長均 2.04%  cluster 22.7086–22.7959
+15m MA7 22.8729 < MA14 22.8779 < MA25 22.8824  張開 0.04%
+15m MA99 22.7959 / MA120 22.7690 / MA200 22.7086
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-06 08:00
+1h MA7 22.7957 / MA14 22.8221 / MA25 22.7684  短均未空頭
+1h MA99 22.5227 / MA120 22.1882 / MA200 21.6161
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-06 08:00
+4h MA7 22.6257 / MA14 22.6300 / MA25 22.5420  短均未空頭
+4h MA99 21.4994 / MA120 21.1757 / MA200 21.6203</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t18_KORUUSDT_1006_0800.png' alt='#18 KORUUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#19 · ZECUSDT</span><span class='trade-time'>2026-10-06 14:00 → 10-06 15:45 台北</span></div><div class='card-pnl pnl-loss'>-1.18%</div></header><div class='tags'><span class='tag tag-sl'>stop_loss</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 3.8x</span></div><pre class='trade-detail'>entry 1319.28
+stop  1334.85  (風險 1.18%)
+target 1288.13  (2.0R)
+exit  1334.85  stop_loss
+打穿長均 0.93%  cluster 1330.25–1331.69
+15m MA7 1335.26 < MA14 1337.50 < MA25 1341.41  張開 0.46%
+15m MA99 1330.25 / MA120 1331.40 / MA200 1331.69
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-06 14:00
+1h MA7 1339.71 / MA14 1338.32 / MA25 1330.33  短均未空頭
+1h MA99 1330.14 / MA120 1335.80 / MA200 1383.98
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-06 12:00
+4h MA7 1328.68 / MA14 1329.40 / MA25 1328.02  短均未空頭
+4h MA99 1459.07 / MA120 1455.94 / MA200 1318.84</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t19_ZECUSDT_1006_1400.png' alt='#19 ZECUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#20 · OPGUSDT</span><span class='trade-time'>2026-10-07 03:15 → 10-07 07:15 台北</span></div><div class='card-pnl pnl-loss'>-1.13%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 7.9x</span></div><pre class='trade-detail'>entry 0.1328
+stop  0.135535  (風險 2.06%)
+target 0.127329  (2.0R)
+exit  0.1343  reclaim_ma99
+打穿長均 1.64%  cluster 0.134392–0.135009
+15m MA7 0.135114 < MA14 0.135593 < MA25 0.13566  張開 0.40%
+15m MA99 0.134396 / MA120 0.134392 / MA200 0.135009
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-07 03:00
+1h MA7 0.1354 / MA14 0.134957 / MA25 0.134412  短均未空頭
+1h MA99 0.133666 / MA120 0.133173 / MA200 0.130188
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-07 00:00
+4h MA7 0.134229 / MA14 0.134864 / MA25 0.133624  短均未空頭
+4h MA99 0.129808 / MA120 0.126149 / MA200 0.116596</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t20_OPGUSDT_1007_0315.png' alt='#20 OPGUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#21 · HK1810USDT</span><span class='trade-time'>2026-10-07 09:30 → 10-07 15:15 台北</span></div><div class='card-pnl pnl-loss'>-0.13%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 12.4x</span></div><pre class='trade-detail'>entry 23.9500
+stop  24.3143  (風險 1.52%)
+target 23.2214  (2.0R)
+exit  23.9800  reclaim_ma99
+打穿長均 1.20%  cluster 24.1143–24.2402
+15m MA7 24.2514 < MA14 24.2657 < MA25 24.2820  張開 0.13%
+15m MA99 24.2402 / MA120 24.2155 / MA200 24.1143
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-07 09:00
+1h MA7 24.2343 / MA14 24.2379 / MA25 24.2272  短均未空頭
+1h MA99 24.1864 / MA120 24.1881 / MA200 24.6189
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-07 08:00
+4h MA7 24.2043 / MA14 24.1036 / MA25 24.1808  短均未空頭
+4h MA99 25.5095 / MA120 25.6513 / MA200 26.1955</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t21_HK1810USDT_1007_0930.png' alt='#21 HK1810USDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#22 · RAVEUSDT</span><span class='trade-time'>2026-10-07 09:45 → 10-07 10:00 台北</span></div><div class='card-pnl pnl-win'>+4.02%</div></header><div class='tags'><span class='tag tag-tp'>take_profit</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 5.0x</span></div><pre class='trade-detail'>entry 0.1886
+stop  0.192392  (風險 2.01%)
+target 0.181016  (2.0R)
+exit  0.181016  take_profit
+打穿長均 1.58%  cluster 0.191283–0.191625
+15m MA7 0.192471 < MA14 0.193329 < MA25 0.193444  張開 0.51%
+15m MA99 0.191625 / MA120 0.191364 / MA200 0.191283
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-07 09:00
+1h MA7 0.193086 / MA14 0.194014 / MA25 0.191632  短均未空頭
+1h MA99 0.192367 / MA120 0.193506 / MA200 0.195078
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-07 08:00
+4h MA7 0.190529 / MA14 0.190779 / MA25 0.191808  7<14<25
+4h MA99 0.197824 / MA120 0.196692 / MA200 0.205515</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t22_RAVEUSDT_1007_0945.png' alt='#22 RAVEUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#23 · CXMTUSDT</span><span class='trade-time'>2026-10-12 08:45 → 10-12 09:45 台北</span></div><div class='card-pnl pnl-win'>+2.66%</div></header><div class='tags'><span class='tag tag-tp'>take_profit</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 8.4x</span></div><pre class='trade-detail'>entry 7.5620
+stop  7.6627  (風險 1.33%)
+target 7.3607  (2.0R)
+exit  7.3607  take_profit
+打穿長均 1.01%  cluster 7.6233–7.6392
+15m MA7 7.6511 < MA14 7.6544 < MA25 7.6598  張開 0.11%
+15m MA99 7.6392 / MA120 7.6382 / MA200 7.6233
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-12 08:00
+1h MA7 7.6513 / MA14 7.6458 / MA25 7.6362  短均未空頭
+1h MA99 7.5899 / MA120 7.7077 / MA200 7.9788
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-12 08:00
+4h MA7 7.6051 / MA14 7.6058 / MA25 7.5540  短均未空頭
+4h MA99 8.2022 / MA120 8.2730 / MA200 8.2792</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t23_CXMTUSDT_1012_0845.png' alt='#23 CXMTUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#24 · NETUSDT</span><span class='trade-time'>2026-10-12 21:30 → 10-13 03:30 台北</span></div><div class='card-pnl pnl-win'>+0.93%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 13.9x</span></div><pre class='trade-detail'>entry 355.46
+stop  363.15  (風險 2.16%)
+target 340.07  (2.0R)
+exit  352.17  reclaim_ma99
+打穿長均 2.00%  cluster 362.01–362.70
+15m MA7 362.13 < MA14 362.40 < MA25 362.94  張開 0.22%
+15m MA99 362.70 / MA120 362.45 / MA200 362.01
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-12 21:00
+1h MA7 362.21 / MA14 363.24 / MA25 362.47  短均未空頭
+1h MA99 356.79 / MA120 354.54 / MA200 354.86
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-12 20:00
+4h MA7 361.27 / MA14 361.20 / MA25 356.98  短均未空頭
+4h MA99 352.83 / MA120 353.14 / MA200 340.94</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t24_NETUSDT_1012_2130.png' alt='#24 NETUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#25 · QCOMUSDT</span><span class='trade-time'>2026-10-14 20:30 → 10-15 03:15 台北</span></div><div class='card-pnl pnl-win'>+1.04%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 6.1x</span></div><pre class='trade-detail'>entry 174.82
+stop  177.26  (風險 1.39%)
+target 169.95  (2.0R)
+exit  173.00  reclaim_ma99
+打穿長均 1.18%  cluster 175.18–176.91
+15m MA7 176.29 < MA14 176.50 < MA25 176.61  張開 0.18%
+15m MA99 176.91 / MA120 176.15 / MA200 175.18
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-14 20:00
+1h MA7 176.30 / MA14 176.85 / MA25 176.87  7<14<25
+1h MA99 175.83 / MA120 175.75 / MA200 176.78
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-14 20:00
+4h MA7 176.38 / MA14 174.98 / MA25 175.67  短均未空頭
+4h MA99 181.33 / MA120 184.80 / MA200 184.99</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t25_QCOMUSDT_1014_2030.png' alt='#25 QCOMUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#26 · USARUSDT</span><span class='trade-time'>2026-10-19 21:30 → 10-20 05:30 台北</span></div><div class='card-pnl pnl-win'>+2.50%</div></header><div class='tags'><span class='tag tag-time'>time_stop</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 13.6x</span></div><pre class='trade-detail'>entry 10.4200
+stop  10.8308  (風險 3.94%)
+target 9.5984  (2.0R)
+exit  10.1600  time_stop
+打穿長均 2.47%  cluster 10.6122–10.6841
+15m MA7 10.7814 < MA14 10.7986 < MA25 10.8100  張開 0.27%
+15m MA99 10.6841 / MA120 10.6629 / MA200 10.6122
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-19 21:00
+1h MA7 10.7557 / MA14 10.7821 / MA25 10.6700  短均未空頭
+1h MA99 10.7218 / MA120 10.6448 / MA200 11.1855
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-19 20:00
+4h MA7 10.6371 / MA14 10.6043 / MA25 10.7288  短均未空頭
+4h MA99 12.2107 / MA120 12.5252 / MA200 13.7617</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t26_USARUSDT_1019_2130.png' alt='#26 USARUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#27 · KAVAUSDT</span><span class='trade-time'>2026-10-20 16:00 → 10-20 21:45 台北</span></div><div class='card-pnl pnl-loss'>-0.16%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 3.8x</span></div><pre class='trade-detail'>entry 0.07008
+stop  0.071031  (風險 1.36%)
+target 0.068178  (2.0R)
+exit  0.07019  reclaim_ma99
+打穿長均 0.85%  cluster 0.070579–0.07068
+15m MA7 0.070996 < MA14 0.071274 < MA25 0.07128  張開 0.40%
+15m MA99 0.070586 / MA120 0.070579 / MA200 0.07068
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-20 16:00
+1h MA7 0.071171 / MA14 0.070919 / MA25 0.070579  短均未空頭
+1h MA99 0.070407 / MA120 0.070147 / MA200 0.069495
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-20 16:00
+4h MA7 0.070453 / MA14 0.070604 / MA25 0.070436  短均未空頭
+4h MA99 0.068755 / MA120 0.068725 / MA200 0.068996</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t27_KAVAUSDT_1020_1600.png' alt='#27 KAVAUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#28 · CRMUSDT</span><span class='trade-time'>2026-10-20 20:00 → 10-20 21:45 台北</span></div><div class='card-pnl pnl-loss'>-3.68%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 16.8x</span></div><pre class='trade-detail'>entry 235.05
+stop  245.27  (風險 4.35%)
+target 214.62  (2.0R)
+exit  243.71  reclaim_ma99
+打穿長均 3.01%  cluster 240.78–242.34
+15m MA7 243.25 < MA14 243.33 < MA25 243.52  張開 0.11%
+15m MA99 242.34 / MA120 242.03 / MA200 240.78
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-20 20:00
+1h MA7 242.68 / MA14 243.08 / MA25 242.24  短均未空頭
+1h MA99 240.45 / MA120 241.58 / MA200 239.54
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-20 20:00
+4h MA7 242.58 / MA14 240.78 / MA25 240.09  短均未空頭
+4h MA99 234.51 / MA120 234.40 / MA200 235.29</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t28_CRMUSDT_1020_2000.png' alt='#28 CRMUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#29 · HK1810USDT</span><span class='trade-time'>2026-10-27 09:30 → 10-27 17:30 台北</span></div><div class='card-pnl pnl-win'>+1.76%</div></header><div class='tags'><span class='tag tag-time'>time_stop</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 10.7x</span></div><pre class='trade-detail'>entry 26.1600
+stop  27.0871  (風險 3.54%)
+target 24.3059  (2.0R)
+exit  25.7000  time_stop
+打穿長均 2.30%  cluster 26.7123–26.7758
+15m MA7 26.7757 < MA14 26.7836 < MA25 26.7852  張開 0.04%
+15m MA99 26.7758 / MA120 26.7525 / MA200 26.7123
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-27 09:00
+1h MA7 26.7214 / MA14 26.7414 / MA25 26.7612  7<14<25
+1h MA99 26.7011 / MA120 26.5326 / MA200 26.6780
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-27 08:00
+4h MA7 26.6643 / MA14 26.6600 / MA25 26.6924  短均未空頭
+4h MA99 26.3500 / MA120 26.0526 / MA200 25.6882</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t29_HK1810USDT_1027_0930.png' alt='#29 HK1810USDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#30 · ASTERUSDT</span><span class='trade-time'>2026-10-30 04:30 → 10-30 10:30 台北</span></div><div class='card-pnl pnl-win'>+0.51%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 6.3x</span></div><pre class='trade-detail'>entry 0.69
+stop  0.711311  (風險 3.09%)
+target 0.647379  (2.0R)
+exit  0.6865  reclaim_ma99
+打穿長均 2.44%  cluster 0.705139–0.707265
+15m MA7 0.708986 < MA14 0.710521 < MA25 0.714184  張開 0.73%
+15m MA99 0.705355 / MA120 0.705139 / MA200 0.707265
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-30 04:00
+1h MA7 0.7108 / MA14 0.706621 / MA25 0.704712  短均未空頭
+1h MA99 0.70724 / MA120 0.707068 / MA200 0.705739
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-30 04:00
+4h MA7 0.704314 / MA14 0.707036 / MA25 0.707564  7<14<25
+4h MA99 0.704942 / MA120 0.70532 / MA200 0.712355</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t30_ASTERUSDT_1030_0430.png' alt='#30 ASTERUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#31 · SKYUSDT</span><span class='trade-time'>2026-10-30 04:30 → 10-30 04:45 台北</span></div><div class='card-pnl pnl-loss'>-3.40%</div></header><div class='tags'><span class='tag tag-sl'>stop_loss</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 6.0x</span></div><pre class='trade-detail'>entry 0.06398
+stop  0.066156  (風險 3.40%)
+target 0.059628  (2.0R)
+exit  0.066156  stop_loss
+打穿長均 2.07%  cluster 0.065255–0.065333
+15m MA7 0.06605 < MA14 0.06632 < MA25 0.066335  張開 0.43%
+15m MA99 0.065255 / MA120 0.065291 / MA200 0.065333
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 10-30 04:00
+1h MA7 0.066314 / MA14 0.065634 / MA25 0.065287  短均未空頭
+1h MA99 0.066278 / MA120 0.066769 / MA200 0.069211
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 10-30 04:00
+4h MA7 0.065519 / MA14 0.065499 / MA25 0.066224  短均未空頭
+4h MA99 0.070506 / MA120 0.07181 / MA200 0.076589</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t31_SKYUSDT_1030_0430.png' alt='#31 SKYUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#32 · TTWOUSDT</span><span class='trade-time'>2026-11-02 09:00 → 11-02 14:30 台北</span></div><div class='card-pnl pnl-loss'>-0.28%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 17.4x</span></div><pre class='trade-detail'>entry 191.55
+stop  194.31  (風險 1.44%)
+target 186.02  (2.0R)
+exit  192.08  reclaim_ma99
+打穿長均 1.08%  cluster 193.10–193.64
+15m MA7 193.78 < MA14 193.85 < MA25 193.98  張開 0.10%
+15m MA99 193.64 / MA120 193.51 / MA200 193.10
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-02 09:00
+1h MA7 193.76 / MA14 193.87 / MA25 193.60  短均未空頭
+1h MA99 193.76 / MA120 194.87 / MA200 198.53
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-02 08:00
+4h MA7 193.48 / MA14 193.00 / MA25 193.65  短均未空頭
+4h MA99 202.19 / MA120 202.74 / MA200 204.45</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t32_TTWOUSDT_1102_0900.png' alt='#32 TTWOUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#33 · CRMUSDT</span><span class='trade-time'>2026-11-05 22:30 → 11-06 06:30 台北</span></div><div class='card-pnl pnl-win'>+1.74%</div></header><div class='tags'><span class='tag tag-time'>time_stop</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 8.0x</span></div><pre class='trade-detail'>entry 222.16
+stop  229.54  (風險 3.32%)
+target 207.40  (2.0R)
+exit  218.29  time_stop
+打穿長均 2.58%  cluster 225.38–228.04
+15m MA7 227.65 < MA14 227.98 < MA25 228.07  張開 0.18%
+15m MA99 228.04 / MA120 227.81 / MA200 225.38
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-05 22:00
+1h MA7 227.83 / MA14 228.08 / MA25 227.90  短均未空頭
+1h MA99 226.65 / MA120 227.09 / MA200 228.94
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-05 20:00
+4h MA7 228.23 / MA14 225.72 / MA25 226.87  短均未空頭
+4h MA99 237.27 / MA120 237.71 / MA200 235.74</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t33_CRMUSDT_1105_2230.png' alt='#33 CRMUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#34 · METAUSDT</span><span class='trade-time'>2026-11-05 22:30 → 11-06 03:45 台北</span></div><div class='card-pnl pnl-win'>+1.51%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 5.9x</span></div><pre class='trade-detail'>entry 618.23
+stop  636.69  (風險 2.99%)
+target 581.32  (2.0R)
+exit  608.90  reclaim_ma99
+打穿長均 2.30%  cluster 626.99–632.77
+15m MA7 632.38 < MA14 635.11 < MA25 635.51  張開 0.49%
+15m MA99 632.77 / MA120 632.30 / MA200 626.99
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-05 22:00
+1h MA7 632.86 / MA14 630.79 / MA25 631.95  短均未空頭
+1h MA99 620.35 / MA120 619.43 / MA200 619.13
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-05 20:00
+4h MA7 627.14 / MA14 623.82 / MA25 619.49  短均未空頭
+4h MA99 637.70 / MA120 650.11 / MA200 683.15</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t34_METAUSDT_1105_2230.png' alt='#34 METAUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#35 · STXUSDT</span><span class='trade-time'>2026-11-07 19:45 → 11-07 22:45 台北</span></div><div class='card-pnl pnl-loss'>-1.52%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 6.6x</span></div><pre class='trade-detail'>entry 0.3355
+stop  0.344644  (風險 2.73%)
+target 0.317211  (2.0R)
+exit  0.3406  reclaim_ma99
+打穿長均 1.87%  cluster 0.340248–0.34188
+15m MA7 0.343043 < MA14 0.344036 < MA25 0.344044  張開 0.29%
+15m MA99 0.34188 / MA120 0.340248 / MA200 0.341309
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-07 19:00
+1h MA7 0.343286 / MA14 0.344914 / MA25 0.341856  短均未空頭
+1h MA99 0.340421 / MA120 0.337547 / MA200 0.326664
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-07 16:00
+4h MA7 0.340957 / MA14 0.340993 / MA25 0.339888  短均未空頭
+4h MA99 0.317177 / MA120 0.324637 / MA200 0.352647</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t35_STXUSDT_1107_1945.png' alt='#35 STXUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#36 · IBMUSDT</span><span class='trade-time'>2026-11-10 09:00 → 11-10 14:15 台北</span></div><div class='card-pnl pnl-loss'>-0.79%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 11.0x</span></div><pre class='trade-detail'>entry 243.61
+stop  247.87  (風險 1.75%)
+target 235.09  (2.0R)
+exit  245.53  reclaim_ma99
+打穿長均 1.57%  cluster 246.52–247.49
+15m MA7 247.17 < MA14 247.27 < MA25 247.43  張開 0.10%
+15m MA99 247.49 / MA120 247.11 / MA200 246.52
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-10 09:00
+1h MA7 247.02 / MA14 247.49 / MA25 247.46  短均未空頭
+1h MA99 245.92 / MA120 247.05 / MA200 249.65
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-10 08:00
+4h MA7 247.22 / MA14 246.38 / MA25 245.87  短均未空頭
+4h MA99 251.89 / MA120 251.23 / MA200 242.76</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t36_IBMUSDT_1110_0900.png' alt='#36 IBMUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#37 · ARUSDT</span><span class='trade-time'>2026-11-10 23:30 → 11-11 04:00 台北</span></div><div class='card-pnl pnl-loss'>-2.71%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 4.2x</span></div><pre class='trade-detail'>entry 3.1310
+stop  3.2553  (風險 3.97%)
+target 2.8825  (2.0R)
+exit  3.2160  reclaim_ma99
+打穿長均 3.20%  cluster 3.1800–3.2345
+15m MA7 3.2406 < MA14 3.2429 < MA25 3.2512  張開 0.33%
+15m MA99 3.2345 / MA120 3.2259 / MA200 3.1800
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-10 23:00
+1h MA7 3.2467 / MA14 3.2383 / MA25 3.2347  短均未空頭
+1h MA99 3.1756 / MA120 3.1597 / MA200 3.1590
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-10 20:00
+4h MA7 3.2381 / MA14 3.1748 / MA25 3.1778  短均未空頭
+4h MA99 3.2370 / MA120 3.3026 / MA200 3.5573</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t37_ARUSDT_1110_2330.png' alt='#37 ARUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#38 · DOGSUSDT</span><span class='trade-time'>2026-11-10 23:30 → 11-10 23:45 台北</span></div><div class='card-pnl pnl-loss'>-2.20%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 4.0x</span></div><pre class='trade-detail'>entry 0.00003
+stop  0.000031  (風險 3.01%)
+target 0.000028  (2.0R)
+exit  0.000031  reclaim_ma99
+打穿長均 2.09%  cluster 0.00003–0.000031
+15m MA7 0.000031 < MA14 0.000031 < MA25 0.000031  張開 0.20%
+15m MA99 0.000031 / MA120 0.000031 / MA200 0.00003
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-10 23:00
+1h MA7 0.000031 / MA14 0.000031 / MA25 0.000031  短均未空頭
+1h MA99 0.00003 / MA120 0.00003 / MA200 0.000031
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-10 20:00
+4h MA7 0.000031 / MA14 0.00003 / MA25 0.00003  短均未空頭
+4h MA99 0.000032 / MA120 0.000033 / MA200 0.000036</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t38_DOGSUSDT_1110_2330.png' alt='#38 DOGSUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#39 · ICPUSDT</span><span class='trade-time'>2026-11-10 23:30 → 11-11 02:30 台北</span></div><div class='card-pnl pnl-loss'>-3.01%</div></header><div class='tags'><span class='tag tag-sl'>stop_loss</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 4.1x</span></div><pre class='trade-detail'>entry 2.3410
+stop  2.4114  (風險 3.01%)
+target 2.2002  (2.0R)
+exit  2.4114  stop_loss
+打穿長均 2.59%  cluster 2.3828–2.4033
+15m MA7 2.3987 < MA14 2.4006 < MA25 2.4072  張開 0.35%
+15m MA99 2.4033 / MA120 2.4002 / MA200 2.3828
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-10 23:00
+1h MA7 2.4057 / MA14 2.4069 / MA25 2.4037  短均未空頭
+1h MA99 2.4061 / MA120 2.4113 / MA200 2.4560
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-10 20:00
+4h MA7 2.4034 / MA14 2.3806 / MA25 2.4035  短均未空頭
+4h MA99 2.5052 / MA120 2.5465 / MA200 2.7415</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t39_ICPUSDT_1110_2330.png' alt='#39 ICPUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#40 · JTOUSDT</span><span class='trade-time'>2026-11-10 23:30 → 11-11 02:30 台北</span></div><div class='card-pnl pnl-loss'>-2.36%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 3.8x</span></div><pre class='trade-detail'>entry 0.3267
+stop  0.337938  (風險 3.44%)
+target 0.304225  (2.0R)
+exit  0.3344  reclaim_ma99
+打穿長均 3.10%  cluster 0.33148–0.337138
+15m MA7 0.337043 < MA14 0.33765 < MA25 0.337652  張開 0.18%
+15m MA99 0.337138 / MA120 0.335834 / MA200 0.33148
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-10 23:00
+1h MA7 0.337529 / MA14 0.337571 / MA25 0.337412  短均未空頭
+1h MA99 0.334824 / MA120 0.334694 / MA200 0.342505
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-10 20:00
+4h MA7 0.337371 / MA14 0.331279 / MA25 0.334916  短均未空頭
+4h MA99 0.372035 / MA120 0.386094 / MA200 0.430005</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t40_JTOUSDT_1110_2330.png' alt='#40 JTOUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#41 · SPKUSDT</span><span class='trade-time'>2026-11-10 23:30 → 11-11 04:30 台北</span></div><div class='card-pnl pnl-loss'>-1.34%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 3.4x</span></div><pre class='trade-detail'>entry 0.01565
+stop  0.016036  (風險 2.47%)
+target 0.014878  (2.0R)
+exit  0.01586  reclaim_ma99
+打穿長均 2.27%  cluster 0.015891–0.016014
+15m MA7 0.016009 < MA14 0.016052 < MA25 0.016065  張開 0.35%
+15m MA99 0.016014 / MA120 0.016011 / MA200 0.015891
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-10 23:00
+1h MA7 0.016049 / MA14 0.016023 / MA25 0.01601  短均未空頭
+1h MA99 0.016 / MA120 0.016065 / MA200 0.016309
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-10 20:00
+4h MA7 0.016016 / MA14 0.015883 / MA25 0.015992  短均未空頭
+4h MA99 0.017129 / MA120 0.017394 / MA200 0.018647</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t41_SPKUSDT_1110_2330.png' alt='#41 SPKUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#42 · KASUSDT</span><span class='trade-time'>2026-11-11 16:15 → 11-11 20:45 台北</span></div><div class='card-pnl pnl-win'>+0.48%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 3.3x</span></div><pre class='trade-detail'>entry 0.02946
+stop  0.02992  (風險 1.56%)
+target 0.02854  (2.0R)
+exit  0.02932  reclaim_ma99
+打穿長均 1.36%  cluster 0.029752–0.029865
+15m MA7 0.029759 < MA14 0.029799 < MA25 0.029822  張開 0.21%
+15m MA99 0.029834 / MA120 0.029865 / MA200 0.029752
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-11 16:00
+1h MA7 0.02978 / MA14 0.029738 / MA25 0.029815  短均未空頭
+1h MA99 0.029579 / MA120 0.029692 / MA200 0.030265
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-11 16:00
+4h MA7 0.02967 / MA14 0.02968 / MA25 0.029543  短均未空頭
+4h MA99 0.032164 / MA120 0.032911 / MA200 0.0349</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t42_KASUSDT_1111_1615.png' alt='#42 KASUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#43 · 牛来USDT</span><span class='trade-time'>2026-11-12 19:15 → 11-13 00:15 台北</span></div><div class='card-pnl pnl-win'>+0.39%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 5.2x</span></div><pre class='trade-detail'>entry 0.0567
+stop  0.058228  (風險 2.70%)
+target 0.053644  (2.0R)
+exit  0.05648  reclaim_ma99
+打穿長均 1.90%  cluster 0.057621–0.057796
+15m MA7 0.058121 < MA14 0.058321 < MA25 0.058403  張開 0.48%
+15m MA99 0.057796 / MA120 0.057651 / MA200 0.057621
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-12 19:00
+1h MA7 0.058231 / MA14 0.057944 / MA25 0.057839  短均未空頭
+1h MA99 0.057216 / MA120 0.057341 / MA200 0.057918
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-12 16:00
+4h MA7 0.057624 / MA14 0.057659 / MA25 0.057225  短均未空頭
+4h MA99 0.059172 / MA120 0.058343 / MA200 0.061688</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t43_牛来USDT_1112_1915.png' alt='#43 牛来USDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#44 · GRAMUSDT</span><span class='trade-time'>2026-11-18 18:15 → 11-18 22:30 台北</span></div><div class='card-pnl pnl-win'>+2.88%</div></header><div class='tags'><span class='tag tag-tp'>take_profit</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 4.4x</span></div><pre class='trade-detail'>entry 1.0450
+stop  1.0601  (風險 1.44%)
+target 1.0149  (2.0R)
+exit  1.0149  take_profit
+打穿長均 1.12%  cluster 1.0494–1.0568
+15m MA7 1.0647 < MA14 1.0679 < MA25 1.0711  張開 0.60%
+15m MA99 1.0568 / MA120 1.0531 / MA200 1.0494
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-18 18:00
+1h MA7 1.0663 / MA14 1.0702 / MA25 1.0568  短均未空頭
+1h MA99 1.0525 / MA120 1.0615 / MA200 1.1009
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-18 16:00
+4h MA7 1.0527 / MA14 1.0474 / MA25 1.0524  短均未空頭
+4h MA99 1.1080 / MA120 1.1232 / MA200 1.1927</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t44_GRAMUSDT_1118_1815.png' alt='#44 GRAMUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#45 · DELLUSDT</span><span class='trade-time'>2026-11-18 22:30 → 11-19 06:30 台北</span></div><div class='card-pnl pnl-win'>+1.74%</div></header><div class='tags'><span class='tag tag-time'>time_stop</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 9.4x</span></div><pre class='trade-detail'>entry 316.43
+stop  330.83  (風險 4.55%)
+target 287.63  (2.0R)
+exit  310.93  time_stop
+打穿長均 4.12%  cluster 326.60–330.04
+15m MA7 329.50 < MA14 331.74 < MA25 334.32  張開 1.46%
+15m MA99 330.04 / MA120 328.84 / MA200 326.60
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-18 22:00
+1h MA7 333.76 / MA14 333.59 / MA25 329.88  短均未空頭
+1h MA99 331.80 / MA120 333.29 / MA200 344.07
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-18 20:00
+4h MA7 327.90 / MA14 326.44 / MA25 331.63  短均未空頭
+4h MA99 351.15 / MA120 365.05 / MA200 405.80</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t45_DELLUSDT_1118_2230.png' alt='#45 DELLUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#46 · GLWUSDT</span><span class='trade-time'>2026-11-18 22:30 → 11-19 04:30 台北</span></div><div class='card-pnl pnl-loss'>-1.84%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 6.0x</span></div><pre class='trade-detail'>entry 106.34
+stop  111.05  (風險 4.43%)
+target 96.9181  (2.0R)
+exit  108.30  reclaim_ma99
+打穿長均 3.46%  cluster 108.67–110.16
+15m MA7 110.20 < MA14 110.64 < MA25 111.15  張開 0.86%
+15m MA99 110.16 / MA120 109.69 / MA200 108.67
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-18 22:00
+1h MA7 111.10 / MA14 110.92 / MA25 110.14  短均未空頭
+1h MA99 109.82 / MA120 110.28 / MA200 113.26
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-18 20:00
+4h MA7 109.89 / MA14 108.85 / MA25 109.89  短均未空頭
+4h MA99 113.58 / MA120 115.39 / MA200 120.94</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t46_GLWUSDT_1118_2230.png' alt='#46 GLWUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#47 · MRVLUSDT</span><span class='trade-time'>2026-11-18 22:30 → 11-19 04:45 台北</span></div><div class='card-pnl pnl-loss'>-1.39%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 6.4x</span></div><pre class='trade-detail'>entry 143.85
+stop  152.86  (風險 6.27%)
+target 125.82  (2.0R)
+exit  145.85  reclaim_ma99
+打穿長均 5.20%  cluster 149.47–151.73
+15m MA7 151.02 < MA14 152.10 < MA25 153.36  張開 1.55%
+15m MA99 151.73 / MA120 151.21 / MA200 149.47
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-18 22:00
+1h MA7 153.24 / MA14 153.32 / MA25 151.63  短均未空頭
+1h MA99 150.75 / MA120 151.27 / MA200 155.88
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-18 20:00
+4h MA7 150.69 / MA14 149.40 / MA25 150.81  短均未空頭
+4h MA99 155.14 / MA120 163.22 / MA200 191.34</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t47_MRVLUSDT_1118_2230.png' alt='#47 MRVLUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#48 · NVDAUSDT</span><span class='trade-time'>2026-11-18 22:30 → 11-19 06:30 台北</span></div><div class='card-pnl pnl-win'>+2.50%</div></header><div class='tags'><span class='tag tag-time'>time_stop</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 6.5x</span></div><pre class='trade-detail'>entry 154.77
+stop  160.10  (風險 3.44%)
+target 144.11  (2.0R)
+exit  150.90  time_stop
+打穿長均 2.18%  cluster 157.80–158.23
+15m MA7 159.14 < MA14 159.67 < MA25 160.24  張開 0.69%
+15m MA99 158.23 / MA120 158.01 / MA200 157.80
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-18 22:00
+1h MA7 159.82 / MA14 159.05 / MA25 158.13  短均未空頭
+1h MA99 159.46 / MA120 159.92 / MA200 163.58
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-18 20:00
+4h MA7 157.19 / MA14 157.49 / MA25 159.32  7<14<25
+4h MA99 177.83 / MA120 182.80 / MA200 195.90</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t48_NVDAUSDT_1118_2230.png' alt='#48 NVDAUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#49 · SKHYNIXUSDT</span><span class='trade-time'>2026-11-18 22:30 → 11-19 04:45 台北</span></div><div class='card-pnl pnl-loss'>-0.58%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 6.6x</span></div><pre class='trade-detail'>entry 834.02
+stop  858.68  (風險 2.96%)
+target 784.70  (2.0R)
+exit  838.84  reclaim_ma99
+打穿長均 1.84%  cluster 840.55–849.65
+15m MA7 854.04 < MA14 857.88 < MA25 862.41  張開 0.98%
+15m MA99 849.65 / MA120 846.21 / MA200 840.55
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-18 22:00
+1h MA7 861.73 / MA14 859.87 / MA25 849.31  短均未空頭
+1h MA99 855.50 / MA120 861.00 / MA200 890.87
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-18 20:00
+4h MA7 845.96 / MA14 840.43 / MA25 855.75  短均未空頭
+4h MA99 914.12 / MA120 939.25 / MA200 953.17</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t49_SKHYNIXUSDT_1118_2230.png' alt='#49 SKHYNIXUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#50 · HK1810USDT</span><span class='trade-time'>2026-11-24 09:30 → 11-24 16:45 台北</span></div><div class='card-pnl pnl-win'>+1.81%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 13.0x</span></div><pre class='trade-detail'>entry 27.0100
+stop  27.9179  (風險 3.36%)
+target 25.1942  (2.0R)
+exit  26.5200  reclaim_ma99
+打穿長均 2.62%  cluster 27.6726–27.7361
+15m MA7 27.9529 < MA14 28.0086 < MA25 28.0264  張開 0.26%
+15m MA99 27.7361 / MA120 27.7186 / MA200 27.6726
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-24 09:00
+1h MA7 27.9571 / MA14 27.9414 / MA25 27.7288  短均未空頭
+1h MA99 27.6272 / MA120 27.7815 / MA200 28.4871
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-24 08:00
+4h MA7 27.5500 / MA14 27.5750 / MA25 27.5580  短均未空頭
+4h MA99 29.1244 / MA120 29.3049 / MA200 28.2364</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t50_HK1810USDT_1124_0930.png' alt='#50 HK1810USDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#51 · GOOGLUSDT</span><span class='trade-time'>2026-11-27 22:30 → 11-28 03:15 台北</span></div><div class='card-pnl pnl-loss'>-0.25%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 5.0x</span></div><pre class='trade-detail'>entry 275.23
+stop  280.24  (風險 1.82%)
+target 265.21  (2.0R)
+exit  275.93  reclaim_ma99
+打穿長均 1.18%  cluster 275.96–278.52
+15m MA7 279.92 < MA14 280.16 < MA25 280.79  張開 0.31%
+15m MA99 278.52 / MA120 278.02 / MA200 275.96
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-27 22:00
+1h MA7 279.93 / MA14 280.10 / MA25 278.32  短均未空頭
+1h MA99 278.04 / MA120 277.72 / MA200 276.80
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-27 20:00
+4h MA7 277.58 / MA14 275.20 / MA25 277.73  短均未空頭
+4h MA99 283.81 / MA120 284.56 / MA200 288.43</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t51_GOOGLUSDT_1127_2230.png' alt='#51 GOOGLUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#52 · USARUSDT</span><span class='trade-time'>2026-11-27 22:30 → 11-28 04:00 台北</span></div><div class='card-pnl pnl-loss'>-1.62%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 10.8x</span></div><pre class='trade-detail'>entry 6.5440
+stop  6.9469  (風險 6.16%)
+target 5.7381  (2.0R)
+exit  6.6500  reclaim_ma99
+打穿長均 4.80%  cluster 6.7555–6.8738
+15m MA7 6.9023 < MA14 6.9409 < MA25 6.9790  張開 1.11%
+15m MA99 6.8738 / MA120 6.8605 / MA200 6.7555
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-27 22:00
+1h MA7 6.9260 / MA14 6.9381 / MA25 6.8610  短均未空頭
+1h MA99 6.7768 / MA120 6.7561 / MA200 6.7007
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-27 20:00
+4h MA7 6.8323 / MA14 6.7146 / MA25 6.7613  短均未空頭
+4h MA99 7.1873 / MA120 7.3876 / MA200 8.1159</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t52_USARUSDT_1127_2230.png' alt='#52 USARUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#53 · CBRSUSDT</span><span class='trade-time'>2026-11-27 22:45 → 11-27 23:30 台北</span></div><div class='card-pnl pnl-loss'>-3.91%</div></header><div class='tags'><span class='tag tag-sl'>stop_loss</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 5.1x</span></div><pre class='trade-detail'>entry 90.0100
+stop  93.5334  (風險 3.91%)
+target 82.9631  (2.0R)
+exit  93.5334  stop_loss
+打穿長均 3.34%  cluster 91.4220–93.1183
+15m MA7 93.8000 < MA14 94.0421 < MA25 94.3832  張開 0.62%
+15m MA99 93.1183 / MA120 92.8972 / MA200 91.4220
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 11-27 22:00
+1h MA7 93.9686 / MA14 94.0450 / MA25 92.9736  短均未空頭
+1h MA99 92.1314 / MA120 91.3042 / MA200 89.6527
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 11-27 20:00
+4h MA7 92.9086 / MA14 90.9386 / MA25 92.1732  短均未空頭
+4h MA99 96.7203 / MA120 95.8939 / MA200 99.0330</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t53_CBRSUSDT_1127_2245.png' alt='#53 CBRSUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#54 · XAGUSDT</span><span class='trade-time'>2026-12-01 23:00 → 12-02 03:45 台北</span></div><div class='card-pnl pnl-loss'>-0.30%</div></header><div class='tags'><span class='tag tag-time'>reclaim_ma99</span><span class='tag tag-info'>15m 做空</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>4h 對照</span><span class='tag tag-info'>量比 3.8x</span></div><pre class='trade-detail'>entry 43.3000
+stop  44.0140  (風險 1.65%)
+target 41.8721  (2.0R)
+exit  43.4300  reclaim_ma99
+打穿長均 1.17%  cluster 43.5149–43.8110
+15m MA7 43.7200 < MA14 44.0350 < MA25 44.1372  張開 0.95%
+15m MA99 43.5149 / MA120 43.5588 / MA200 43.8110
+1h 確認：上根小時收盤仍在 MA99 上，本 15m 第一次打穿 1h MA99
+1h 12-01 23:00
+1h MA7 44.0086 / MA14 43.8864 / MA25 43.5388  短均未空頭
+1h MA99 43.8155 / MA120 43.6692 / MA200 42.8790
+4h 確認：上根 4h 收盤仍在 MA25 上，本 15m 第一次打穿 4h 短均（7/14/25）
+4h 12-01 20:00
+4h MA7 43.5257 / MA14 43.8300 / MA25 43.8228  短均未空頭
+4h MA99 43.7238 / MA120 44.7723 / MA200 47.4131</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/img/t54_XAGUSDT_1201_2300.png' alt='#54 XAGUSDT 15m+1h+4h' style='width:100%;display:block;border-radius:10px'/></div></article>
+</div>
+</body></html>

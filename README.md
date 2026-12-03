@@ -80,14 +80,16 @@ python3 examples/binance_15m_ma_break_short.py --symbol MUBARAKUSDT
 近一個月（2026-08-31 → 09-30，287 檔，含 1h／4h）：**2 筆、勝率 0%、單筆加總 −2.17%**（TRUMP −0.49、LITE −1.68）。100 USDT × 3 倍、同時只能一單，約 **94 USDT**。  
 近兩個月（2026-06-30 → 08-29，241 檔，含 1h／4h）：**6 筆、勝率 50%、單筆加總 −3.0%**。100 USDT × 3 倍、同時只能一單，約 **89 USDT**。  
 近三個月（2026-08-06 → 11-04，253 檔，優化後含 1h／4h）：**34 筆、勝率 64.7%（22 勝 12 負）、單筆加總 +43.98%、平均 +1.29%**。100 USDT × 3 倍、同時只能一單（做 26 筆、略過 8 筆），滾到 **210.55 USDT（+110.55）**。截圖標的 **MUBARAK 08-25 16:00（+12.14%）** 保留。  
-固定月份（2026-11-03 → 12-02 台北，258 檔，同一套優化規則，只回測不下單）：**18 筆、勝率 38.9%（7 勝 11 負）、單筆加總 −6.23%（−0.56R）、平均 −0.35%**。最大單筆虧損 CBRS −3.91%。單筆加總曲線最大回撤 9.49 個百分點。100 USDT × 3 倍、同時只能一單（做 8 筆、略過 10 筆），滾到 **117.85 USDT（+17.85%）**，帳戶最大回撤 6.61%。虧損集中在 11-10 23:30 四檔一起被收回（DOGS／ICP／JTO／SPK，加總 −8.91%）。MUBARAK 這個月 0 筆。
+固定月份（2026-11-03 → 12-02 台北，258 檔，同一套優化規則，只回測不下單）：**18 筆、勝率 38.9%（7 勝 11 負）、單筆加總 −6.23%（−0.56R）、平均 −0.35%**。最大單筆虧損 CBRS −3.91%。單筆加總曲線最大回撤 9.49 個百分點。100 USDT × 3 倍、同時只能一單（做 8 筆、略過 10 筆），滾到 **117.85 USDT（+17.85%）**，帳戶最大回撤 6.61%。虧損集中在 11-10 23:30 四檔一起被收回（DOGS／ICP／JTO／SPK，加總 −8.91%）。MUBARAK 這個月 0 筆。  
+固定三個月（2026-09-03 → 12-02 台北，335 檔，同一套規則，只回測不下單）：**54 筆、勝率 44.4%（24 勝 30 負）、單筆加總 +2.52%（+3.95R）、平均 +0.05%**。最大單筆虧損仍是 CBRS −3.91%。單筆加總曲線最大回撤 16.04 個百分點（高點 +18.55% 落到結束 +2.52%）。100 USDT × 3 倍、同時只能一單（做 35 筆、略過 19 筆），滾到 **140.41 USDT（+40.41%）**，帳戶最大回撤 14.41%。前兩個月 32 筆、+13.30%；最後一個月在這次流動性名單裡是 22 筆、−10.78%（比早上那份 18 筆多了 STX／IBM／AR／KAS）。MUBARAK 這三個月 0 筆。
 
 三日：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-3d/view.html  
 週報：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short/view.html  
 月報：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-30d/view.html  
 兩個月：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-60d/view.html  
 三個月：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-90d/view.html  
-2026-11-03 → 12-02：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20261103-1202/view.html
+2026-11-03 → 12-02：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20261103-1202/view.html  
+2026-09-03 → 12-02：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/15m-ma-break-short-9d44/docs/binance-15m-ma-short-20260903-1202/view.html
 
 ## 幣安黏帶三幕 Telegram
 
