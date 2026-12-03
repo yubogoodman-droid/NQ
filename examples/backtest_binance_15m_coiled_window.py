@@ -324,11 +324,15 @@ def main() -> int:
 
     losers = sorted(rows, key=lambda r: r["pnl_pct"])
     if not rows:
-        conclusion = "這個月沒有觸發第二拍進場，沒有交易、也沒有虧損。"
+        span_days = (entry_to - entry_from).total_seconds() / 86400
+        span_name = "這三個月" if span_days >= 80 else ("這一個月" if span_days >= 25 else "這個區間")
+        conclusion = f"{span_name}沒有觸發第二拍進場，沒有交易、也沒有虧損。"
     else:
+        span_days = (entry_to - entry_from).total_seconds() / 86400
+        span_name = "這三個月" if span_days >= 80 else ("這一個月" if span_days >= 25 else "這個區間")
         loss_bits = "、".join(f"{r['symbol']} {r['pnl_pct']:+.2f}%（{r['reason_zh']}）" for r in losers if r["pnl_pct"] < 0)
         conclusion = (
-            f"這一個月{'表現正期望' if stats['total_pct'] > 0 else '表現是虧的'}："
+            f"{span_name}{'是正期望' if stats['total_pct'] > 0 else '是虧的'}："
             f"{stats['count']} 筆加總 {stats['total_pct']:+.2f}%（{stats['total_r']:+.2f}R），"
             f"勝率 {stats['win_rate']:.1f}%。"
             + (f"虧損來自 {loss_bits}。" if loss_bits else "沒有虧損單。")
