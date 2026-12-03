@@ -111,6 +111,8 @@ python3 examples/watch_tw_1h_reclaim.py --workers 1 --sleep 0.18
 
 15 分 K 對照 1 小時 K（Yahoo 15m 最多 60 天，2026-08-04～10-30，拿不到半年）：15m 無濾網 1540 筆平均 +0.20%，8–9 月挑出「深度 ≥ 8%」後 317 筆平均 +0.46%（10 月 −0.46%），扣滿額費稅 0.585% 都轉負，不如 1h。https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-telegram-watcher-935b/docs/tw-15m-vs-1h-20260804-1030/view.html
 
+最近一個月（2026-11-03～12-02，原規則、無濾網）：347 筆、勝率 51.0%、各筆相加 +337.9%、合計 +10.02R、平均 +0.97%、最大單筆虧損 −15.0%、依出場累加的最大回撤 −388.5 個百分點。https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-telegram-watcher-935b/docs/tw-1h-reclaim-20261103-1202/view.html
+
 ```bash
 python3 examples/watch_tw_1h_reclaim.py --dry-run --once --market-filter daily-ma20
 ```
