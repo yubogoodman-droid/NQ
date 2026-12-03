@@ -145,6 +145,83 @@ def load_bars(symbol: str, interval: str, period: str) -> pd.DataFrame:
     return load_yfinance(symbol, interval, period)
 
 
+def load_bingx_klines(
+    symbol: str,
+    start: datetime,
+    end: datetime,
+    *,
+    interval: str = "1m",
+    limit: int = 1440,
+) -> pd.DataFrame:
+    """BingX 公開 K 線。endTime 不含在內，一次最多 limit 根。只讀，不下單。"""
+    import urllib.error
+    import urllib.parse
+    import urllib.request
+
+    if start.tzinfo is None:
+        start = start.replace(tzinfo=timezone.utc)
+    if end.tzinfo is None:
+        end = end.replace(tzinfo=timezone.utc)
+    rows: List[dict] = []
+    cur = start
+    step = timedelta(minutes=limit if interval == "1m" else limit * 5)
+    while cur < end:
+        nxt = min(cur + step, end)
+        params = urllib.parse.urlencode(
+            {
+                "symbol": symbol,
+                "interval": interval,
+                "startTime": str(int(cur.timestamp() * 1000)),
+                "endTime": str(int(nxt.timestamp() * 1000)),
+                "limit": str(limit),
+            }
+        )
+        url = f"{BINGX_KLINES}?{params}"
+        payload = None
+        for attempt in range(6):
+            try:
+                req = urllib.request.Request(url, headers={"User-Agent": "nq-backtest"})
+                with urllib.request.urlopen(req, timeout=30) as resp:
+                    payload = json.loads(resp.read().decode())
+            except (urllib.error.URLError, TimeoutError, json.JSONDecodeError) as exc:
+                print(f"[bingx] retry {attempt + 1} {exc}", file=sys.stderr)
+                time.sleep(1.5 * (attempt + 1))
+                continue
+            if payload.get("code") in (0, "0", None):
+                break
+            print(
+                f"[bingx] retry {attempt + 1} {payload.get('code')} {payload.get('msg')}",
+                file=sys.stderr,
+            )
+            payload = None
+            time.sleep(2.0 * (attempt + 1))
+        if payload is None or payload.get("code") not in (0, "0", None):
+            raise RuntimeError(f"bingx failed {cur} → {nxt} {payload}")
+        data = payload.get("data") or []
+        rows.extend(data)
+        print(
+            f"[bingx] {cur.astimezone(TPE):%m-%d %H:%M} → {nxt.astimezone(TPE):%m-%d %H:%M} bars={len(data)}",
+            file=sys.stderr,
+        )
+        cur = nxt
+        time.sleep(0.35)
+    if not rows:
+        return pd.DataFrame(columns=["Open", "High", "Low", "Close", "Volume"])
+    frame = pd.DataFrame(
+        {
+            "Open": [float(r["open"]) for r in rows],
+            "High": [float(r["high"]) for r in rows],
+            "Low": [float(r["low"]) for r in rows],
+            "Close": [float(r["close"]) for r in rows],
+            "Volume": [float(r.get("volume") or 0.0) for r in rows],
+        },
+        index=pd.to_datetime([int(r["time"]) for r in rows], unit="ms", utc=True),
+    )
+    frame = frame.sort_index()
+    frame = frame[~frame.index.duplicated(keep="last")]
+    return frame.dropna()
+
+
 def to_et(df: pd.DataFrame) -> pd.DataFrame:
     out = df.copy()
     if out.index.tz is None:
@@ -189,6 +266,41 @@ def risk_stats(trades: Sequence, *, exit_order: Optional[Sequence] = None) -> di
         "max_loss": float(min(pnls)) if pnls else 0.0,
         "max_dd": float(max_dd),
         "max_dd_r": float(max_dd_r),
+    }
+
+
+def percent_stats(ordered: Sequence) -> dict:
+    """每筆報酬是 (出場-進場)/進場。總報酬是各筆相加，不是複利。"""
+    rets: List[float] = []
+    rs: List[float] = []
+    for t in ordered:
+        rets.append((t.exit_price - t.entry_price) / t.entry_price * 100.0)
+        risk = t.entry_price - t.stop_price
+        rs.append((t.exit_price - t.entry_price) / risk if risk > 0 else 0.0)
+    n = len(rets)
+    wins = sum(1 for p in rets if p > 0)
+    eq = peak = max_dd = 0.0
+    eq_r = peak_r = max_dd_r = 0.0
+    for pnl, r in zip(rets, rs):
+        eq += pnl
+        peak = max(peak, eq)
+        max_dd = max(max_dd, peak - eq)
+        eq_r += r
+        peak_r = max(peak_r, eq_r)
+        max_dd_r = max(max_dd_r, peak_r - eq_r)
+    return {
+        "count": n,
+        "wins": wins,
+        "win_rate": 100.0 * wins / n if n else 0.0,
+        "total_pct": float(sum(rets)),
+        "avg": float(sum(rets) / n) if n else 0.0,
+        "total_r": float(sum(rs)),
+        "avg_r": float(sum(rs) / n) if n else 0.0,
+        "max_loss": float(min(rets)) if rets else 0.0,
+        "max_dd": float(max_dd),
+        "max_dd_r": float(max_dd_r),
+        "pnls": rets,
+        "by_quality": {},
     }
 
 
@@ -271,18 +383,30 @@ def rolling_min_prev(arr, n: int) -> np.ndarray:
     return pd.Series(arr, dtype=float).shift(1).rolling(n, min_periods=n).min().to_numpy(float)
 
 
+NQ_PRICE_REF = 27000.0
+BINGX_TQQQ = "NCSKTQQQ2USD-USDT"
+BINGX_KLINES = "https://open-api.bingx.com/openApi/swap/v3/quote/klines"
+
+
+def nq_point_pct(points: float, leverage: float = 1.0) -> float:
+    """NQ 點數 / 27000。leverage=1 是主要結果，不把 TQQQ 的 3 倍再乘上去。"""
+    return float(points) / NQ_PRICE_REF * float(leverage)
+
+
 def quality_from_setup(
     depth: float,
     bars_to_entry: int,
     over_ma200: float,
     m5_over_200: float = 0.0,
+    depth_min: float = 20.0,
+    over_min: float = 8.0,
 ) -> Tuple[int, str]:
     score = 0
-    if depth >= 20.0:
+    if depth >= depth_min:
         score += 1
     if bars_to_entry <= 45:
         score += 1
-    if over_ma200 >= 8.0 or m5_over_200 > 0.0:
+    if over_ma200 >= over_min or m5_over_200 > 0.0:
         score += 1
     if score >= 2:
         return score, "A"
@@ -337,6 +461,9 @@ def detect_signals(
     target_r: float = 2.0,
     min_entry_gap: int = 30,
     funnel: Optional[Dict[str, int]] = None,
+    stop_buffer_pct: Optional[float] = None,
+    depth_min: float = 20.0,
+    over_min: float = 8.0,
 ) -> List[Signal]:
     """破近 4 小時低後，60 根內 1m 收盤 > MA200 且 5>10>20>30，再等五分也多頭。"""
     close = df["Close"].to_numpy(float)
@@ -391,20 +518,33 @@ def detect_signals(
                 bump("skip_gap")
                 break
             entry = float(close[j])
-            stop = flush_low - stop_buffer
+            bars = j - break_idx
+            if stop_buffer_pct is not None:
+                stop = flush_low * (1.0 - stop_buffer_pct)
+                depth = (support - flush_low) / flush_low if flush_low else 0.0
+                ma200_j = float(ma200[j])
+                over = (entry - ma200_j) / ma200_j if ma200_j else 0.0
+                if np.isfinite(m5f["ma200"][j]) and float(m5f["ma200"][j]) != 0.0:
+                    m5_over = float((m5f["close"][j] - m5f["ma200"][j]) / m5f["ma200"][j])
+                else:
+                    m5_over = 0.0
+            else:
+                stop = flush_low - stop_buffer
+                depth = support - flush_low
+                over = entry - float(ma200[j])
+                m5_over = (
+                    float(m5f["close"][j] - m5f["ma200"][j])
+                    if np.isfinite(m5f["ma200"][j])
+                    else 0.0
+                )
             risk = entry - stop
             if risk <= 0:
                 bump("skip_bad_risk")
                 break
             target = entry + risk * target_r
-            depth = support - flush_low
-            bars = j - break_idx
-            m5_over = (
-                float(m5f["close"][j] - m5f["ma200"][j])
-                if np.isfinite(m5f["ma200"][j])
-                else 0.0
+            q_score, q_grade = quality_from_setup(
+                depth, bars, over, m5_over, depth_min=depth_min, over_min=over_min
             )
-            q_score, q_grade = quality_from_setup(depth, bars, entry - float(ma200[j]), m5_over)
             bump("taken")
             signals.append(
                 Signal(
@@ -559,7 +699,13 @@ def _inline_mpl_svg(fig, prefix: str) -> str:
     return raw.strip()
 
 
-def draw_trade_png(df: pd.DataFrame, trade: TradeResult, path: Path, trade_no: int) -> str:
+def draw_trade_png(
+    df: pd.DataFrame,
+    trade: TradeResult,
+    path: Path,
+    trade_no: int,
+    pnl_text: Optional[str] = None,
+) -> str:
     import matplotlib
 
     matplotlib.use("Agg")
@@ -679,10 +825,11 @@ def draw_trade_png(df: pd.DataFrame, trade: TradeResult, path: Path, trade_no: i
     et_tpe = as_tpe(et)
     xt_tpe = as_tpe(xt)
     sign = "+" if trade.pnl_points >= 0 else ""
+    pnl_label = pnl_text or f"{sign}{trade.pnl_points:.1f}pt"
     ax.set_title(
         f"#{trade_no} 多單  {et_tpe.strftime('%m-%d %H:%M')}→{xt_tpe.strftime('%H:%M')} 台北"
         f"（{et.strftime('%H:%M')}→{xt.strftime('%H:%M')} ET）  "
-        f"{trade.exit_reason}  {sign}{trade.pnl_points:.1f}pt",
+        f"{trade.exit_reason}  {pnl_label}",
         color="#e8f0ea",
         fontsize=11,
     )
@@ -714,6 +861,7 @@ def _render_trade_cards(
     tag: str = "1m+5m",
     bar_minutes: int = 1,
     start_no: int = 1,
+    show_pct: bool = False,
 ) -> str:
     cards: List[str] = []
     for i, t in enumerate(trades, start_no):
@@ -721,16 +869,31 @@ def _render_trade_cards(
         xt = df.index[t.exit_idx]
         bt = df.index[t.signal.break_idx]
         ft = df.index[t.signal.flush_idx]
-        cls = "pnl-win" if t.pnl_points > 0 else ("pnl-flat" if t.pnl_points == 0 else "pnl-loss")
         risk = t.entry_price - t.stop_price
         r_pnl = t.pnl_points / risk if risk > 0 else 0.0
         r_mult = (t.target_price - t.entry_price) / risk if risk > 0 else 0
+        if show_pct and t.entry_price:
+            ret_pct = (t.exit_price - t.entry_price) / t.entry_price * 100.0
+            risk_pct = risk / t.entry_price * 100.0
+            pnl_label = f"{ret_pct:+.2f}%"
+            cls = "pnl-win" if ret_pct > 0 else ("pnl-flat" if ret_pct == 0 else "pnl-loss")
+        else:
+            ret_pct = t.pnl_points
+            risk_pct = risk
+            pnl_label = f"{t.pnl_points:+.1f} pts"
+            cls = "pnl-win" if t.pnl_points > 0 else ("pnl-flat" if t.pnl_points == 0 else "pnl-loss")
         et_tpe = as_tpe(et)
         xt_tpe = as_tpe(xt)
         reason_cls = {"target": "tag-tp", "stop": "tag-sl", "be": "tag-time"}.get(t.exit_reason, "tag-time")
         img_name = _trade_img_name(df, t, i, prefix=prefix)
         held_min = t.signal.bars_to_entry * bar_minutes
-        svg = draw_trade_png(df, t, html_path.parent / "img" / img_name, i)
+        svg = draw_trade_png(
+            df,
+            t,
+            html_path.parent / "img" / img_name,
+            i,
+            pnl_text=pnl_label if show_pct else None,
+        )
         ref = ""
         if abs(t.signal.break_low - 30372.25) < 0.3 and et.strftime("%Y-%m-%d") == "2026-09-29":
             ref = "<span class='tag tag-info'>09/29 參考圖</span>"
@@ -741,7 +904,7 @@ def _render_trade_cards(
             f"<span class='trade-time'>{escape(et_tpe.strftime('%Y-%m-%d %H:%M'))} → "
             f"{escape(xt_tpe.strftime('%m-%d %H:%M'))} 台北"
             f"（{escape(et.strftime('%H:%M'))}→{escape(xt.strftime('%H:%M'))} ET）</span></div>"
-            f"<div class='card-pnl {cls}'>{t.pnl_points:+.1f} pts</div>"
+            f"<div class='card-pnl {cls}'>{pnl_label}</div>"
             "</header>"
             "<div class='tags'>"
             f"<span class='tag {reason_cls}'>{escape(t.exit_reason)}</span>"
@@ -750,10 +913,10 @@ def _render_trade_cards(
             f"{ref}"
             "</div>"
             "<pre class='trade-detail'>"
-            f"多單 entry {t.entry_price:.2f}\n"
-            f"stop  {t.stop_price:.2f}  (−{risk:.1f} pts)\n"
-            f"target {t.target_price:.2f}  ({r_mult:.1f}R)\n"
-            f"exit  {t.exit_price:.2f}  {t.exit_reason}  {t.pnl_points:+.1f}（{r_pnl:+.2f}R）\n"
+            f"多單 entry {t.entry_price:.4f}\n"
+            f"stop  {t.stop_price:.4f}  (−{risk_pct:.3f}{'%' if show_pct else ' pts'})\n"
+            f"target {t.target_price:.4f}  ({r_mult:.1f}R)\n"
+            f"exit  {t.exit_price:.4f}  {t.exit_reason}  {pnl_label}（{r_pnl:+.2f}R）\n"
             f"破4h {bt.strftime('%H:%M')}  低點 {ft.strftime('%H:%M')} {t.signal.break_low:.2f}\n"
             f"4h低 {t.signal.four_hr_low:.2f}  距破底 {held_min} 分\n"
             f"1m MA5 {t.signal.ma5:.1f} > 10 {t.signal.ma10:.1f} > 20 {t.signal.ma20:.1f} > 30 {t.signal.ma30:.1f}\n"
@@ -780,6 +943,8 @@ def write_html_report(
     m5_funnel: Optional[Dict[str, int]] = None,
     earlier_df: Optional[pd.DataFrame] = None,
     earlier_trades: Optional[List[TradeResult]] = None,
+    show_pct: bool = False,
+    rule_note: str = "",
 ) -> Path:
     earlier_trades = list(earlier_trades or [])
     if earlier_df is not None and earlier_trades:
@@ -792,6 +957,22 @@ def write_html_report(
     stats = summarize_trades(ordered)
     risk = risk_stats(ordered, exit_order=ordered)
     pnls = [t.pnl_points for t in ordered]
+    total_name, avg_name, loss_name, dd_name = "總點數", "均筆", "最大虧損", "最大回撤"
+    fmt_num = lambda v: f"{v:+.1f}"
+    fmt_dd = lambda v: f"{v:.1f}"
+    if show_pct:
+        pst = percent_stats(ordered)
+        stats["count"] = pst["count"]
+        stats["win_rate"] = pst["win_rate"]
+        stats["total_points"] = pst["total_pct"]
+        stats["avg"] = pst["avg"]
+        risk["total_r"] = pst["total_r"]
+        risk["max_loss"] = pst["max_loss"]
+        risk["max_dd"] = pst["max_dd"]
+        pnls = pst["pnls"]
+        total_name, avg_name, loss_name, dd_name = "總報酬%", "均筆%", "最大虧損%", "最大回撤%"
+        fmt_num = lambda v: f"{v:+.2f}%"
+        fmt_dd = lambda v: f"{v:.2f}%"
     q_bits = [f"Q{q} {info['n']}筆 {info['pnl']:+.1f}" for q, info in stats.get("by_quality", {}).items()]
     q_line = " · ".join(q_bits) if q_bits else "無品質分組"
     out = Path(path)
@@ -806,10 +987,18 @@ def write_html_report(
             "<p class='muted'>同一套規則換成五分根數：4 小時 = 48 根，一小時內 = 12 根，出場 6 根（30 分鐘）。"
             "一分 K 開始之後改回一分規則，這裡不重複列。</p></section>"
             + _render_trade_cards(
-                earlier_df, earlier_trades, out, prefix="e", tag="5m", bar_minutes=5
+                earlier_df,
+                earlier_trades,
+                out,
+                prefix="e",
+                tag="5m",
+                bar_minutes=5,
+                show_pct=show_pct,
             )
         )
-    cards = _render_trade_cards(df, trades, out, start_no=len(earlier_trades) + 1)
+    cards = _render_trade_cards(
+        df, trades, out, start_no=len(earlier_trades) + 1, show_pct=show_pct
+    )
     one_min_head = ""
     if earlier_cards:
         one_min_head = (
@@ -867,16 +1056,16 @@ h1{{font-size:18px;margin:0 0 6px}}
 <section class="summary">
 <h1>{escape(symbol)} 破4小時低 → 1m MA200 + 五分多頭</h1>
 <p class="muted">{escape(period)} · {escape(start)} → {escape(end)} ET · bars={len(df)}</p>
-<p class="muted">跌破近 4 小時低點後，60 根內 1 分收盤站上 MA200 且 MA5&gt;10&gt;20&gt;30，再等<strong>五分 K 也 5&gt;10&gt;20&gt;30</strong> 才進場。停損在波段低 −12，目標 2R，<strong>30 分鐘出場</strong>。09/29：01:35 低 30372.25 → 02:03 一分條件到 → 02:20 五分排列後進場。</p>
+<p class="muted">{rule_note or "跌破近 4 小時低點後，60 根內 1 分收盤站上 MA200 且 MA5&gt;10&gt;20&gt;30，再等<strong>五分 K 也 5&gt;10&gt;20&gt;30</strong> 才進場。停損在波段低 −12，目標 2R，<strong>30 分鐘出場</strong>。09/29：01:35 低 30372.25 → 02:03 一分條件到 → 02:20 五分排列後進場。"}</p>
 {verdict_html}
 <div class="cards">
 <div class="card">筆數<b>{stats['count']}</b></div>
 <div class="card">勝率<b>{stats['win_rate']:.1f}%</b></div>
-<div class="card">總點數<b class="{total_cls}">{stats['total_points']:+.1f}</b></div>
+<div class="card">{total_name}<b class="{total_cls}">{fmt_num(stats['total_points'])}</b></div>
 <div class="card">總R<b class="{total_cls}">{risk['total_r']:+.2f}</b></div>
-<div class="card">均筆<b>{stats['avg']:+.1f}</b></div>
-<div class="card">最大虧損<b class="pnl-loss">{risk['max_loss']:+.1f}</b></div>
-<div class="card">最大回撤<b>{risk['max_dd']:.1f}</b></div>
+<div class="card">{avg_name}<b>{fmt_num(stats['avg'])}</b></div>
+<div class="card">{loss_name}<b class="pnl-loss">{fmt_num(risk['max_loss'])}</b></div>
+<div class="card">{dd_name}<b>{fmt_dd(risk['max_dd'])}</b></div>
 </div>
 <p class="muted">{escape(q_line)}</p>
 {funnel_line}
@@ -1124,7 +1313,92 @@ def _tpe_window(from_date: str, to_date: str):
     return start, end
 
 
+def cmd_backtest_tqqq(args) -> int:
+    """BingX TQQQ 永續一分 K。點數門檻改成 NQ/27000 的百分比，不乘 3。只回測。"""
+    from_date = getattr(args, "from_date", "") or "2026-09-03"
+    to_date = getattr(args, "to_date", "") or "2026-12-02"
+    start_tpe, end_tpe = _tpe_window(from_date, to_date)
+    load_start = start_tpe - timedelta(days=2)
+    load_end = min(datetime.now(TPE), end_tpe + timedelta(hours=6))
+    print(f"load BingX {BINGX_TQQQ} 1m {from_date} → {to_date} 台北", file=sys.stderr)
+    df = to_et(load_bingx_klines(BINGX_TQQQ, load_start, load_end))
+    if df.empty:
+        print("no data", file=sys.stderr)
+        return 1
+    print(
+        f"bars={len(df)} {as_tpe(df.index[0]):%Y-%m-%d %H:%M} → {as_tpe(df.index[-1]):%Y-%m-%d %H:%M} 台北",
+        file=sys.stderr,
+    )
+    stop_pct = nq_point_pct(12)
+    depth_pct = nq_point_pct(20)
+    over_pct = nq_point_pct(8)
+    funnel: Dict[str, int] = {}
+    sigs = detect_signals(
+        df,
+        stop_buffer_pct=stop_pct,
+        depth_min=depth_pct,
+        over_min=over_pct,
+        funnel=funnel,
+    )
+    trades = entries_between(df, simulate(df, sigs, max_hold=30), start_tpe, end_tpe)
+    ordered = sorted(trades, key=lambda t: t.exit_idx)
+    pst = percent_stats(ordered)
+    print(
+        f"trades={pst['count']} WR={pst['win_rate']:.1f}% "
+        f"ret={pst['total_pct']:+.2f}% avg={pst['avg']:+.2f}% "
+        f"totalR={pst['total_r']:+.3f} maxLoss={pst['max_loss']:+.2f}% maxDD={pst['max_dd']:.2f}%"
+    )
+    print(
+        f"pct stop={stop_pct*100:.4f}% depth={depth_pct*100:.4f}% overMA={over_pct*100:.4f}% leverage=1"
+    )
+    print("funnel", funnel)
+    for i, t in enumerate(ordered, 1):
+        ent = as_tpe(df.index[t.entry_idx])
+        ex = as_tpe(df.index[t.exit_idx])
+        ret = (t.exit_price - t.entry_price) / t.entry_price * 100.0
+        risk = t.entry_price - t.stop_price
+        r = (t.exit_price - t.entry_price) / risk if risk else 0.0
+        print(
+            f"  [{i}] {ent:%Y-%m-%d %H:%M} -> {ex:%Y-%m-%d %H:%M} LONG "
+            f"{t.entry_price:.4f} -> {t.exit_price:.4f} {ret:+.3f}% {r:+.3f}R {t.exit_reason}"
+        )
+    verdict = (
+        f"BingX {BINGX_TQQQ} 一分 K，進場日 {from_date} → {to_date} 台北。只回測、沒有下單。"
+        f"實際 K 線 {as_tpe(df.index[0]):%Y-%m-%d %H:%M} → {as_tpe(df.index[-1]):%Y-%m-%d %H:%M} 台北。"
+        "停損緩衝 12/27000、品質深度 20/27000、站上 MA200 的 8/27000，都沒有再乘 3。"
+        "TQQQ 約 3 倍納指，乘 3 會把這些百分比放寬成三倍；這次主要結果不乘。"
+    )
+    print(f"verdict: {verdict}")
+    rule = (
+        "跌破近 4 小時低點後，60 根內 1 分收盤站上 MA200 且 MA5&gt;10&gt;20&gt;30，"
+        "再等五分 K 也 5&gt;10&gt;20&gt;30。"
+        f"停損在波段低下方 {stop_pct*100:.4f}%（NQ 12 點 / 27000，不乘 3），目標 2R，30 分鐘出場。"
+        "品質用的深度門檻是 0.0741%，站上 MA200 的門檻是 0.0296%。"
+    )
+    html_path = args.html
+    if getattr(args, "pages", False):
+        html_path = str(REPO_ROOT / "docs" / "nq-4h-ma200" / f"tqqq-{from_date}_{to_date}" / "index.html")
+    if html_path:
+        out = write_html_report(
+            html_path,
+            df,
+            trades,
+            BINGX_TQQQ,
+            f"{from_date} → {to_date} 台北",
+            funnel=funnel,
+            verdict=verdict,
+            show_pct=True,
+            rule_note=rule,
+        )
+        print(f"html={out}")
+        if getattr(args, "pages", False):
+            print(f"view={write_view_html(out)}")
+    return 0
+
+
 def cmd_backtest(args) -> int:
+    if getattr(args, "tqqq", False):
+        return cmd_backtest_tqqq(args)
     from_date = getattr(args, "from_date", "") or ""
     to_date = getattr(args, "to_date", "") or ""
     window = None
@@ -1345,6 +1619,7 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--to", dest="to_date", default="", help="進場結束日 YYYY-MM-DD，台北，含當天")
     b.add_argument("--html", default="")
     b.add_argument("--pages", action="store_true", help="寫到 docs/nq-4h-ma200/")
+    b.add_argument("--tqqq", action="store_true", help="改用 BingX TQQQ 永續一分K，只回測")
     b.set_defaults(func=cmd_backtest)
 
     a = sub.add_parser("alert", help="Telegram 輪詢")

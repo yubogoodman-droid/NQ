@@ -20,6 +20,7 @@ from nq_4h_ma200 import (  # noqa: E402
     entries_between,
     fmt_entry,
     parse_period_days,
+    nq_point_pct,
     quality_from_setup,
     risk_stats,
     simulate,
@@ -33,6 +34,16 @@ def test_parse_period_days() -> None:
     assert parse_period_days("8d") == 8
     assert parse_period_days("30d") == 30
     assert parse_period_days("1mo") == 30
+
+
+def test_nq_point_pct_and_quality_thresholds() -> None:
+    assert abs(nq_point_pct(70) * 100 - 0.259259) < 1e-4
+    assert abs(nq_point_pct(12) * 100 - 0.044444) < 1e-4
+    assert nq_point_pct(12, leverage=3) == nq_point_pct(12) * 3
+    # 深度過門檻、45 根內、站上均線，三項都過是 A
+    assert quality_from_setup(0.001, 30, 0.001, depth_min=nq_point_pct(20), over_min=nq_point_pct(8))[1] == "A"
+    # 只有深度過，根數和均線距離都不過，是 B
+    assert quality_from_setup(0.001, 50, 0.0, depth_min=nq_point_pct(20), over_min=nq_point_pct(8))[1] == "B"
 
 
 def test_quality_from_setup() -> None:
@@ -158,6 +169,7 @@ def test_simulate_and_html(tmp_path: Path | None = None) -> None:
 
 def main() -> int:
     test_parse_period_days()
+    test_nq_point_pct_and_quality_thresholds()
     test_quality_from_setup()
     test_sma()
     test_detects_sep29_like()
