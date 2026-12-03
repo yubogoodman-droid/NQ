@@ -18,7 +18,9 @@ from tw_1h_stack_ma60 import (  # noqa: E402
     open_at_or_below_ma60,
     bar_close_time,
     current_setup,
+    _additive_drawdown,
     detect_signals,
+    next_session_exit_idx,
     drop_forming,
     fill_fwd,
     filter_recent,
@@ -228,6 +230,17 @@ def test_hit_key_stable() -> None:
     assert k1.startswith("2330.TW|")
 
 
+def test_next_session_exit_matches_fwd_1d() -> None:
+    df = one_cross_df()
+    sig = detect_signals(df)[0]
+    exit_i = next_session_exit_idx(df, sig.idx)
+    assert exit_i is not None
+    assert df.index[exit_i].date() > df.index[sig.idx].date()
+    hit = fill_fwd(Hit({"code": "2330", "name": "台積電", "symbol": "2330.TW"}, sig, df))
+    assert abs(df["Close"].iloc[exit_i] / sig.close - 1.0 - hit.fwd_1d) < 1e-12
+    assert _additive_drawdown([0.25, -0.5, 0.125]) == -0.5
+
+
 def test_fill_fwd_uses_next_sessions() -> None:
     df = one_cross_df()
     sig = detect_signals(df)[0]
@@ -252,6 +265,7 @@ def main() -> int:
         test_drop_forming_hourly_and_1330,
         test_next_scan_skips_weekend,
         test_hit_key_stable,
+        test_next_session_exit_matches_fwd_1d,
         test_fill_fwd_uses_next_sessions,
     ]
     failed = 0

@@ -221,13 +221,23 @@ def filter_entry_window(df: pd.DataFrame, signals: Sequence[Signal], days: int) 
     return [s for s in signals if df.index[s.idx] >= start]
 
 
+def later_session_closes(df: pd.DataFrame, entry_idx: int) -> List[int]:
+    """進場日之後每個交易日的一般盤收盤（當日稍後的小時 K 不算）。"""
+    entry_date = df.index[entry_idx].date()
+    return [i for i in _session_close_indices(df.index) if df.index[i].date() > entry_date]
+
+
+def next_session_exit_idx(df: pd.DataFrame, entry_idx: int) -> Optional[int]:
+    later = later_session_closes(df, entry_idx)
+    return later[0] if later else None
+
+
 def fill_fwd(hit: Hit) -> Hit:
     """訊號日之後第 N 個交易日收盤報酬，不含當日稍後收盤。"""
     df = hit.df
     close = df["Close"].to_numpy(float)
     entry_idx = hit.signal.idx
-    entry_date = df.index[entry_idx].date()
-    later_days = [i for i in _session_close_indices(df.index) if df.index[i].date() > entry_date]
+    later_days = later_session_closes(df, entry_idx)
 
     def _at(sessions: int) -> Optional[float]:
         if len(later_days) < sessions or close[entry_idx] == 0:
@@ -394,7 +404,13 @@ def _setup_cjk() -> None:
             break
 
 
-def draw_hit_png(hit: Hit, path: Path, pad_left: int = 50, pad_right: int = 2) -> Optional[Path]:
+def draw_hit_png(
+    hit: Hit,
+    path: Path,
+    pad_left: int = 50,
+    pad_right: int = 2,
+    exit_idx: Optional[int] = None,
+) -> Optional[Path]:
     try:
         import matplotlib
 
@@ -408,7 +424,10 @@ def draw_hit_png(hit: Hit, path: Path, pad_left: int = 50, pad_right: int = 2) -
     df = hit.df
     sig = hit.signal
     start = max(0, sig.idx - pad_left)
-    end = min(len(df) - 1, sig.idx + pad_right)
+    end_idx = sig.idx + pad_right
+    if exit_idx is not None:
+        end_idx = max(end_idx, exit_idx + 2)
+    end = min(len(df) - 1, end_idx)
     window = df.iloc[start : end + 1]
     xs = range(len(window))
     o, h, l, c = window["Open"], window["High"], window["Low"], window["Close"]
@@ -451,12 +470,21 @@ def draw_hit_png(hit: Hit, path: Path, pad_left: int = 50, pad_right: int = 2) -
         ax.axvline(ex, color="#00e676", ls="--", lw=0.9)
         ax.scatter([ex], [sig.close], s=46, color="#00e676", marker="^", zorder=6)
         ax.axhline(sig.ma60, color="#e6edf3", ls=":", lw=0.8, alpha=0.7)
+    exit_px = None
+    if exit_idx is not None and start <= exit_idx <= end:
+        xx = exit_idx - start
+        exit_px = float(df["Close"].iloc[exit_idx])
+        ax.axvline(xx, color="#ffb020", ls="--", lw=0.9)
+        ax.scatter([xx], [exit_px], s=46, color="#ffb020", marker="v", zorder=6)
 
     ts = df.index[sig.idx]
     label = f"{hit.row['code']} {hit.row.get('name', '')}".strip()
     ext = (sig.close / sig.ma60 - 1.0) * 100 if sig.ma60 else 0.0
+    pnl_txt = ""
+    if exit_px is not None and sig.close:
+        pnl_txt = f"  出場 {((exit_px / sig.close) - 1) * 100:+.2f}%"
     ax.set_title(
-        f"{label}  {ts.strftime('%Y-%m-%d %H:%M')}  站上 MA60 {ext:+.2f}%",
+        f"{label}  進 {ts.strftime('%m-%d %H:%M')}  站上 MA60 {ext:+.2f}%{pnl_txt}",
         color="#e8f0ea",
         fontsize=11,
     )
@@ -944,6 +972,277 @@ def cmd_scan(args) -> int:
     )
 
 
+def _additive_drawdown(pnls: Sequence[float]) -> float:
+    """依出場順序把各筆報酬加總，峰到谷的最大落差（百分點，負值或 0）。"""
+    eq = 0.0
+    peak = 0.0
+    worst = 0.0
+    for x in pnls:
+        eq += x
+        peak = max(peak, eq)
+        worst = min(worst, eq - peak)
+    return worst
+
+
+def collect_window_trades(
+    frames: Sequence[tuple[dict, pd.DataFrame]],
+    start: pd.Timestamp,
+    end: pd.Timestamp,
+) -> List[dict]:
+    """每筆做多：進場＝訊號小時 K 收盤，出場＝下一個交易日一般盤收盤。不下單。"""
+    trades: List[dict] = []
+    for row, df in frames:
+        for sig in detect_signals(df):
+            ts = pd.Timestamp(df.index[sig.idx])
+            if ts.tzinfo is None:
+                ts = ts.tz_localize(TPE)
+            else:
+                ts = ts.tz_convert(TPE)
+            if ts < start or ts > end:
+                continue
+            exit_i = next_session_exit_idx(df, sig.idx)
+            exit_ts = None
+            exit_px = None
+            pnl = None
+            if exit_i is not None and sig.close:
+                exit_ts = pd.Timestamp(df.index[exit_i]).tz_convert(TPE)
+                exit_px = float(df["Close"].iloc[exit_i])
+                pnl = exit_px / sig.close - 1.0
+            trades.append(
+                {
+                    "row": row,
+                    "df": df,
+                    "signal": sig,
+                    "entry_ts": ts,
+                    "exit_idx": exit_i,
+                    "exit_ts": exit_ts,
+                    "exit_px": exit_px,
+                    "pnl": pnl,
+                }
+            )
+    trades.sort(key=lambda t: (t["entry_ts"], t["row"]["code"]))
+    return trades
+
+
+def _exit_day_book(trades: Sequence[dict]) -> tuple[float, float]:
+    """同一天出場的部位先等權，再逐日複利。回傳期末報酬與最大回撤。"""
+    buckets: dict = {}
+    for t in trades:
+        if t["pnl"] is None or t["exit_ts"] is None:
+            continue
+        buckets.setdefault(t["exit_ts"].date(), []).append(float(t["pnl"]))
+    eq = 1.0
+    peak = 1.0
+    worst = 0.0
+    for day in sorted(buckets):
+        day_ret = sum(buckets[day]) / len(buckets[day])
+        eq *= 1.0 + day_ret
+        peak = max(peak, eq)
+        worst = min(worst, eq / peak - 1.0)
+    return eq - 1.0, worst
+
+
+def window_stats(trades: Sequence[dict]) -> dict:
+    closed = [t for t in trades if t["pnl"] is not None]
+    by_exit = sorted(closed, key=lambda t: (t["exit_ts"], t["entry_ts"], t["row"]["code"]))
+    pnls = [float(t["pnl"]) for t in by_exit]
+    n = len(pnls)
+    wins = sum(1 for x in pnls if x > 0)
+    total = float(sum(pnls)) if n else 0.0
+    book, book_dd = _exit_day_book(trades)
+    return {
+        "count": len(trades),
+        "names": len({t["row"]["code"] for t in trades}),
+        "closed": n,
+        "open": len(trades) - n,
+        "win_rate": (100.0 * wins / n) if n else 0.0,
+        "total_pct": total,
+        "avg_pct": (total / n) if n else 0.0,
+        "max_loss": min(pnls) if pnls else None,
+        "max_drawdown": book_dd,
+        "book_pct": book,
+        "sum_drawdown": _additive_drawdown(pnls) if pnls else 0.0,
+    }
+
+
+def write_window_html(path: Path, trades: Sequence[dict], stats: dict, blurb: str) -> Path:
+    img_dir = path.parent / "img"
+    if img_dir.exists():
+        for old in img_dir.glob("*.png"):
+            old.unlink()
+    cards: List[str] = []
+    for i, t in enumerate(trades, 1):
+        sig = t["signal"]
+        ts = t["entry_ts"]
+        img_name = f"t{i:03d}_{t['row']['code']}_{ts.strftime('%m%d_%H%M')}.png"
+        draw_hit_png(Hit(t["row"], sig, t["df"]), path.parent / "img" / img_name, exit_idx=t["exit_idx"])
+        label = f"{t['row']['code']} {t['row'].get('name', '')}".strip()
+        exit_txt = t["exit_ts"].strftime("%Y-%m-%d %H:%M") if t["exit_ts"] is not None else "未出場"
+        exit_px = f"{t['exit_px']:.2f}" if t["exit_px"] is not None else "—"
+        pnl = _fmt_fwd(t["pnl"])
+        cards.append(
+            "<article class='trade-card'>"
+            "<header class='card-header'>"
+            f"<div class='card-title'><span class='trade-no'>#{i} · {escape(label)}</span>"
+            f"<span class='trade-time'>進 {escape(ts.strftime('%Y-%m-%d %H:%M'))}</span></div>"
+            f"<div class='card-pnl {_pnl_cls(t['pnl'])}'>{pnl}</div>"
+            "</header>"
+            f"<div class='tags'><span class='tag tag-info'>做多</span>"
+            f"<span class='tag'>進 {sig.close:.2f}</span>"
+            f"<span class='tag'>出 {exit_px} · {escape(exit_txt)}</span></div>"
+            f"<div class='mini-chart'><img src='img/{escape(img_name)}' alt='{escape(label)}' "
+            "style='width:100%;display:block;border-radius:10px'/></div>"
+            "</article>"
+        )
+    html = f"""<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>台股 1h MA60 站上 · 回測</title>
+<style>
+body{{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,sans-serif}}
+.page{{max-width:560px;margin:0 auto;padding:14px 12px 32px}}
+.summary{{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin-bottom:14px}}
+h1{{font-size:18px;margin:0 0 6px}} .muted{{color:#8b949e;font-size:13px;line-height:1.55}}
+.cards{{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}}
+.card{{background:#0d1117;padding:10px 12px;border-radius:10px;min-width:96px;border:1px solid #21262d}}
+.card b{{display:block;font-size:18px;margin-top:4px}}
+.trade-card{{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px;margin-bottom:14px}}
+.card-header{{display:flex;justify-content:space-between;gap:10px}}
+.trade-no{{font-weight:700}} .trade-time{{font-size:12px;color:#8b949e}}
+.card-pnl{{font-weight:700}} .pnl-win{{color:#00c805}} .pnl-loss{{color:#ff5252}} .pnl-flat{{color:#8b949e}}
+.tags{{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}}
+.tag{{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid #30363d;color:#79c0ff}}
+</style></head><body>
+<div class="page">
+<section class="summary">
+<h1>台股 1h · 開盤在 MA60 下、收盤站上</h1>
+<p class="muted">{blurb}</p>
+<div class="cards">
+<div class="card">筆數<b>{stats['closed']}</b></div>
+<div class="card">勝率<b>{stats['win_rate']:.1f}%</b></div>
+<div class="card">加總<b class="{_pnl_cls(stats['total_pct'])}">{_fmt_fwd(stats['total_pct'])}</b></div>
+<div class="card">等權複利<b class="{_pnl_cls(stats['book_pct'])}">{_fmt_fwd(stats['book_pct'])}</b></div>
+<div class="card">平均<b class="{_pnl_cls(stats['avg_pct'])}">{_fmt_fwd(stats['avg_pct'])}</b></div>
+<div class="card">最大單筆虧<b class="pnl-loss">{_fmt_fwd(stats['max_loss'])}</b></div>
+<div class="card">最大回撤<b class="pnl-loss">{_fmt_fwd(stats['max_drawdown'])}</b></div>
+</div>
+<p class="muted">綠虛線與上三角是進場，黃虛線與下三角是出場。只回測，沒有下單。</p>
+</section>
+{''.join(cards) or "<p class='muted'>這段期間沒有訊號</p>"}
+</div></body></html>
+"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(html, encoding="utf-8")
+    return path
+
+
+def cmd_window(args) -> int:
+    """固定區間回測。只讀行情、寫報告，不推播、不下單。"""
+    start = pd.Timestamp(args.start).tz_localize(TPE)
+    end = pd.Timestamp(args.end).tz_localize(TPE) + pd.Timedelta(hours=23, minutes=59)
+    price_cap = None if args.max_price is None or args.max_price <= 0 else float(args.max_price)
+    universe, date = load_universe(args.limit, args.pool, price_cap, args.date)
+    if not universe:
+        print("no universe", file=sys.stderr)
+        return 1
+    print(
+        f"window {start.isoformat()} → {end.isoformat()} universe date={date} n={len(universe)} "
+        f"range={args.range_} 不下單",
+        flush=True,
+    )
+    frames, errors = scan_universe(
+        universe, range_=args.range_, workers=args.workers, now=datetime.now(TPE)
+    )
+    bar_min = min((df.index[0] for _, df in frames if len(df)), default=None)
+    bar_max = max((df.index[-1] for _, df in frames if len(df)), default=None)
+    trades = collect_window_trades(frames, start, end)
+    stats = window_stats(trades)
+    print(
+        f"signals={stats['count']} closed={stats['closed']} open={stats['open']} "
+        f"wr={stats['win_rate']:.1f}% total={_fmt_fwd(stats['total_pct'])} "
+        f"avg={_fmt_fwd(stats['avg_pct'])} max_loss={_fmt_fwd(stats['max_loss'])} "
+        f"max_dd={_fmt_fwd(stats['max_drawdown'])} errors={errors}",
+        flush=True,
+    )
+    for i, t in enumerate(trades, 1):
+        sig = t["signal"]
+        exit_txt = t["exit_ts"].strftime("%m-%d %H:%M") if t["exit_ts"] is not None else "open"
+        exit_px = f"{t['exit_px']:.2f}" if t["exit_px"] is not None else "-"
+        print(
+            f"  [{i}] {t['row']['code']} {t['row'].get('name','')} LONG "
+            f"in {t['entry_ts'].strftime('%m-%d %H:%M')} @{sig.close:.2f} "
+            f"out {exit_txt} @{exit_px} pnl {_fmt_fwd(t['pnl'])}",
+            flush=True,
+        )
+    html_path = Path(args.html).resolve() if getattr(args, "html", "") else None
+    if html_path is None and getattr(args, "pages", False):
+        tag = f"{start.strftime('%Y%m%d')}-{end.strftime('%Y%m%d')}"
+        html_path = REPO / "docs" / f"tw-1h-stack-ma60-{tag}" / "index.html"
+    if html_path:
+        span = ""
+        if bar_min is not None and bar_max is not None:
+            span = (
+                f"行情實際 {pd.Timestamp(bar_min).tz_convert(TPE).strftime('%Y-%m-%d %H:%M')}"
+                f" → {pd.Timestamp(bar_max).tz_convert(TPE).strftime('%Y-%m-%d %H:%M')} 台北。"
+            )
+        blurb = (
+            f"進場 {start.strftime('%Y-%m-%d')} → {end.strftime('%Y-%m-%d')} 台北 · "
+            f"成交額前 {len(universe)}、股價 &lt; {args.max_price:g} · 基準日 {escape(date)}。"
+            f"{escape(span)} 停損無、停利無，時間出場＝下一個交易日一般盤收盤。"
+            f"總報酬是各筆報酬加總。等權複利是把同一天出場的部位先平均、再逐日複利。"
+            f"最大回撤是這條等權複利曲線的峰谷。"
+            f"未出場 {stats['open']} 筆不計入勝率。"
+        )
+        write_window_html(html_path, trades, stats, blurb)
+        write_view_html(html_path)
+        rows = []
+        for t in trades:
+            sig = t["signal"]
+            rows.append(
+                {
+                    "code": t["row"]["code"],
+                    "name": t["row"].get("name"),
+                    "side": "long",
+                    "entry_time": t["entry_ts"].isoformat(),
+                    "entry_px": sig.close,
+                    "exit_time": t["exit_ts"].isoformat() if t["exit_ts"] is not None else None,
+                    "exit_px": t["exit_px"],
+                    "pnl": t["pnl"],
+                }
+            )
+        dump_hits_json(
+            html_path.with_name("hits.json"),
+            [],
+            stats,
+            {
+                "date": date,
+                "start": start.isoformat(),
+                "end": end.date().isoformat(),
+                "range": args.range_,
+                "limit": args.limit,
+                "max_price": args.max_price,
+                "errors": errors,
+                "bar_min": str(bar_min) if bar_min is not None else None,
+                "bar_max": str(bar_max) if bar_max is not None else None,
+                "generated": datetime.now(TPE).isoformat(timespec="seconds"),
+                "exit": "next_session_close",
+                "stop": None,
+                "take_profit": None,
+                "orders": False,
+            },
+        )
+        # dump_hits_json writes hits from Hit objects; replace with the trade rows.
+        payload = json.loads(html_path.with_name("hits.json").read_text(encoding="utf-8"))
+        payload["hits"] = rows
+        html_path.with_name("hits.json").write_text(
+            json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8"
+        )
+        print(f"html={html_path}")
+        print(f"view={html_path.with_name('view.html')}")
+    return 0
+
+
 def add_common(p: argparse.ArgumentParser) -> None:
     p.add_argument("--date", default="", help="YYYYMMDD，成交額排名基準日")
     p.add_argument("--limit", type=int, default=200, help="成交額前 N；0 = 不限")
@@ -972,6 +1271,12 @@ def build_parser() -> argparse.ArgumentParser:
     add_common(s)
     s.add_argument("--days", type=int, default=14)
     s.set_defaults(func=cmd_scan)
+
+    w = sub.add_parser("window", help="固定日期回測（只讀行情，不下單、不推播）")
+    add_common(w)
+    w.add_argument("--start", required=True, help="進場起始日 YYYY-MM-DD 台北")
+    w.add_argument("--end", required=True, help="進場結束日 YYYY-MM-DD 台北")
+    w.set_defaults(func=cmd_window)
 
     n = sub.add_parser("now", help="目前已多頭排列且站上 MA60 的名單")
     add_common(n)
