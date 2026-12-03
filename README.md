@@ -167,6 +167,7 @@ python3 examples/soxs_rollover.py --watch
 python3 examples/soxs_rollover.py --backtest --days 30 --risk 100
 python3 examples/soxs_rollover.py --backtest --days 90 --risk 100
 python3 examples/soxs_rollover.py --backtest --start 2026-11-03 --end 2026-12-02 --risk 100
+python3 examples/soxs_rollover.py --backtest --start 2026-09-03 --end 2026-12-02 --risk 100
 ```
 
 近 30 天（2026-10-28 → 11-27，台北時間）：**9 筆、勝率 88.9%、合計 +5.60R**。每筆風險 100 USDT、單邊費率 0.05% 之後，毛損益 **+558 USDT**、手續費 **82 USDT**、淨損益 **+476 USDT**（最大回撤 -105 USDT）。每筆 5 分 K 在 `docs/soxs-rollover-30d/index.html`，手機直接開：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/soxs-rollover-short-e039/docs/soxs-rollover-30d/view.html 。
@@ -174,6 +175,8 @@ python3 examples/soxs_rollover.py --backtest --start 2026-11-03 --end 2026-12-02
 近 90 天（2026-08-29 → 11-27，台北時間）：**32 筆、勝率 75.0%、合計 +14.76R**。同樣預算與費率，毛損益 **+1,473 USDT**、手續費 **325 USDT**、淨損益 **+1,148 USDT**（最大回撤 -222 USDT）。圖在 `docs/soxs-rollover-90d/index.html`，手機直接開：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/soxs-rollover-short-e039/docs/soxs-rollover-90d/view.html 。
 
 2026-11-03 至 2026-12-02（台北時間，幣安已收盤 K 涵蓋整段）：**5 筆、勝率 80.0%、合計 +3.65R**。同樣預算與費率，毛損益 **+363 USDT**、手續費 **42 USDT**、淨損益 **+321 USDT**，平均每筆 **+64 USDT**，最大單筆虧損 **-105 USDT**，最大回撤 **-105 USDT**。5 筆都在美股現貨休市。圖在 `docs/soxs-rollover-20261103-20261202/index.html`，手機直接開：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/soxs-rollover-short-e039/docs/soxs-rollover-20261103-20261202/view.html 。
+
+2026-09-03 至 2026-12-02（同一套規則，台北時間，幣安已收盤 K 涵蓋整段）：**33 筆、勝率 75.8%、合計 +17.61R**。毛損益 **+1,757 USDT**、手續費 **330 USDT**、淨損益 **+1,427 USDT**，平均每筆 **+43 USDT**，最大單筆虧損 **-113 USDT**，最大回撤 **-222 USDT**。其中 11-03 至 12-02 的 5 筆與上面一個月完全相同。圖在 `docs/soxs-rollover-20260903-20261202/index.html`，手機直接開：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/soxs-rollover-short-e039/docs/soxs-rollover-20260903-20261202/view.html 。
 
 `--demo` 不打網路。正式掃描抓 5 分和 1 分已收盤 K，最後一根同時跌破頸線、收在 1 分 MA25 下、量能夠，就印進場、停損、目標和張數。已經離開頸線 0.8% 的中段會寫不追。腳本不下單。
 
