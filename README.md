@@ -84,11 +84,15 @@ python3 examples/test_tw_1h_reclaim.py
 
 ```bash
 python3 examples/scan_binance_w_bottom.py --days 7
+python3 examples/scan_binance_w_bottom.py --backtest --start 2026-11-03 --end 2026-12-02
 python3 examples/test_scan_binance_w_bottom.py
 ```
 
-報告：`docs/binance-w-bottom/index.html`  
-預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-w-bottom-html-18d2/docs/binance-w-bottom/index.html
+回測只讀公開 K 線。進場為頸線突破收盤；停損第二底；停利為量度漲幅；48 根 5 分 K 未碰到則時間出場。
+
+一週掃描：`docs/binance-w-bottom/index.html`  
+一個月回測（2026-11-03 至 2026-12-02）：`docs/binance-w-bottom/backtest-202611.html`  
+預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-w-bottom-html-18d2/docs/binance-w-bottom/backtest-202611.html
 
 ## 幣安黏帶三幕 Telegram
 

@@ -8,12 +8,14 @@ import base64
 import json
 import statistics
 import sys
+import threading
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict, dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from functools import partial
 from html import escape
 from pathlib import Path
@@ -54,6 +56,10 @@ KEEP_HOURS = DEFAULT_DAYS * 24
 SUPPORT_MAS = (200, 120, 99)
 MA_L2_UNDERCUT = 0.02
 MA_L1_UNDERCUT = 0.025
+# 與 nq/backtest.py 的 W 底引擎相同：進場後最多持有 48 根 5 分 K
+TIME_STOP_BARS = 48
+_RATE_LOCK = threading.Lock()
+_NEXT_REQUEST_AT = 0.0
 
 
 @dataclass
@@ -89,6 +95,26 @@ class WHit:
     reference: bool = False
 
 
+@dataclass
+class WTrade:
+    symbol: str
+    side: str
+    entry_time: int
+    exit_time: int
+    entry: float
+    exit: float
+    stop: float
+    target: float
+    reason: str
+    pnl_pct: float
+    r_mult: float
+    like_pct: float
+    ma_support: str
+    entry_idx: int
+    exit_idx: int
+    hit: WHit
+
+
 def kline_count(days: int) -> int:
     return days * 24 * 12 + 220
 
@@ -107,18 +133,32 @@ def merge_klines(*batches: list[list[Any]]) -> list[list[Any]]:
     return out
 
 
-def get_json(path: str, params: dict[str, Any] | None = None, retries: int = 4) -> Any:
+def _throttle() -> None:
+    global _NEXT_REQUEST_AT
+    with _RATE_LOCK:
+        now = time.monotonic()
+        wait = _NEXT_REQUEST_AT - now
+        _NEXT_REQUEST_AT = max(now, _NEXT_REQUEST_AT) + 0.28
+    if wait > 0:
+        time.sleep(wait)
+
+
+def get_json(path: str, params: dict[str, Any] | None = None, retries: int = 6) -> Any:
     url = FAPI + path
     if params:
         url += "?" + urllib.parse.urlencode(params)
     last: Exception | None = None
     for n in range(retries):
+        _throttle()
         try:
             req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "application/json"})
             with urllib.request.urlopen(req, timeout=25) as resp:
                 body = resp.read()
                 if body:
                     return json.loads(body)
+        except urllib.error.HTTPError as exc:
+            last = exc
+            time.sleep(1.5 * (2**n) if exc.code in (418, 429, 451) else 0.4 * (2**n))
         except Exception as exc:  # noqa: BLE001
             last = exc
             time.sleep(0.4 * (2**n))
@@ -171,6 +211,24 @@ def uai_like_score(
 
 def like_pct_from_score(score: float) -> float:
     return max(0.0, min(100.0, 100.0 * score / UAI_REF_SCORE))
+
+
+def causal_like_pct(hit: WHit) -> float:
+    """進場當下的相似度。不含突破之後的延伸、現價與經過時間。"""
+    if hit.b is None or hit.breakout_bars is None or hit.bottom1 <= 0:
+        return 0.0
+    raw = uai_like_score(
+        sep=max(hit.sep_min // 5, 1),
+        depth=hit.depth_pct / 100.0,
+        hl=hit.bottom2 / hit.bottom1 - 1.0,
+        dump=hit.dump_pct / 100.0,
+        breakout_bars=hit.breakout_bars,
+        ext=0.0,
+        now=BREAKOUT_PAD,
+        volx=hit.volx,
+        age_h=0.0,
+    )
+    return like_pct_from_score(raw)
 
 
 def ma_hold(low: float, close: float, ma: float | None, undercut: float) -> bool:
@@ -404,7 +462,16 @@ def chart_window(hit: WHit, n: int) -> tuple[int, int]:
     return left, right
 
 
-def draw_hit_png(hit: WHit, ohlcv: tuple[list[float], ...], path: Path, title: str) -> Path:
+def draw_hit_png(
+    hit: WHit,
+    ohlcv: tuple[list[float], ...],
+    path: Path,
+    title: str,
+    *,
+    exit_idx: int | None = None,
+    exit_price: float | None = None,
+    exit_label: str = "",
+) -> Path:
     """靜態 K 線，不依賴 Plotly CDN，預覽頁也能直接看到圖。"""
     import matplotlib
 
@@ -414,7 +481,11 @@ def draw_hit_png(hit: WHit, ohlcv: tuple[list[float], ...], path: Path, title: s
 
     _setup_cjk_font()
     opens, highs, lows, closes, quote, times = ohlcv
-    left, right = chart_window(hit, len(closes))
+    if exit_idx is None:
+        left, right = chart_window(hit, len(closes))
+    else:
+        left = max(0, hit.i - 18)
+        right = min(len(closes), max((hit.b or hit.j) + 8, exit_idx + 6))
     w_o, w_h, w_l, w_c = opens[left:right], highs[left:right], lows[left:right], closes[left:right]
     w_v, w_t = quote[left:right], times[left:right]
     xs = list(range(len(w_c)))
@@ -483,8 +554,18 @@ def draw_hit_png(hit: WHit, ohlcv: tuple[list[float], ...], path: Path, title: s
     if b_rel is not None and 0 <= b_rel < len(xs):
         ax.axvline(b_rel, color="#3dba7a", ls="--", lw=0.9)
         ax.scatter([b_rel], [w_c[b_rel]], s=48, color="#00e676", marker="^", zorder=6)
-        ax.annotate("突破", (b_rel, w_c[b_rel]), textcoords="offset points", xytext=(0, 10),
+        entry_text = "進場" if exit_label else "突破"
+        ax.annotate(entry_text, (b_rel, w_c[b_rel]), textcoords="offset points", xytext=(0, 10),
                     ha="center", color="#3ddc68", fontsize=8)
+    if exit_idx is not None and exit_price is not None:
+        x_rel = exit_idx - left
+        if 0 <= x_rel < len(xs):
+            win = exit_price >= (hit.b is not None and closes[hit.b] or exit_price)
+            col = "#3ddc68" if win else "#ff7b72"
+            ax.axvline(x_rel, color=col, ls=":", lw=0.9)
+            ax.scatter([x_rel], [exit_price], s=48, color=col, marker="v", zorder=6)
+            ax.annotate(exit_label or "出場", (x_rel, exit_price), textcoords="offset points", xytext=(0, -14),
+                        ha="center", color=col, fontsize=8)
 
     y_min, y_max = min(w_l), max(w_h)
     pad = max((y_max - y_min) * 0.08, y_min * 0.01)
@@ -778,12 +859,370 @@ def write_report(payload: dict[str, Any], series: dict[str, tuple[list[float], .
     json_path.write_text(json.dumps(slim, ensure_ascii=False, indent=2), encoding="utf-8")
 
 
+REASON_LABEL = {
+    "stop_loss": "停損",
+    "take_profit": "停利",
+    "time_stop": "時間出場",
+    "data_end": "資料結束",
+}
+
+
+def simulate_trade(hit: WHit, ohlcv: tuple[list[float], ...]) -> WTrade | None:
+    _opens, highs, lows, closes, _quote, times = ohlcv
+    b = hit.b
+    if b is None or b >= len(closes) - 1:
+        return None
+    entry = closes[b]
+    stop = hit.bottom2
+    risk = entry - stop
+    if risk <= 0:
+        return None
+    last = len(closes) - 1
+    end = min(b + TIME_STOP_BARS, last)
+    exit_idx = end
+    exit_price = closes[end]
+    reason = "time_stop" if end - b == TIME_STOP_BARS else "data_end"
+    for i in range(b + 1, end + 1):
+        if lows[i] <= stop:
+            exit_idx, exit_price, reason = i, stop, "stop_loss"
+            break
+        if highs[i] >= hit.target:
+            exit_idx, exit_price, reason = i, hit.target, "take_profit"
+            break
+    pnl = exit_price - entry
+    return WTrade(
+        symbol=hit.symbol,
+        side="long",
+        entry_time=times[b],
+        exit_time=times[exit_idx],
+        entry=entry,
+        exit=exit_price,
+        stop=stop,
+        target=hit.target,
+        reason=reason,
+        pnl_pct=pnl / entry * 100.0,
+        r_mult=pnl / risk,
+        like_pct=causal_like_pct(hit),
+        ma_support=hit.ma_support,
+        entry_idx=b,
+        exit_idx=exit_idx,
+        hit=hit,
+    )
+
+
+def select_trades(
+    hits: list[WHit],
+    ohlcv: tuple[list[float], ...],
+    start_ms: int,
+    end_ms: int,
+) -> list[WTrade]:
+    """同一檔同時只留一筆。重疊的 W 只留進場當下相似度較高的那個。"""
+    cands: list[WHit] = []
+    for hit in hits:
+        if hit.b is None or hit.t_break is None:
+            continue
+        if not (start_ms <= hit.t_break < end_ms):
+            continue
+        if causal_like_pct(hit) < MIN_LIKE_PCT:
+            continue
+        cands.append(hit)
+    cands.sort(key=lambda h: (-causal_like_pct(h), h.b or 0))
+    kept: list[WHit] = []
+    for hit in cands:
+        if any(not (hit.b < prev.i or prev.b < hit.i) for prev in kept if prev.b is not None):
+            continue
+        kept.append(hit)
+    kept.sort(key=lambda h: h.b or 0)
+    trades: list[WTrade] = []
+    busy_until = -1
+    for hit in kept:
+        if hit.b is None or hit.b <= busy_until:
+            continue
+        trade = simulate_trade(hit, ohlcv)
+        if trade is None:
+            continue
+        trades.append(trade)
+        busy_until = trade.exit_idx
+    return trades
+
+
+def summarize_wtrades(trades: list[WTrade]) -> dict[str, float]:
+    if not trades:
+        return {
+            "trades": 0,
+            "wins": 0,
+            "win_rate": 0.0,
+            "total_r": 0.0,
+            "total_pct": 0.0,
+            "avg_r": 0.0,
+            "avg_pct": 0.0,
+            "max_loss_r": 0.0,
+            "max_loss_pct": 0.0,
+            "max_dd_r": 0.0,
+        }
+    rs = [t.r_mult for t in trades]
+    pcts = [t.pnl_pct for t in trades]
+    wins = sum(1 for r in rs if r > 0)
+    equity = 0.0
+    peak = 0.0
+    max_dd = 0.0
+    for trade in sorted(trades, key=lambda t: (t.exit_time, t.symbol)):
+        equity += trade.r_mult
+        peak = max(peak, equity)
+        max_dd = max(max_dd, peak - equity)
+    n = len(trades)
+    return {
+        "trades": n,
+        "wins": wins,
+        "win_rate": wins / n,
+        "total_r": sum(rs),
+        "total_pct": sum(pcts),
+        "avg_r": sum(rs) / n,
+        "avg_pct": sum(pcts) / n,
+        "max_loss_r": min(rs),
+        "max_loss_pct": min(pcts),
+        "max_dd_r": max_dd,
+    }
+
+
+def fetch_klines_range(symbol: str, start_ms: int, end_ms: int, cache_dir: Path | None) -> tuple[str, list[list[Any]] | None]:
+    cache = cache_dir / f"{symbol}.json" if cache_dir else None
+    if cache and cache.exists():
+        try:
+            cached = json.loads(cache.read_text())
+            if cached and int(cached[0][0]) <= start_ms and int(cached[-1][0]) >= end_ms - 300_000:
+                return symbol, [row for row in cached if start_ms <= int(row[0]) < end_ms]
+        except (json.JSONDecodeError, IndexError, TypeError):
+            pass
+    batches: list[list[list[Any]]] = []
+    end_time = end_ms
+    try:
+        while True:
+            params: dict[str, Any] = {"symbol": symbol, "interval": "5m", "limit": KLINE_MAX, "endTime": end_time}
+            batch = get_json("/klines", params)
+            if not batch:
+                break
+            batches.append(batch)
+            first = int(batch[0][0])
+            if first <= start_ms or len(batch) < KLINE_MAX:
+                break
+            end_time = first - 1
+        merged = merge_klines(*reversed(batches))
+        if cache is not None and merged:
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(json.dumps(merged))
+        return symbol, [row for row in merged if start_ms <= int(row[0]) < end_ms]
+    except Exception:  # noqa: BLE001
+        return symbol, None
+
+
+def build_backtest_html(payload: dict[str, Any]) -> str:
+    stats = payload["stats"]
+    rows = []
+    cards = []
+    for i, trade in enumerate(payload["trades"], 1):
+        pnl_cls = "pnl-win" if trade["r_mult"] > 0 else "pnl-loss"
+        reason = REASON_LABEL.get(trade["reason"], trade["reason"])
+        rows.append(
+            "<tr>"
+            f"<td>{i}</td><td>{escape(trade['symbol'])}</td><td>做多</td>"
+            f"<td>{escape(trade['entry_label'])}</td><td>{escape(trade['exit_label'])}</td>"
+            f"<td>{fmt_price(trade['entry'])}</td><td>{fmt_price(trade['exit'])}</td>"
+            f"<td class='{pnl_cls}'>{trade['pnl_pct']:+.2f}%</td>"
+            f"<td class='{pnl_cls}'>{trade['r_mult']:+.2f}R</td>"
+            f"<td>{escape(reason)}</td></tr>"
+        )
+        cards.append(
+            f"""
+    <article class="trade-card">
+      <header class="card-header">
+        <div class="card-title">
+          <span class="trade-no">#{i} · {escape(trade['symbol'])} · 做多</span>
+          <span class="trade-time">{escape(trade['entry_label'])} → {escape(trade['exit_label'])} 台北</span>
+        </div>
+        <div class="card-pnl {pnl_cls}">{trade['r_mult']:+.2f}R</div>
+      </header>
+      <div class="tags">
+        <span class="tag {'tag-ok' if trade['reason']=='take_profit' else 'tag-sl' if trade['reason']=='stop_loss' else 'tag-wait'}">{escape(reason)}</span>
+        <span class="tag tag-info">{escape(trade['ma_support'])}支撐</span>
+        <span class="tag tag-info">像UAI {trade['like_pct']:.0f}%</span>
+      </div>
+      <pre class="trade-detail">進場 {fmt_price(trade['entry'])}
+停損 {fmt_price(trade['stop'])}
+停利 {fmt_price(trade['target'])}
+出場 {fmt_price(trade['exit'])}  {trade['pnl_pct']:+.2f}%  {trade['r_mult']:+.2f}R</pre>
+      <div class="mini-chart"><img src="{escape(trade['img'])}" alt="{escape(trade['symbol'])}" loading="lazy" /></div>
+    </article>"""
+        )
+    table = (
+        "<table><thead><tr><th>#</th><th>標的</th><th>方向</th><th>進場</th><th>出場</th>"
+        "<th>進場價</th><th>出場價</th><th>損益</th><th>R</th><th>原因</th></tr></thead><tbody>"
+        + "".join(rows)
+        + "</tbody></table>"
+        if rows
+        else "<p class='muted'>這段期間沒有觸發。</p>"
+    )
+    return f"""<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>UAI 式 W 底回測 · {escape(payload['start'])}–{escape(payload['end'])}</title>
+  <style>
+    * {{ box-sizing: border-box; }}
+    body {{ margin: 0; background: #0b0e11; color: #e6edf3; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif; }}
+    .page {{ max-width: 980px; margin: 0 auto; padding: 12px 12px 36px; }}
+    h1 {{ font-size: 18px; margin: 0 0 6px; }}
+    .muted {{ color: #8b949e; font-size: 13px; line-height: 1.55; }}
+    .cards {{ display: flex; gap: 10px; flex-wrap: wrap; margin: 12px 0; }}
+    .stat {{ background: #161b22; border: 1px solid #30363d; border-radius: 10px; padding: 10px 12px; min-width: 96px; }}
+    .stat b {{ display: block; font-size: 18px; margin-top: 4px; }}
+    table {{ width: 100%; border-collapse: collapse; font-size: 12px; margin: 8px 0 18px; }}
+    th, td {{ border-bottom: 1px solid #21262d; padding: 6px 4px; text-align: right; white-space: nowrap; }}
+    th:nth-child(-n+5), td:nth-child(-n+5), th:last-child, td:last-child {{ text-align: left; }}
+    .pnl-win {{ color: #00c805; }} .pnl-loss {{ color: #ff5252; }}
+    .trade-card {{ background: #161b22; border: 1px solid #30363d; border-radius: 14px; padding: 14px; margin-bottom: 14px; }}
+    .card-header {{ display: flex; justify-content: space-between; gap: 10px; }}
+    .trade-no {{ font-weight: 700; }} .trade-time {{ font-size: 12px; color: #8b949e; }}
+    .tags {{ display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0; }}
+    .tag {{ font-size: 11px; font-weight: 600; padding: 3px 8px; border-radius: 999px; border: 1px solid #30363d; }}
+    .tag-info {{ color: #79c0ff; }} .tag-ok {{ color: #3ddc68; }} .tag-sl {{ color: #ff7b72; }} .tag-wait {{ color: #f0c14b; }}
+    .trade-detail {{ background: #0d1117; border-radius: 10px; padding: 10px 12px; font-size: 12px; white-space: pre-wrap; }}
+    .mini-chart img {{ width: 100%; height: auto; border-radius: 8px; display: block; }}
+  </style>
+</head>
+<body>
+<div class="page">
+  <h1>UAI 式 5 分 W 底 · 回測 {escape(payload['start'])} → {escape(payload['end'])}</h1>
+  <p class="muted">{escape(payload['note'])}</p>
+  <div class="cards">
+    <div class="stat">筆數<b>{stats['trades']}</b></div>
+    <div class="stat">勝率<b>{stats['win_rate']*100:.1f}%</b></div>
+    <div class="stat">總 R<b class="{'pnl-win' if stats['total_r']>=0 else 'pnl-loss'}">{stats['total_r']:+.2f}</b></div>
+    <div class="stat">總報酬<b class="{'pnl-win' if stats['total_pct']>=0 else 'pnl-loss'}">{stats['total_pct']:+.2f}%</b></div>
+    <div class="stat">平均 R<b>{stats['avg_r']:+.2f}</b></div>
+    <div class="stat">最大單筆虧<b class="pnl-loss">{stats['max_loss_r']:+.2f}R</b></div>
+    <div class="stat">最大回撤<b class="pnl-loss">{stats['max_dd_r']:.2f}R</b></div>
+  </div>
+  {table}
+  {"".join(cards)}
+</div>
+</body>
+</html>
+"""
+
+
+def run_range_backtest(start: datetime, end_inclusive: datetime, out: Path) -> dict[str, Any]:
+    """公開行情回測。只讀 K 線，不下單。end_inclusive 為台北日期的最後一天。"""
+    end = end_inclusive + timedelta(days=1)
+    start_ms = int(start.timestamp() * 1000)
+    end_ms = int(end.timestamp() * 1000)
+    fetch_start = start_ms - 220 * 300_000
+    fetch_end = end_ms + TIME_STOP_BARS * 300_000
+    symbols, tv = universe_symbols()
+    cache_dir = REPO / "output" / "bn_5m_cache"
+    print(f"掃描 {len(symbols)} 檔 · {start.strftime('%Y-%m-%d')} → {end_inclusive.strftime('%Y-%m-%d')} 台北", flush=True)
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        raw = dict(pool.map(partial(fetch_klines_range, start_ms=fetch_start, end_ms=fetch_end, cache_dir=cache_dir), symbols))
+    trades: list[WTrade] = []
+    series: dict[str, tuple[list[float], ...]] = {}
+    failed: list[str] = []
+    short: list[str] = []
+    for symbol, rows in raw.items():
+        if not rows or len(rows) < 250:
+            failed.append(symbol)
+            continue
+        ohlcv = parse_klines(rows)
+        series[symbol] = ohlcv
+        if ohlcv[5][0] > start_ms:
+            short.append(symbol)
+        span_h = (ohlcv[5][-1] - ohlcv[5][0]) / 3_600_000 + 1
+        found = detect_w_bottoms(*ohlcv, symbol=symbol, volume24=tv.get(symbol, 0.0), keep_hours=span_h)
+        trades.extend(select_trades(found, ohlcv, start_ms, end_ms))
+    trades.sort(key=lambda t: (t.entry_time, t.symbol))
+    stats = summarize_wtrades(trades)
+    img_dir = out.parent / "img-backtest"
+    if img_dir.exists():
+        for old in img_dir.glob("*.png"):
+            old.unlink()
+    img_dir.mkdir(parents=True, exist_ok=True)
+    payload_trades = []
+    for i, trade in enumerate(trades, 1):
+        reason = REASON_LABEL.get(trade.reason, trade.reason)
+        title = f"#{i}  {trade.symbol}  做多  {reason}  {trade.r_mult:+.2f}R"
+        png = img_dir / f"t{i:03d}_{''.join(ch if ch.isalnum() else '_' for ch in trade.symbol)}.png"
+        draw_hit_png(
+            trade.hit,
+            series[trade.symbol],
+            png,
+            title,
+            exit_idx=trade.exit_idx,
+            exit_price=trade.exit,
+            exit_label=reason,
+        )
+        payload_trades.append(
+            {
+                "symbol": trade.symbol,
+                "side": "long",
+                "entry_label": fmt_time(trade.entry_time),
+                "exit_label": fmt_time(trade.exit_time),
+                "entry": trade.entry,
+                "exit": trade.exit,
+                "stop": trade.stop,
+                "target": trade.target,
+                "reason": trade.reason,
+                "pnl_pct": trade.pnl_pct,
+                "r_mult": trade.r_mult,
+                "like_pct": trade.like_pct,
+                "ma_support": trade.ma_support,
+                "img": png_data_uri(png),
+            }
+        )
+    note = (
+        f"幣安 USDT 永續、5 分 K、近 24h 成交額 ≥ 100 萬的目前可交易合約 {len(symbols)} 檔。"
+        f"進場只使用突破 K 收盤當下的條件。停損看第二底，停利為量度漲幅，48 根未碰到則收盤出場。"
+        f"抓取失敗 {len(failed)} 檔。上市較晚、K 線起點在區間內的有 {len(short)} 檔，只使用實際有的 K 線。"
+        "總報酬是各筆漲跌幅相加，總 R 是各筆 R 相加；最大回撤是依出場時間累加 R 的峰谷。不是單一資金複利，也沒有下單。"
+    )
+    payload = {
+        "start": start.strftime("%Y-%m-%d"),
+        "end": end_inclusive.strftime("%Y-%m-%d"),
+        "note": note,
+        "stats": stats,
+        "trades": payload_trades,
+        "failed": failed,
+        "short": short,
+        "universe": len(symbols),
+    }
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(build_backtest_html(payload), encoding="utf-8")
+    slim = {**payload, "trades": [{k: v for k, v in t.items() if k != "img"} for t in payload_trades]}
+    out.with_suffix(".json").write_text(json.dumps(slim, ensure_ascii=False, indent=2), encoding="utf-8")
+    return payload
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="掃描幣安 5m W底並輸出 HTML")
     parser.add_argument("--output", "-o", default=str(PAGES))
-    parser.add_argument("--days", type=int, default=DEFAULT_DAYS, help="回測天數（5m）")
+    parser.add_argument("--days", type=int, default=DEFAULT_DAYS, help="掃描最近幾天（5m）")
     parser.add_argument("--min-quote-vol", type=float, default=MIN_QUOTE_VOL)
+    parser.add_argument("--backtest", action="store_true", help="只讀 K 線回測，不下單")
+    parser.add_argument("--start", default="2026-11-03", help="回測起始日，台北，含當天")
+    parser.add_argument("--end", default="2026-12-02", help="回測結束日，台北，含當天")
     args = parser.parse_args()
+    if args.backtest:
+        start = datetime.fromisoformat(args.start).replace(tzinfo=TPE)
+        end = datetime.fromisoformat(args.end).replace(tzinfo=TPE)
+        out = Path(args.output) if args.output != str(PAGES) else REPO / "docs" / "binance-w-bottom" / "backtest-202611.html"
+        payload = run_range_backtest(start, end, out)
+        stats = payload["stats"]
+        print(f"已產生: {out}")
+        print(
+            f"筆數 {stats['trades']} · 勝率 {stats['win_rate']*100:.1f}% · "
+            f"總R {stats['total_r']:+.2f} · 總報酬 {stats['total_pct']:+.2f}% · "
+            f"最大回撤 {stats['max_dd_r']:.2f}R · 失敗 {len(payload['failed'])}"
+        )
+        return
     payload, series = scan(args.min_quote_vol, days=args.days)
     out = Path(args.output)
     write_report(payload, series, out)

@@ -9,6 +9,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from scan_binance_w_bottom import (  # noqa: E402
+    causal_like_pct,
     detect_w_bottoms,
     draw_hit_png,
     fmt_price,
@@ -16,6 +17,8 @@ from scan_binance_w_bottom import (  # noqa: E402
     like_pct_from_score,
     ma_hold,
     merge_klines,
+    select_trades,
+    summarize_wtrades,
     swing_lows,
     uai_like_score,
 )
@@ -136,6 +139,46 @@ def test_fmt_price() -> None:
     assert fmt_price(0.4885) == "0.48850"
 
 
+def test_backtest_uses_stop_target_and_time() -> None:
+    ohlcv = _series()
+    hits = detect_w_bottoms(*ohlcv, symbol="UAIUSDT", volume24=1e8, keep_hours=10_000)
+    traded = [h for h in hits if h.b is not None and causal_like_pct(h) >= 58]
+    assert traded, "合成 W 應能在進場當下通過相似度"
+    start, end = ohlcv[5][0], ohlcv[5][-1] + 1
+    trades = select_trades(hits, ohlcv, start, end)
+    assert trades
+    assert all(t.side == "long" for t in trades)
+    assert trades[0].reason in {"take_profit", "stop_loss", "time_stop"}
+    assert trades[0].entry_idx < trades[0].exit_idx
+
+
+def test_stop_is_checked_before_target() -> None:
+    ohlcv = _series()
+    _o, highs, lows, closes, quote, times = ohlcv
+    hits = detect_w_bottoms(*ohlcv, symbol="UAIUSDT", volume24=1e8, keep_hours=10_000)
+    hit = max((h for h in hits if h.b is not None), key=causal_like_pct)
+    assert hit.b is not None
+    # 下一根同時刺破停損與停利，應先算停損
+    highs[hit.b + 1] = hit.target * 1.2
+    lows[hit.b + 1] = hit.bottom2 * 0.99
+    trades = select_trades([hit], (_o, highs, lows, closes, quote, times), times[0], times[-1] + 1)
+    assert len(trades) == 1
+    assert trades[0].reason == "stop_loss"
+    assert trades[0].r_mult < 0
+
+
+def test_drawdown_is_peak_to_trough_r() -> None:
+    from scan_binance_w_bottom import WTrade, WHit
+
+    def fake(r: float, exit_time: int) -> WTrade:
+        hit = detect_w_bottoms(*_series(), symbol="X", volume24=1, keep_hours=10_000)[0]
+        return WTrade("X", "long", 1, exit_time, 1, 1, 0.5, 2, "time_stop", r, r, 80, "MA200", 1, 2, hit)
+
+    stats = summarize_wtrades([fake(1.0, 10), fake(-1.0, 20), fake(0.5, 30)])
+    assert abs(stats["total_r"] - 0.5) < 1e-9
+    assert abs(stats["max_dd_r"] - 1.0) < 1e-9
+
+
 def test_draw_hit_png(tmp_path: Path | None = None) -> None:
     hits = detect_w_bottoms(*_series(), symbol="UAIUSDT", volume24=1e8)
     best = max(hits, key=lambda h: h.score)
@@ -153,6 +196,9 @@ if __name__ == "__main__":
     test_uai_like_prefers_compact_higher_low()
     test_kline_count_week()
     test_merge_klines_dedupes()
+    test_backtest_uses_stop_target_and_time()
+    test_stop_is_checked_before_target()
+    test_drawdown_is_peak_to_trough_r()
     test_fmt_price()
     test_draw_hit_png()
     print("ok")
