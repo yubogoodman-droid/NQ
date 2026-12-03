@@ -68,15 +68,18 @@ class ReclaimParams:
     lookback: int = 16
     entry_window: int = 36
     require_stack: bool = False
-    target_r: float = 1.0
+    target_r: float = 0.8
     time_bars: int = 20
-    # 停損最多離進場這段%。破底低更遠時改停在進場價下方這段，避免單筆虧 10% 以上。
-    stop_cap: Optional[float] = 0.04
+    # 停損最多離進場這段%。破底低更遠時改停在進場價下方這段，避免單筆重傷。
+    stop_cap: Optional[float] = 0.05
     # 加權 1h 過去 N 根報酬須 >= index_ret_min 才進場。0 表示關閉。
     index_ret_bars: int = 5
     index_ret_min: float = 0.0
     # 進場那根收盤也須 > MA(trend_ma)。0 表示不要求；預設 60（約兩週多頭生命線）。
     trend_ma: int = 60
+    # 第一根合格突破棒的收盤位置 (close - low) / (high - low) 須 >= min_close_pos；
+    # 若留超過 35% 長上影線，視為衝高倒貨，整波放棄不追。0 表示不檢查。
+    min_close_pos: float = 0.65
 
 
 INDEX_SYMBOL = "^TWII"
@@ -177,6 +180,7 @@ def detect_signals(
 
     close = df["Close"].to_numpy(float)
     low = df["Low"].to_numpy(float)
+    high = df["High"].to_numpy(float)
     ma5 = sma(close, 5)
     ma10 = sma(close, 10)
     ma20 = sma(close, 20)
@@ -295,6 +299,12 @@ def detect_signals(
                         if np.isnan(trend[e]) or float(close[e]) <= float(trend[e]):
                             fail_entry = "below_trend_ma"
                             continue
+                    if p.min_close_pos > 0:
+                        rng = float(high[e]) - float(low[e])
+                        cpos = (float(close[e]) - float(low[e])) / rng if rng > 1e-9 else 1.0
+                        if cpos < p.min_close_pos:
+                            fail_entry = "upper_wick"
+                            break
                     signals.append(
                         Signal(
                             entry_idx=e,
@@ -651,17 +661,49 @@ def draw_trade_png(
     if 0 <= rx < len(window):
         ax.axvline(rx, color="#79c0ff", ls=":", lw=0.8, alpha=0.7)
     if 0 <= ex < len(window):
-        ax.axvline(ex, color="#3dba7a", ls="--", lw=0.9)
-        ax.scatter([ex], [trade.entry_price], s=42, color="#00e676", marker="^", zorder=6)
+        ax.axvline(ex, color="#ff9f1a", ls="--", lw=0.9)
+        ax.scatter(
+            [ex],
+            [trade.entry_price],
+            s=260,
+            facecolors="none",
+            edgecolors="#ff9f1a",
+            linewidths=2.1,
+            marker="o",
+            zorder=6,
+        )
+        ax.annotate(
+            "進",
+            (ex, trade.entry_price),
+            textcoords="offset points",
+            xytext=(0, 10),
+            ha="center",
+            color="#ff9f1a",
+            fontsize=8,
+            fontweight="bold",
+        )
     if 0 <= xx < len(window):
-        ax.axvline(xx, color="#f0c14b", ls=":", lw=0.9)
+        exit_col = "#00c805" if trade.pnl_points > 0 else "#ff5252"
+        ax.axvline(xx, color=exit_col, ls=":", lw=0.9)
         ax.scatter(
             [xx],
             [trade.exit_price],
-            s=40,
-            color="#00c805" if trade.pnl_points > 0 else "#ff5252",
-            marker="x",
+            s=260,
+            facecolors="none",
+            edgecolors=exit_col,
+            linewidths=2.1,
+            marker="o",
             zorder=6,
+        )
+        ax.annotate(
+            "出",
+            (xx, trade.exit_price),
+            textcoords="offset points",
+            xytext=(0, -14),
+            ha="center",
+            color=exit_col,
+            fontsize=8,
+            fontweight="bold",
         )
 
     et = df.index[trade.entry_idx]
@@ -810,12 +852,12 @@ h1{{font-size:18px;margin:0 0 6px}} .muted{{color:#8b949e;font-size:13px;line-he
 <h1>台股 1h 破底翻 · {mode}版 · 成交額前 {len(universe)}</h1>
 <p class="muted">{escape(period)} · 基準日 {escape(date)} · {len(universe)} 檔 · 成交額末名約 {cutoff:.1f} 億
 <br/>跌破 MA20 後待 6～36 根（不准假站上），深度 ≥ 3.5%，最低點為近 16 根新低，破底與翻上不同根，從低點至少彈 3%，再站回 MA20。
-破底後 36 根內第一根收盤 &gt; MA5 / MA10 / MA20 進場。
-回測出場：停損在破底低，但離進場超過 4% 就改停在進場下方 4%；停利 1R；或 20 根時間停。加總％是各筆報酬相加，不是組合複利。</p>
+破底後 36 根內第一根收盤 &gt; MA5 / MA10 / MA20 / MA60 且 K 棒收在當根振幅上緣 ≥ 65% 進場（留長上影倒貨棒整波放棄）。
+回測出場：停損在破底低（最多離進場 5%）、停利 0.8R、或 20 根時間停。加總％是各筆報酬相加，不是組合複利。</p>
 <p class="muted">漏斗：跌破 {fun.get('cross_below', 0)} → 成波 {fun.get('wave_ok', 0)} → 進場 {fun.get('entry', 0)}
 · 太短 {fun.get('too_short', 0)} · 不夠深 {fun.get('shallow', 0)} · 非破底 {fun.get('not_16h_low', 0)}
 · 假站過多 {fun.get('too_many_fakes', 0)} · 逾時 {fun.get('timeout', 0)} · 沒站上均線 {fun.get('entry_timeout', 0)}
-· 同根錘 {fun.get('same_bar', 0)} · 彈太弱 {fun.get('weak_bounce', 0)} · 壓在 MA60 下 {fun.get('below_trend_ma', 0)} · 進場價過高 {fun.get('price_cap', 0)}
+· 同根錘 {fun.get('same_bar', 0)} · 彈太弱 {fun.get('weak_bounce', 0)} · 壓在 MA60 下 {fun.get('below_trend_ma', 0)} · 長上影 {fun.get('upper_wick', 0)} · 進場價過高 {fun.get('price_cap', 0)}
 · 大盤在跌 {fun.get('index_down', 0)} · 對不到加權 {fun.get('index_missing', 0)}
 <br/>出場：停利 {reasons.get('target', 0)} · 停損 {reasons.get('stop', 0)} · 時間 {reasons.get('time', 0)} · 未平 {reasons.get('open', 0)}
 · 收盤後 +1d {fwd1} · +3d {fwd3} · +5d {fwd5}</p>
@@ -869,7 +911,7 @@ def _params_rules_html(
 <li><b>破底與翻上不同根</b>：<code>separate_trough={params.separate_trough}</code>，進場根不可等於波谷根（排除單根錘）。</li>
 <li><b>進場</b>：站回後、波谷起 {params.entry_window} 根內（含站回根），第一根同時
 <code>close &gt; MA5</code> 且 <code>close &gt; MA10</code> 且 <code>close &gt; MA20</code>{f" 且 <code>close &gt; MA{params.trend_ma}</code>（季線級生命線之上，排除空頭段死貓跳）" if params.trend_ma > 0 else ""}。
-彈回 <code>close / 波谷低 − 1 ≥ {params.min_bounce*100:.1f}%</code>。
+彈回 <code>close / 波谷低 − 1 ≥ {params.min_bounce*100:.1f}%</code>。{f" 且該根收盤位置 <code>(close − low) / (high − low) ≥ {params.min_close_pos*100:.0f}%</code>（上影線不超過 {100 - params.min_close_pos*100:.0f}%；若第一根留長上影倒貨則整波放棄不追）。" if params.min_close_pos > 0 else ""}
 本回測模式：{mode}；<code>require_stack={params.require_stack}</code>
 （True 才再要求 MA5&gt;MA10&gt;MA20）。</li>
 <li><b>大盤濾網</b>：進場那根要對上加權 <code>{INDEX_SYMBOL}</code> 同一根 1h。
@@ -995,12 +1037,12 @@ code{{font-size:12px;background:#0d1117;padding:1px 4px;border-radius:4px}}
 <p class="muted">{escape(period)} · 基準日 {escape(date)} · {len(universe)} 檔 · 成交額末名約 {cutoff:.1f} 億</p>
 <h2>觸發規則（對齊 repo 程式，不是口頭版）</h2>
 {rules}
-<p class="note">報酬未扣手續費與交易稅。圖：綠虛線＋▲＝進場；黃點線＋×＝出場；粉點＝破底；黃／藍／粉／紫線＝MA5／MA10／MA20／MA60；紅點橫線＝停損；綠點橫線＝停利。</p>
+<p class="note">報酬未扣手續費與交易稅。圖：橘圈「進」＝進場；綠圈「出」＝獲利出場、紅圈「出」＝虧損出場；粉點＝破底；黃／藍／粉／紫線＝MA5／MA10／MA20／MA60；紅點橫線＝停損；綠點橫線＝停利。</p>
 <h2>回測統計</h2>
 <p class="muted">漏斗：跌破 {fun.get('cross_below', 0)} → 成波 {fun.get('wave_ok', 0)} → 進場 {fun.get('entry', 0)}
 · 太短 {fun.get('too_short', 0)} · 不夠深 {fun.get('shallow', 0)} · 非破底 {fun.get('not_16h_low', 0)}
 · 假站過多 {fun.get('too_many_fakes', 0)} · 逾時 {fun.get('timeout', 0)} · 沒站上均線 {fun.get('entry_timeout', 0)}
-· 同根錘 {fun.get('same_bar', 0)} · 彈太弱 {fun.get('weak_bounce', 0)} · 壓在 MA60 下 {fun.get('below_trend_ma', 0)} · 進場價過高 {fun.get('price_cap', 0)}
+· 同根錘 {fun.get('same_bar', 0)} · 彈太弱 {fun.get('weak_bounce', 0)} · 壓在 MA60 下 {fun.get('below_trend_ma', 0)} · 長上影 {fun.get('upper_wick', 0)} · 進場價過高 {fun.get('price_cap', 0)}
 · 大盤在跌 {fun.get('index_down', 0)} · 對不到加權 {fun.get('index_missing', 0)}
 <br/>出場：停利 {reasons.get('target', 0)} · 停損 {reasons.get('stop', 0)} · 時間 {reasons.get('time', 0)} · 未平 {reasons.get('open', 0)}
 · 收盤後 +1d {fwd1} · +3d {fwd3} · +5d {fwd5}
@@ -1115,9 +1157,9 @@ def dump_hits_json(path: Path, hits: List[TwHit], stats: dict, funnel: dict, ext
 
 
 def main(argv=None) -> int:
-    p = argparse.ArgumentParser(description="台股成交額前 200 · 1h 破底翻回測")
+    p = argparse.ArgumentParser(description="台股成交額前 100 · 1h 破底翻回測")
     p.add_argument("--date", default="", help="YYYYMMDD，預設上一個交易日")
-    p.add_argument("--limit", type=int, default=200, help="成交額前 N；0 = 不限成交額")
+    p.add_argument("--limit", type=int, default=100, help="成交額前 N；預設 100；0 = 不限成交額")
     p.add_argument("--pool", type=int, default=400, help="先取成交額前 N 再套股價過濾")
     p.add_argument("--max-price", type=float, default=1000, help="股價達此值以上剔除，預設 1000；0 不過濾")
     p.add_argument("--days", type=int, default=14, help="只統計進場落在最近 N 日的訊號；有 --start/--end 時忽略")
