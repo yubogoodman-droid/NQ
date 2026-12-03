@@ -20,6 +20,7 @@ from nq_m_head import (  # noqa: E402
     Signal,
     TradeResult,
     generate_signals,
+    point_distance,
     overlay_htf_ma60,
     overlay_m5_ma60,
     parse_period_days,
@@ -518,6 +519,34 @@ def test_5m_preset_still_fires() -> None:
     assert trades[0].signal.timeframe == "5m"
 
 
+def test_point_distance_percent_of_27000() -> None:
+    assert point_distance(8, 27000) == 8
+    got = point_distance(70, 51.6, nq_point_base=27000)
+    assert abs(got - 70 / 27000 * 51.6) < 1e-12
+    scaled = point_distance(8, 60.0, nq_point_base=27000, leverage_scale=3)
+    assert abs(scaled - 3 * 8 / 27000 * 60.0) < 1e-12
+
+
+def test_right_peak_slack_pct_blocks_new_high() -> None:
+    n = 30
+    high = np.full(n, 50.0)
+    low = np.full(n, 49.0)
+    close = np.full(n, 49.5)
+    high[8] = 60.0
+    high[18] = 60.10
+    low[13] = 58.0
+    df = pd.DataFrame({"open": close, "high": high, "low": low, "close": close})
+    kw = dict(
+        swing_lookback=2,
+        min_bars_between_highs=4,
+        max_bars_between_highs=20,
+        min_depth_pct=0.001,
+        high_tolerance_pct=0.01,
+    )
+    assert detect_m_heads(df, **kw), "0.25 absolute slack should still allow +0.10"
+    assert not detect_m_heads(df, right_peak_slack_pct=0.25 / 27000, **kw)
+
+
 def test_write_html_report() -> None:
     df = _make_m_head_bars()
     sigs = generate_signals(df)
@@ -556,6 +585,8 @@ def main() -> int:
     test_five_m_075r_arms_but_074_does_not()
     test_min_risk_atr_skips_whipsaw()
     test_5m_preset_still_fires()
+    test_point_distance_percent_of_27000()
+    test_right_peak_slack_pct_blocks_new_high()
     test_write_html_report()
     print("ok")
     return 0

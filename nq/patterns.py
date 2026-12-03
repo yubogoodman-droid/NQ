@@ -210,6 +210,8 @@ def detect_m_heads(
     min_bars_between_highs: int = 20,
     max_bars_between_highs: int = 75,
     min_depth_pct: float = 0.0015,
+    right_peak_slack: float = 0.25,
+    right_peak_slack_pct: float = 0.0,
 ) -> list[MHeadPattern]:
     """
     在 OHLCV DataFrame 上偵測 M 頭（雙頂）型態。
@@ -245,8 +247,12 @@ def detect_m_heads(
             avg_high = (first_high + second_high) / 2
             if avg_high == 0:
                 continue
-            # 經典 M：左峰為頭，右峰等高或略低；右峰再創高是上漲中繼，不是高檔雙頂
-            if second_high > first_high + 0.25:
+            # 經典 M：左峰為頭，右峰等高或略低；右峰再創高是上漲中繼，不是高檔雙頂。
+            # NQ 用絕對 0.25 點（一跳）。其他報價改傳 right_peak_slack_pct（價格百分比）。
+            if right_peak_slack_pct > 0:
+                if second_high > first_high * (1.0 + right_peak_slack_pct):
+                    continue
+            elif second_high > first_high + right_peak_slack:
                 continue
             if (first_high - second_high) / avg_high > high_tolerance_pct:
                 continue

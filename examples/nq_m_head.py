@@ -199,8 +199,28 @@ def to_et(df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
-def round_tick(price: float) -> float:
-    return round(price / TICK) * TICK
+def round_tick(price: float, tick: float = TICK) -> float:
+    return round(price / tick) * tick
+
+
+def point_distance(
+    points: float,
+    ref_price: float,
+    *,
+    nq_point_base: float = 0.0,
+    leverage_scale: float = 1.0,
+) -> float:
+    """把 NQ 點數門檻換成價格距離。
+
+    nq_point_base 為 0 時維持絕對點數（NQ 原規則）。
+    否則距離 = 點數 / nq_point_base × leverage_scale × 當下參考價。
+    主回測 leverage_scale=1：8 點 / 27000 ≈ 0.0296% 的參考價，不再乘 3。
+    """
+    if nq_point_base <= 0:
+        return float(points)
+    if ref_price <= 0 or np.isnan(ref_price):
+        return float("nan")
+    return float(points) / nq_point_base * leverage_scale * float(ref_price)
 
 
 def sma(arr, n: int) -> np.ndarray:
@@ -417,6 +437,9 @@ def generate_signals(
     ma60_slope_bars: int = 6,
     min_risk_atr: float = 0.0,
     atr_period: int = 14,
+    nq_point_base: float = 0.0,
+    leverage_scale: float = 1.0,
+    tick: float = TICK,
     funnel: Optional[Dict[str, int]] = None,
 ) -> List[Signal]:
     """高檔 M 頭確認後，收盤跌破 MA60 做空；均線還糾結就先等打開。"""
@@ -425,6 +448,14 @@ def generate_signals(
     def bump(key: str) -> None:
         fun[key] = fun.get(key, 0) + 1
 
+    def _d(points: float, ref: float) -> float:
+        return point_distance(
+            points,
+            ref,
+            nq_point_base=nq_point_base,
+            leverage_scale=leverage_scale,
+        )
+
     patterns = detect_m_heads(
         df,
         swing_lookback=swing_lookback,
@@ -432,6 +463,7 @@ def generate_signals(
         min_bars_between_highs=min_bars_between_highs,
         max_bars_between_highs=max_bars_between_highs,
         min_depth_pct=min_depth_pct,
+        right_peak_slack_pct=(0.25 / nq_point_base * leverage_scale) if nq_point_base > 0 else 0.0,
     )
     fun["m_heads"] = len(patterns)
 
@@ -461,7 +493,8 @@ def generate_signals(
             bump("skip_not_high")
             continue
         h2_ma = float(ma60[p.second_high_idx])
-        if float(df["close"].iloc[p.second_high_idx]) - h2_ma < min_h2_extension:
+        h2_need = _d(min_h2_extension, h2_ma)
+        if np.isnan(h2_need) or float(df["close"].iloc[p.second_high_idx]) - h2_ma < h2_need:
             bump("skip_thin_ext")
             continue
         bump("high_level")
@@ -481,46 +514,61 @@ def generate_signals(
                 continue
             if skip_slow_sandwich and (np.isnan(ma120[k]) or np.isnan(ma200[k])):
                 continue
-            # 真跌破：收盤同時低於 MA60（不是 1 點吻線）與 M 頸線。
+            # 真跌破：收盤同時低於 MA60（不是吻線）與 M 頸線。
             # 排除「價格橫盤、MA60 往上追上」——那種收盤仍在頸線之上。
-            under_ma = close[k] <= ma60[k] - min_break_pts
+            break_pad = _d(min_break_pts, float(ma60[k]))
+            if np.isnan(break_pad):
+                continue
+            under_ma = close[k] <= ma60[k] - break_pad
             under_neck = close[k] < p.neckline
             if not (under_ma and under_neck):
                 continue
             broke_structure = True
             # 11:00 那種 MA5/10/20/30/60 黏成一團先不進，等到帶寬打開。
-            if ribbon_tangled(
+            spread_need = _d(min_ribbon_spread, float(close[k]))
+            if np.isnan(spread_need) or ribbon_tangled(
                 float(ma5[k]),
                 float(ma10[k]),
                 float(ma20[k]),
                 float(ma30[k]),
                 float(ma60[k]),
-                min_spread=min_ribbon_spread,
+                min_spread=spread_need,
             ):
                 continue
             # 夾在 MA120/MA200 中間，或正貼在 MA200 上方 cushion 點內，先不撞地板做空；
             # 一旦進過慢均支撐區，必須收盤跌出慢均下方才算真破。
             if skip_slow_sandwich:
                 lo_slow = min(float(ma120[k]), float(ma200[k]))
+                cushion = _d(ma200_cushion, float(ma200[k]))
+                slow_pad = _d(min_break_pts, lo_slow)
+                if np.isnan(cushion) or np.isnan(slow_pad):
+                    continue
                 if slow_ma_sandwich(float(close[k]), float(ma120[k]), float(ma200[k])) or near_ma200_support(
-                    float(close[k]), float(ma200[k]), ma200_cushion
+                    float(close[k]), float(ma200[k]), cushion
                 ):
                     saw_sandwich = True
                     continue
-                if saw_sandwich and close[k] > lo_slow - min_break_pts:
+                if saw_sandwich and close[k] > lo_slow - slow_pad:
                     continue
             htv = float(htf_col[k]) if htf_col is not None else float("nan")
-            if far_above_ma200(float(close[k]), float(ma200[k]), max_above_ma200, htv, min_break_pts):
+            far_gap = _d(max_above_ma200, float(ma200[k]))
+            far_pad = _d(min_break_pts, htv if not np.isnan(htv) else float(close[k]))
+            if (
+                not np.isnan(far_gap)
+                and not np.isnan(far_pad)
+                and far_above_ma200(float(close[k]), float(ma200[k]), far_gap, htv, far_pad)
+            ):
                 saw_far_ma200 = True
                 break
             if untested_htf_gap > 0 and htf_col is not None and k >= ma60_slope_bars:
-                if untested_htf_support(
+                htf_gap = _d(untested_htf_gap, float(htf_col[k]))
+                if not np.isnan(htf_gap) and untested_htf_support(
                     float(close[k]),
                     float(ma60[k]),
                     float(ma60[k - ma60_slope_bars]),
                     float(ma200[k]),
                     float(htf_col[k]),
-                    untested_htf_gap,
+                    htf_gap,
                 ):
                     saw_htf_gap = True
                     break
@@ -553,23 +601,34 @@ def generate_signals(
             bump("skip_dup_entry")
             continue
 
-        entry = round_tick(float(close[entry_idx]))
-        stop = round_tick(p.peak + stop_buffer)
+        entry = round_tick(float(close[entry_idx]), tick)
+        stop = round_tick(p.peak + _d(stop_buffer, p.peak), tick)
         risk = stop - entry
-        if risk < min_risk:
-            bump("skip_tiny_risk")
-            continue
-        if risk > max_risk:
-            bump("skip_wide_risk")
-            continue
+        if nq_point_base > 0:
+            risk_pct = risk / entry if entry else float("inf")
+            min_pct = min_risk / nq_point_base * leverage_scale
+            max_pct = max_risk / nq_point_base * leverage_scale
+            if risk_pct < min_pct:
+                bump("skip_tiny_risk")
+                continue
+            if risk_pct > max_pct:
+                bump("skip_wide_risk")
+                continue
+        else:
+            if risk < min_risk:
+                bump("skip_tiny_risk")
+                continue
+            if risk > max_risk:
+                bump("skip_wide_risk")
+                continue
         if atr_arr is not None:
             atr_v = float(atr_arr[entry_idx])
             if not np.isnan(atr_v) and atr_v > 0 and risk < min_risk_atr * atr_v:
                 bump("skip_low_r_atr")
                 continue
 
-        measured = round_tick(p.target)
-        r_target = round_tick(entry - risk * target_r)
+        measured = round_tick(p.target, tick)
+        r_target = round_tick(entry - risk * target_r, tick)
         if use_measured_target:
             target = min(measured, r_target)
         else:
@@ -619,9 +678,11 @@ def run_tf_backtest(
     preset = apply_preset(timeframe)
     hold = preset.pop("max_bars_hold")
     trail_steps = preset.pop("trail_steps", TRAIL_STEPS_1M)
+    extra_kw = dict(extra or {})
+    tick = float(extra_kw.get("tick", TICK))
     funnel: Dict[str, int] = {}
-    sigs = generate_signals(df, funnel=funnel, timeframe=timeframe, **preset, **(extra or {}))
-    trades = run_backtest(df, sigs, max_bars_hold=hold, trail_steps=trail_steps)
+    sigs = generate_signals(df, funnel=funnel, timeframe=timeframe, **preset, **extra_kw)
+    trades = run_backtest(df, sigs, max_bars_hold=hold, trail_steps=trail_steps, tick=tick)
     return sigs, trades, funnel
 
 
@@ -630,6 +691,7 @@ def _trail_lock_price(
     risk: float,
     mfe: float,
     steps: Sequence[tuple[float, float]],
+    tick: float = TICK,
 ) -> float | None:
     """依最大浮盈 R 取最緊的鎖利價（做空：價越低鎖越多）。"""
     if risk <= 0 or not steps:
@@ -641,7 +703,7 @@ def _trail_lock_price(
             lock_r = keep_r if lock_r is None else max(lock_r, keep_r)
     if lock_r is None:
         return None
-    return round_tick(entry - lock_r * risk)
+    return round_tick(entry - lock_r * risk, tick)
 
 
 def run_backtest(
@@ -652,6 +714,7 @@ def run_backtest(
     trail_steps: Sequence[tuple[float, float]] | None = None,
     trail_arm_r: float = TRAIL_ARM_R,
     trail_lock_r: float = TRAIL_LOCK_R,
+    tick: float = TICK,
 ) -> List[TradeResult]:
     """做空：結構停損 → 2R → 鎖利（下一根生效）→ 逾時。不重疊。"""
     if signals is None:
@@ -700,7 +763,7 @@ def run_backtest(
                 exit_idx = i
                 break
             mfe = max(mfe, sig.entry - lo)
-            locked = _trail_lock_price(sig.entry, risk, mfe, steps)
+            locked = _trail_lock_price(sig.entry, risk, mfe, steps, tick=tick)
             if locked is not None:
                 pending_lock = locked if pending_lock is None else min(pending_lock, locked)
 
