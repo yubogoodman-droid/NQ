@@ -34,6 +34,8 @@
 
 樣本外近一個月 Yahoo 1m（2026-10-15 → 11-13，日盤）：**2 筆、勝率 100%、+112.1 點**（10-21 09:55 **+66.0**、10-27 10:44 **+46.1**；10-20 已噴離五分 MA20 達 204 點的過高回踩已濾掉）。
 
+台北 2026-11-03 → 12-02（同一套規則，只回測不下單）。Yahoo 1m 實際從 **11-05 08:00 台北** 起（缺 11/3、11/4 美股日盤）。區間內 **1 筆、勝率 100%、+31.1 點／+1.5R**（11-27 10:28 ET＝23:28 台北，26390.50 → 26421.62）。12-02 11:18 ET＝12-03 00:18 台北的停損 −22.5 超出窗口，不計入。
+
 ```bash
 python3 examples/nq_5m_ma20_retest.py --interval 1m --period 30d --pages
 python3 examples/nq_5m_ma20_retest.py --interval 1m --period 7d --html docs/nq-1m-ma20-retest-7d/index.html
@@ -44,7 +46,8 @@ python3 examples/test_nq_5m_ma20_retest.py
 
 現在先看圖（8 月）：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/1m-right-shoulder-ma20-d3c2/docs/nq-1m-ma20-retest/view.html  
 近一週（8/28–9/04）：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/1m-right-shoulder-ma20-d3c2/docs/nq-1m-ma20-retest-7d/view.html  
-樣本外（10/15–11/13）：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/1m-right-shoulder-ma20-d3c2/docs/nq-1m-ma20-retest-octnov/view.html
+樣本外（10/15–11/13）：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/1m-right-shoulder-ma20-d3c2/docs/nq-1m-ma20-retest-octnov/view.html  
+台北 11/5–12/2：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/1m-right-shoulder-ma20-d3c2/docs/nq-1m-ma20-retest-202611/view.html
 
 ## 型態定義
 
