@@ -149,6 +149,7 @@ python3 examples/watch_soxs_big_win_tg.py
 - 近 30 天主策略預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/soxs-fake-breakout-backtest-274a/docs/soxs-fake-breakout-30d/view.html
 - 近 30 天 S 級狙擊預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/soxs-fake-breakout-backtest-274a/docs/soxs-sniper-30d/view.html
 - 2026-11-03～12-02（台北）主策略回測：`docs/soxs-fake-breakout-20261103-1202/index.html`（4 筆、勝率 75%、淨報酬 +9.88%、+7.71R、最大回撤 1.28%）
+- 2026-09-03～12-02（台北）主策略回測：`docs/soxs-fake-breakout-20260903-1202/index.html`（10 筆、勝率 80%、淨報酬 +22.71%、+13.81R、最大回撤 1.62%）
 
 ## 快速開始
 
