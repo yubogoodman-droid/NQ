@@ -11,7 +11,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -120,20 +120,23 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--symbol", default="NQ=F")
     p.add_argument("--start", default="2026-11-03", help="進場窗起日，台北，含當日")
     p.add_argument("--end", default="2026-12-02", help="進場窗迄日，台北，含當日")
-    p.add_argument(
-        "--html",
-        default=str(REPO / "docs" / "nq-m-head-20261103" / "index.html"),
-    )
+    p.add_argument("--html", default="", help="報告 index.html；預設依起始日放到 docs/")
     args = p.parse_args(argv)
+    if not args.html:
+        tag = args.start.replace("-", "")
+        args.html = str(REPO / "docs" / f"nq-m-head-{tag}" / "index.html")
 
     start_tpe = pd.Timestamp(args.start, tz=TPE)
     end_excl = pd.Timestamp(args.end, tz=TPE) + pd.Timedelta(days=1)
     now = datetime.now(timezone.utc)
 
-    # 均線與 M 頭需要窗前暖機。5m 約 60 天上限，1m 約 30 天上限。
-    start_5m = datetime(2026, 10, 5, tzinfo=timezone.utc)
-    start_1h = datetime(2026, 9, 1, tzinfo=timezone.utc)
-    start_1m = start_tpe.tz_convert(timezone.utc).to_pydatetime() - timedelta(days=2)
+    # 均線與 M 頭需要窗前暖機。Yahoo 1m 約 30 天、5m 約 60 天，更早的切片會是空的。
+    def _fetch_start(days_before: int) -> datetime:
+        return (start_tpe - pd.Timedelta(days=days_before)).tz_convert(timezone.utc).to_pydatetime()
+
+    start_1m = _fetch_start(3)
+    start_5m = _fetch_start(12)
+    start_1h = _fetch_start(40)
 
     print("[load] 1m", file=sys.stderr)
     df = load_range(args.symbol, "1m", start_1m, now)
@@ -183,9 +186,17 @@ def main(argv: list[str] | None = None) -> int:
             file=sys.stderr,
         )
 
+    def _cov(label: str, frame: pd.DataFrame) -> str:
+        if frame.empty:
+            return f"{label} 沒有資料。"
+        a = _tpe(frame.index[0]).strftime("%Y-%m-%d %H:%M")
+        b = _tpe(frame.index[-1]).strftime("%Y-%m-%d %H:%M")
+        return f"{label} 實際 {a} → {b}（台北）。"
+
     out = Path(args.html)
     note = (
         f"只統計進場落在 {args.start} 00:00 至 {args.end} 24:00（台北）的交易。"
+        f"{_cov('1m', df)}{_cov('5m', df5)}{_cov('1h', df1h)}"
         "圖上時間軸是美東。NQ 期貨，不是台股，沒有套 09:00–13:30。"
         "Yahoo NQ=F、auto_adjust、未扣手續費。這是回測，沒有下單。"
     )
