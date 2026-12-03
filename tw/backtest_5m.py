@@ -9,7 +9,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import requests
 
-from tw.kline import fetch_bars_many
+from tw.kline import fetch_bars_many, regular_session
 from tw.ranking import (
     RankedStock,
     fetch_daily_turnover_ranking,
@@ -34,8 +34,11 @@ class BacktestConfig:
     kline_range: str = "1mo"
     daily_range: str = "2y"
     today: date | None = None
+    start: date | None = None
+    end: date | None = None
     timeout: int = 20
     side: str = "long"
+    range_notes: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -90,8 +93,7 @@ def run_5m_backtest(
     symbols = list(
         dict.fromkeys(stock.symbol for item in universes for stock in item.candidates)
     )
-    print(f"五分K下載 {len(symbols)} 檔（Yahoo {cfg.kline_range}）", flush=True)
-    frames = fetch_bars_many(symbols, interval="5m", range_=cfg.kline_range, closed_only=True)
+    frames = _fetch_five_minute(symbols, cfg)
 
     hits: list[BacktestHit] = []
     skipped: list[tuple[date, RankedStock, str]] = []
@@ -125,6 +127,7 @@ def run_5m_backtest(
         signal_tf="5m",
         side=cfg.side,
         top=cfg.top,
+        errors=list(cfg.range_notes),
     )
 
 
@@ -142,8 +145,7 @@ def run_15m_backtest(
     symbols = list(
         dict.fromkeys(stock.symbol for item in universes for stock in item.candidates)
     )
-    print(f"五分K下載 {len(symbols)} 檔（Yahoo {cfg.kline_range}，合成十五分）", flush=True)
-    frames = fetch_bars_many(symbols, interval="5m", range_=cfg.kline_range, closed_only=True)
+    frames = _fetch_five_minute(symbols, cfg, note="合成十五分")
 
     hits: list[BacktestHit] = []
     skipped: list[tuple[date, RankedStock, str]] = []
@@ -183,7 +185,111 @@ def run_15m_backtest(
         signal_tf="15m",
         side=cfg.side,
         top=cfg.top,
+        errors=list(cfg.range_notes),
     )
+
+
+def _fetch_five_minute(
+    symbols: list[str],
+    cfg: BacktestConfig,
+    note: str = "",
+) -> dict[str, pd.DataFrame]:
+    suffix = f"，{note}" if note else ""
+    start_d, end_d = _kline_window(cfg)
+    if start_d is not None and end_d is not None:
+        print(
+            f"五分K下載 {len(symbols)} 檔（Yahoo {start_d.isoformat()}～{end_d.isoformat()}{suffix}）",
+            flush=True,
+        )
+        frames = fetch_bars_many(
+            symbols,
+            interval="5m",
+            start=start_d,
+            end=end_d,
+            closed_only=True,
+        )
+    else:
+        print(f"五分K下載 {len(symbols)} 檔（Yahoo {cfg.kline_range}{suffix}）", flush=True)
+        frames = fetch_bars_many(
+            symbols, interval="5m", range_=cfg.kline_range, closed_only=True
+        )
+    kept = {symbol: regular_session(frame) for symbol, frame in frames.items()}
+    spans = [frame.index.min() for frame in kept.values() if frame is not None and not frame.empty]
+    if spans:
+        print(f"五分K實際起點 {min(spans)}", flush=True)
+    return kept
+
+
+def _kline_window(cfg: BacktestConfig) -> tuple[date | None, date | None]:
+    """日期區間回測才指定起迄。Yahoo 五分K大約只留近 60 天，起點不會再往前。"""
+    if cfg.start is None or cfg.end is None:
+        return None, None
+    earliest = datetime.now(TAIPEI).date() - timedelta(days=58)
+    start = max(cfg.start - timedelta(days=21), earliest)
+    return start, cfg.end + timedelta(days=1)
+
+
+def _load_range_universes(
+    cfg: BacktestConfig,
+    sess: requests.Session,
+) -> list[DayUniverse]:
+    if cfg.start is None or cfg.end is None:
+        raise RuntimeError("日期區間回測需要起始日與結束日")
+    if cfg.end < cfg.start:
+        raise RuntimeError("結束日早於起始日")
+    found: list[DayUniverse] = []
+    current = cfg.start
+    while current <= cfg.end:
+        if current.weekday() >= 5:
+            current += timedelta(days=1)
+            continue
+        try:
+            universe, rank_time = fetch_daily_turnover_ranking(
+                current, top=cfg.top, session=sess, timeout=cfg.timeout
+            )
+        except Exception as exc:  # noqa: BLE001
+            print(f"{current.isoformat()} 排行略過：{exc}", flush=True)
+            cfg.range_notes.append(f"{current.isoformat()} 無盤後成交額，略過")
+            current += timedelta(days=1)
+            continue
+        if len(universe) < 50:
+            print(f"{current.isoformat()} 排行略過：只有 {len(universe)} 檔", flush=True)
+            cfg.range_notes.append(f"{current.isoformat()} 成交額名單不足，略過")
+            current += timedelta(days=1)
+            continue
+        priced = (
+            filter_by_price(universe, cfg.max_price)
+            if cfg.max_price is not None
+            else list(universe)
+        )
+        after_etf = filter_etfs(priced) if cfg.exclude_etf else priced
+        after_fin = filter_financials(after_etf) if cfg.exclude_financial else after_etf
+        candidates = filter_telecoms(after_fin) if cfg.exclude_telecom else after_fin
+        found.append(
+            DayUniverse(
+                day=current,
+                rank_time=rank_time,
+                universe=universe,
+                candidates=candidates,
+                price_dropped=len(universe) - len(priced),
+                etf_dropped=len(priced) - len(after_etf),
+                financial_dropped=len(after_etf) - len(after_fin),
+                telecom_dropped=len(after_fin) - len(candidates),
+            )
+        )
+        print(
+            f"{current.isoformat()} 成交額前 {len(universe)} → "
+            f"價{found[-1].price_dropped}/ETF{found[-1].etf_dropped}/"
+            f"金融{found[-1].financial_dropped}/電信{found[-1].telecom_dropped} "
+            f"→ 掃描 {len(candidates)}",
+            flush=True,
+        )
+        current += timedelta(days=1)
+    if not found:
+        raise RuntimeError(
+            f"{cfg.start.isoformat()}～{cfg.end.isoformat()} 沒有可用的成交額交易日"
+        )
+    return found
 
 
 def _load_session_universes(
@@ -191,6 +297,8 @@ def _load_session_universes(
     as_of: date,
     sess: requests.Session,
 ) -> list[DayUniverse]:
+    if cfg.start is not None and cfg.end is not None:
+        return _load_range_universes(cfg, sess)
     current = as_of
     found: list[DayUniverse] = []
     scanned = 0

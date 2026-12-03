@@ -11,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from tw.backtest_5m import BacktestConfig, run_5m_backtest
-from tw.forward import summarize_hour_later
+from tw.forward import book_stats, summarize_hour_later
 from tw.report import save_backtest_html, weekday_zh
 
 
@@ -27,6 +27,8 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--include-financial", action="store_true", help="不過濾金融股")
     p.add_argument("--include-telecom", action="store_true", help="不過濾電信股")
     p.add_argument("--today", help="回測截止日 YYYY-MM-DD（預設台北今天）")
+    p.add_argument("--from", dest="start", help="區間起始日 YYYY-MM-DD（含）")
+    p.add_argument("--to", dest="end", help="區間結束日 YYYY-MM-DD（含）")
     p.add_argument(
         "--side",
         choices=("long", "short"),
@@ -40,6 +42,10 @@ def parse_args() -> argparse.Namespace:
 def main() -> int:
     args = parse_args()
     today = date.fromisoformat(args.today) if args.today else None
+    start = date.fromisoformat(args.start) if args.start else None
+    end = date.fromisoformat(args.end) if args.end else None
+    if (start is None) != (end is None):
+        raise SystemExit("請同時給 --from 和 --to")
     result = run_5m_backtest(
         BacktestConfig(
             days=args.days,
@@ -50,6 +56,8 @@ def main() -> int:
             exclude_telecom=not args.include_telecom,
             kline_range=args.kline_range,
             today=today,
+            start=start,
+            end=end,
             side=args.side,
         )
     )
@@ -71,6 +79,15 @@ def main() -> int:
             f"（{stats.wins} 贏 / {stats.n_scored} 則滿一小時，"
             f"{stats.flats} 平 {stats.losses} 輸 {stats.n_short} 則不足，平均 {avg}）"
         )
+    book = book_stats(result.hits)
+    if book.sum_pct is not None:
+        print(
+            f"總報酬（相加）{book.sum_pct:+.2f}%  串接複利 {book.compound_pct:+.2f}%  "
+            f"平均 {book.avg_pct:+.2f}%  最大單筆虧損 {book.max_loss_pct:+.2f}%  "
+            f"最大回撤 {book.max_drawdown_pct:.2f}%"
+        )
+    if result.errors:
+        print("略過：" + "、".join(result.errors))
     path = save_backtest_html(result, args.output)
     print(f"報告：{path}")
     return 0

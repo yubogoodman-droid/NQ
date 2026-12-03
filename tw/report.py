@@ -18,7 +18,7 @@ import pandas as pd
 from matplotlib.patches import Rectangle
 
 from tw.backtest_5m import BacktestHit, BacktestResult, DayUniverse
-from tw.forward import HourLater, hour_later_for_hit, summarize_hour_later
+from tw.forward import HourLater, book_stats, hour_later_for_hit, summarize_hour_later
 from tw.kline import resample_ohlcv
 from tw.signals import add_moving_averages
 
@@ -83,7 +83,74 @@ def _hour_later_summary_html(result: BacktestResult) -> str:
         f"（滿一小時 {stats.n_scored}/{stats.n_hits} 則，"
         f"{stats.wins} 贏 {stats.flats} 平 {stats.losses} 輸，"
         f"平均 {avg}、中位 {med}{short}）{note}<br/>"
+        f"{_book_summary_html(result)}"
     )
+
+
+def _book_summary_html(result: BacktestResult) -> str:
+    stats = book_stats(result.hits)
+    if stats.n_scored <= 0 or stats.sum_pct is None:
+        return ""
+    notes = ""
+    if result.errors:
+        notes = "資料缺口：" + "、".join(html.escape(item) for item in result.errors) + "<br/>"
+    return (
+        f"{notes}"
+        f"沒有停損，不以 R 計。每筆損益＝出場價／進場價−1。"
+        f"總報酬（各筆相加）<b>{stats.sum_pct:+.2f}%</b>，"
+        f"依進場時間串接複利 <b>{stats.compound_pct:+.2f}%</b>，"
+        f"平均每筆 <b>{stats.avg_pct:+.2f}%</b>，"
+        f"最大單筆虧損 <b>{stats.max_loss_pct:+.2f}%</b>，"
+        f"串接曲線最大回撤 <b>{stats.max_drawdown_pct:.2f}%</b>。"
+        f"尾盤不足一小時的 {stats.n_open} 則沒有出場、不列入。<br/>"
+    )
+
+
+def _trades_table(result: BacktestResult) -> str:
+    rows = []
+    open_rows = []
+    ordered = sorted(result.hits, key=lambda hit: (hit.snapshot.timestamp, hit.stock.symbol))
+    for hit in ordered:
+        move = hour_later_for_hit(hit)
+        ts = pd.Timestamp(hit.snapshot.timestamp)
+        when = ts.strftime("%m/%d %H:%M")
+        name = html.escape(f"{hit.stock.name} {hit.stock.symbol}")
+        if move is None:
+            open_rows.append(
+                f"<tr><td>{when}</td><td>做多</td><td>{name}</td>"
+                f"<td>{hit.snapshot.close:.2f}</td><td>—</td><td>尾盤不足一小時</td></tr>"
+            )
+            continue
+        exit_ts = pd.Timestamp(move.later_ts).strftime("%H:%M")
+        cls = "win" if move.win else ("lose" if not move.flat else "")
+        rows.append(
+            f"<tr><td>{when}</td><td>{exit_ts}</td><td>做多</td><td>{name}</td>"
+            f"<td>{move.entry:.2f}</td><td>{move.later:.2f}</td>"
+            f'<td class="{cls}">{move.ret_pct:+.2f}%</td></tr>'
+        )
+    scored = ""
+    if rows:
+        scored = (
+            "<table class=\"trades\"><thead><tr>"
+            "<th>進場</th><th>出場</th><th>方向</th><th>標的</th>"
+            "<th>進場價</th><th>出場價</th><th>損益</th>"
+            "</tr></thead><tbody>"
+            + "".join(rows)
+            + "</tbody></table>"
+        )
+    pending = ""
+    if open_rows:
+        pending = (
+            "<p class=\"lead\">尾盤不足一小時，沒有出場</p>"
+            "<table class=\"trades\"><thead><tr>"
+            "<th>時間</th><th>方向</th><th>標的</th><th>進場價</th><th>出場價</th><th>損益</th>"
+            "</tr></thead><tbody>"
+            + "".join(open_rows)
+            + "</tbody></table>"
+        )
+    if not scored and not pending:
+        return ""
+    return f"<h2>逐筆</h2>{scored}{pending}"
 
 
 def _hour_later_row(move: HourLater | None) -> str:
@@ -333,6 +400,15 @@ def _render(
       padding: 10px 6px 2px;
     }}
     .empty {{ color: var(--muted); }}
+    table.trades {{
+      width: 100%; border-collapse: collapse; font-size: 13px; margin: 8px 0 18px;
+    }}
+    table.trades th, table.trades td {{
+      border-bottom: 1px solid var(--line); padding: 6px 4px; text-align: left;
+      white-space: nowrap;
+    }}
+    table.trades th {{ color: var(--muted); font-weight: 600; }}
+    .page {{ overflow-x: auto; }}
     footer {{ color: var(--muted); font-size: 12px; margin-top: 18px; line-height: 1.5; }}
   </style>
 </head>
@@ -355,8 +431,9 @@ def _render(
       {len(result.days)} 個交易日共通知 <span class="ok">{len(result.hits)}</span> 則<br/>
       {_hour_later_summary_html(result)}
       掃描時間 {html.escape(scanned)}（台北）<br/>
-      資料：證交所／櫃買盤後成交額 ＋ Yahoo 五分K
+      資料：證交所／櫃買盤後成交額 ＋ Yahoo 五分K。只算 09:00–13:30。
     </div>
+    {_trades_table(result)}
     {''.join(sections)}
     <footer>僅供研究，不構成投資建議。代號可開 Yahoo 報價。</footer>
   </div>
@@ -526,6 +603,13 @@ def _draw_panel(ax, hit: BacktestHit, timeframe: str) -> bool:
     if timeframe != "1d":
         work = work[work.index < mark_ts.normalize() + pd.Timedelta(days=1)]
     before, after = CHART_BARS.get(timeframe, CHART_BARS["5m"])
+    exit_move = hour_later_for_hit(hit) if timeframe != "1d" else None
+    if exit_move is not None:
+        exit_ts = _align_ts(pd.Timestamp(exit_move.later_ts), work.index)
+        loc_m = int(work.index.get_indexer([mark_ts], method="nearest")[0])
+        loc_x = int(work.index.get_indexer([exit_ts], method="nearest")[0])
+        if loc_m >= 0 and loc_x >= loc_m:
+            after = max(after, loc_x - loc_m + 2)
     window = _window_around(work, mark_ts, before=before, after=after)
     if window.empty:
         return False
@@ -581,21 +665,6 @@ def _draw_panel(ax, hit: BacktestHit, timeframe: str) -> bool:
         )
 
     loc = int(window.index.get_indexer([mark_ts], method="nearest")[0])
-    short = getattr(hit.snapshot, "side", "long") == "short"
-    cross = "跌破MA240" if short else "站上MA240"
-    if hit.signal_tf == "15m":
-        if timeframe == "15m":
-            marker_label = cross
-        elif timeframe == "1d":
-            marker_label = "訊號日"
-        else:
-            marker_label = "十五分訊號"
-    elif timeframe == "5m":
-        marker_label = cross
-    elif timeframe == "1d":
-        marker_label = "訊號日"
-    else:
-        marker_label = "五分訊號"
     if 0 <= loc < n:
         ax.scatter(
             [loc],
@@ -604,8 +673,24 @@ def _draw_panel(ax, hit: BacktestHit, timeframe: str) -> bool:
             s=70,
             color="#7ee787",
             zorder=5,
-            label=marker_label,
+            label="進場",
         )
+    if exit_move is not None:
+        exit_ts = _align_ts(pd.Timestamp(exit_move.later_ts), window.index)
+        xloc = int(window.index.get_indexer([exit_ts], method="nearest")[0])
+        if 0 <= xloc < n:
+            bar_ts = pd.Timestamp(window.index[xloc])
+            bar_sec = {"5m": 5, "15m": 15, "1h": 60}.get(timeframe, 5) * 60
+            if abs((bar_ts - exit_ts).total_seconds()) <= bar_sec:
+                ax.scatter(
+                    [xloc],
+                    [float(window["close"].iloc[xloc])],
+                    marker="v",
+                    s=70,
+                    color="#ffb020",
+                    zorder=6,
+                    label="一小時出場",
+                )
 
     ref = float(hit.snapshot.close) if hit.snapshot.close else float(window["close"].iloc[-1])
     ax.set_ylim(*_axis_ylim(window, ref, min_span_pct=0.03))
@@ -652,6 +737,14 @@ def _draw_panel(ax, hit: BacktestHit, timeframe: str) -> bool:
     ax.set_xticks(ticks)
     ax.set_xticklabels(labels)
     return True
+
+
+def _align_ts(ts: pd.Timestamp, idx: pd.DatetimeIndex) -> pd.Timestamp:
+    if isinstance(idx, pd.DatetimeIndex) and idx.tz is not None:
+        return ts.tz_convert(idx.tz) if ts.tzinfo else ts.tz_localize(idx.tz)
+    if ts.tzinfo is not None:
+        return ts.tz_localize(None)
+    return ts
 
 
 def _panel_mark(hit: BacktestHit, timeframe: str, work: pd.DataFrame) -> pd.Timestamp:

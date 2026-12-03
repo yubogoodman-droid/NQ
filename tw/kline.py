@@ -11,6 +11,24 @@ import pandas as pd
 TAIPEI = ZoneInfo("Asia/Taipei")
 
 
+def regular_session(df: pd.DataFrame) -> pd.DataFrame:
+    """只留週一至週五 09:00–13:25 的 K（含 13:25 那根，收到 13:30）。試搓與盤前盤後不算。"""
+    if df is None or df.empty:
+        return df
+    idx = df.index
+    if not isinstance(idx, pd.DatetimeIndex):
+        idx = pd.DatetimeIndex(idx)
+    if idx.tz is None:
+        idx = idx.tz_localize(TAIPEI)
+    else:
+        idx = idx.tz_convert(TAIPEI)
+    minutes = idx.hour * 60 + idx.minute
+    mask = (idx.dayofweek < 5) & (minutes >= 9 * 60) & (minutes <= 13 * 60 + 25)
+    out = df.copy()
+    out.index = idx
+    return out.loc[mask]
+
+
 def resample_ohlcv(df: pd.DataFrame, rule: str = "15min") -> pd.DataFrame:
     """把較短週期 OHLCV 合成較長週期（預設五分 → 十五分）。"""
     if df is None or df.empty:

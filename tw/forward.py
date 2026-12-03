@@ -55,6 +55,24 @@ class HourLaterStats:
         return self.wins / self.n_scored * 100.0
 
 
+@dataclass(frozen=True)
+class BookStats:
+    """等權逐筆。沒有停損，所以沒有 R，損益是進場價的百分比。"""
+
+    n_hits: int
+    n_scored: int
+    n_open: int
+    wins: int
+    flats: int
+    losses: int
+    win_rate: float | None
+    sum_pct: float | None
+    avg_pct: float | None
+    max_loss_pct: float | None
+    compound_pct: float | None
+    max_drawdown_pct: float | None
+
+
 def hour_later(
     frame: pd.DataFrame | None,
     ts: pd.Timestamp,
@@ -85,6 +103,59 @@ def hour_later(
         later=float(row["close"]),
         later_ts=later.index[0],
         side=side,
+    )
+
+
+def book_stats(hits: list[BacktestHit], minutes: int = HOLD_MINUTES) -> BookStats:
+    """依進場時間把每一筆獨立複利串起來。同時持倉沒有拆資金，回撤是這條串接曲線。"""
+    scored: list[tuple[pd.Timestamp, HourLater]] = []
+    open_n = 0
+    for hit in hits:
+        move = hour_later_for_hit(hit, minutes=minutes)
+        if move is None:
+            open_n += 1
+            continue
+        scored.append((pd.Timestamp(hit.snapshot.timestamp), move))
+    scored.sort(key=lambda item: item[0])
+    rets = [move.ret_pct for _, move in scored]
+    if not rets:
+        return BookStats(
+            n_hits=len(hits),
+            n_scored=0,
+            n_open=open_n,
+            wins=0,
+            flats=0,
+            losses=0,
+            win_rate=None,
+            sum_pct=None,
+            avg_pct=None,
+            max_loss_pct=None,
+            compound_pct=None,
+            max_drawdown_pct=None,
+        )
+    equity = 1.0
+    peak = 1.0
+    max_dd = 0.0
+    for ret in rets:
+        equity *= 1.0 + ret / 100.0
+        peak = max(peak, equity)
+        if peak > 0:
+            max_dd = max(max_dd, (peak - equity) / peak * 100.0)
+    wins = sum(1 for ret in rets if ret > 0)
+    flats = sum(1 for ret in rets if ret == 0)
+    return BookStats(
+        n_hits=len(hits),
+        n_scored=len(rets),
+        n_open=open_n,
+        wins=wins,
+        flats=flats,
+        losses=len(rets) - wins - flats,
+        win_rate=wins / len(rets) * 100.0,
+        sum_pct=sum(rets),
+        avg_pct=sum(rets) / len(rets),
+        max_loss_pct=min(rets),
+        compound_pct=(equity - 1.0) * 100.0,
+        max_drawdown_pct=max_dd,
     )
 
 

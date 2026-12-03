@@ -12,7 +12,8 @@ import pandas as pd
 from tw.backtest_5m import BacktestConfig, BacktestHit, BacktestResult, DayUniverse, run_5m_backtest
 from tw.kline import resample_ohlcv
 from tw.ranking import RankedStock
-from tw.forward import hour_later, summarize_hour_later
+from tw.forward import book_stats, hour_later, summarize_hour_later
+from tw.kline import regular_session
 from tw.report import _session_tick_labels, save_backtest_html, weekday_zh
 from tw.signals import iter_15m_ma240_alerts, iter_5m_ma240_alerts
 
@@ -317,6 +318,51 @@ class HourLaterTests(unittest.TestCase):
         self.assertEqual(move.later, 97.0)
         self.assertTrue(move.win)
         self.assertAlmostEqual(move.ret_pct, 3.0)
+
+    def test_book_compounds_in_entry_order_and_has_no_r_multiple(self) -> None:
+        idx = _session_index([date(2026, 8, 21)])
+        up = _ohlcv([100.0] * 12 + [110.0] + [110.0] * (len(idx) - 13), idx)
+        down = _ohlcv([100.0] * 12 + [90.0] + [90.0] * (len(idx) - 13), idx)
+        stock = RankedStock(1, "2408.TW", "南亞科", 100.0, 0.0, 0.0, 1, 1e9, "TAI")
+        from tw.signals import AlertSnapshot
+
+        def snap(ts, close):
+            return AlertSnapshot(
+                timestamp=ts,
+                close=close,
+                prev_close=close,
+                ma5=close,
+                ma10=close,
+                ma20=close,
+                ma240=close,
+                prev_ma5=close,
+                prev_ma10=close,
+                prev_ma20=close,
+                prev_ma240=close,
+            )
+
+        first = BacktestHit(date(2026, 8, 21), stock, snap(idx[0], 100.0), up)
+        second = BacktestHit(date(2026, 8, 21), stock, snap(idx[1], 100.0), down)
+        stats = book_stats([second, first])
+        self.assertEqual(stats.n_scored, 2)
+        self.assertAlmostEqual(stats.sum_pct, 0.0)
+        self.assertAlmostEqual(stats.avg_pct, 0.0)
+        self.assertAlmostEqual(stats.max_loss_pct, -10.0)
+        self.assertAlmostEqual(stats.compound_pct, -1.0, places=6)
+        self.assertGreater(stats.max_drawdown_pct, 9.0)
+
+    def test_regular_session_drops_auction_and_after_hours(self) -> None:
+        idx = pd.DatetimeIndex(
+            [
+                pd.Timestamp("2026-08-21 08:30", tz=TAIPEI),
+                pd.Timestamp("2026-08-21 09:00", tz=TAIPEI),
+                pd.Timestamp("2026-08-21 13:25", tz=TAIPEI),
+                pd.Timestamp("2026-08-21 13:30", tz=TAIPEI),
+            ]
+        )
+        df = _ohlcv([1, 2, 3, 4], idx)
+        kept = regular_session(df)
+        self.assertEqual(list(kept["close"]), [2.0, 3.0])
 
     def test_skips_when_the_session_has_no_full_hour(self) -> None:
         idx = _session_index([date(2026, 8, 21)])
