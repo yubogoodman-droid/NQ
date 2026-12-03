@@ -18,13 +18,22 @@ from nq.ma20_retest import (  # noqa: E402
     detect_signals,
     near_falling_5m_ma20_ma30,
     near_falling_5m_ma60,
+    points_as_price,
     quality_at_entry,
     simulate,
     simulate_kwargs,
     sma,
     summarize_trades,
 )
-from nq_5m_ma20_retest import ET, parse_period_days, parse_taipei_window, resample_ohlc, risk_stats, write_html_report  # noqa: E402
+from nq_5m_ma20_retest import (  # noqa: E402
+    ET,
+    bars_from_bingx_rows,
+    parse_period_days,
+    parse_taipei_window,
+    resample_ohlc,
+    risk_stats,
+    write_html_report,
+)
 
 
 def test_parse_period_days() -> None:
@@ -320,6 +329,22 @@ def test_1m_preset_detects_retest() -> None:
     assert any((path.parent / "img").glob("t5m*.png")), "expected a 5m comparison PNG"
 
 
+def test_points_as_price_and_bingx_rows() -> None:
+    # 70 NQ points at the 27000 basis is about 0.26% of price. ×3 matches a TQQQ move.
+    assert abs(points_as_price(70, 27000, 27000, 1) - 70) < 1e-9
+    assert abs(points_as_price(70, 54, 27000, 1) - 70 / 27000 * 54) < 1e-9
+    assert abs(points_as_price(10, 60, 27000, 3) - 10 / 27000 * 3 * 60) < 1e-9
+    assert points_as_price(10, 60, 0, 3) == 10
+    rows = [
+        {"open": "51.69", "close": "51.70", "high": "51.72", "low": "51.66", "volume": "3.6", "time": 1_780_000_060_000},
+        {"open": "51.60", "close": "51.69", "high": "51.72", "low": "51.57", "volume": "3.4", "time": 1_780_000_120_000},
+    ]
+    df = bars_from_bingx_rows(rows)
+    assert list(df["Close"]) == [51.70, 51.69]
+    assert df.index.is_monotonic_increasing
+    assert str(df.index.tz) == "America/New_York"
+
+
 def test_detect_kwargs_intervals() -> None:
     d1 = detect_kwargs("1m")
     d5 = detect_kwargs("5m")
@@ -350,6 +375,7 @@ def main() -> int:
     test_no_entry_if_never_leaves_ma20()
     test_simulate_exits()
     test_write_html_report()
+    test_points_as_price_and_bingx_rows()
     test_detect_kwargs_intervals()
     test_1m_preset_detects_retest()
     print("ok")

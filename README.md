@@ -71,6 +71,24 @@ TradingView：`pinescript/nq_1m_ma20_retest.pine` 套用一分圖。
 
 現在先看圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-5m-ma20-retest-8357/docs/nq-1m-ma20-retest/view.html
 
+### BingX TQQQ 永續，同一套規則，台北 2026-09-03 → 2026-12-02
+
+Yahoo 一分 K 蓋不到這三個月，改拉 BingX 公開報價 `NCSKTQQQ2USD-USDT`（只讀 klines，不下單）。K 線從 **2026-09-03 00:00 到 2026-12-02 23:59 台北**，131040 根，中間沒有缺棒。
+
+NQ 點數門檻先除以 27000 換成百分比，**主要結果再乘 3**。TQQQ 相對那斯達克本來就是約 3 倍，乘一次才能對上同樣的指數波動；合約本身不再加槓桿。均線長度、K 棒數、美東 09:30–15:45 不變。停損、1.5R、60 根後收破 MA20、最長 180 根，都還是原規則。
+
+這季日盤 **39 筆、勝率 28.2%、總報酬 −2.18%、−3.61R**。平均每筆 −0.056%。價差最大單筆虧 −0.947（−1.21%），報酬率最大單筆虧 −1.35%。最大回撤 7.29%（累計報酬從高點回落）。全部做多。虧在 10 月中到 11 月初的下跌段，回踩多單連續停損。
+
+同一套百分比若不乘 3，這季是 14 筆、勝率 57.1%、+2.33%、+5.14R。那是對照，不是這份報告的主結果。門檻變窄，會變成另一套策略。
+
+```bash
+python3 examples/nq_5m_ma20_retest.py --interval 1m --source bingx \
+  --symbol NCSKTQQQ2USD-USDT --start 2026-09-03 --end 2026-12-02 \
+  --point-basis 27000 --point-leverage 3 --pages
+```
+
+現在先看圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-5m-ma20-retest-8357/docs/tqqq-1m-ma20-retest/view.html
+
 ## NQ 一分 K 破底翻 MA Reclaim
 
 1 分鐘圖：跌破近 2 小時低點後，15 根內收復 MA20/MA30，且 MA5>MA10>MA20，做多 NQ。  

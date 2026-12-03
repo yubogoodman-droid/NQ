@@ -258,6 +258,17 @@ INTERVAL_SIMULATE = {
 }
 
 
+def points_as_price(points: float, price: float, basis: float, leverage: float = 1.0) -> float:
+    """把 NQ 點數門檻換成這個標的的價格距離。
+
+    basis<=0 時沿用點數。否則 points/basis 是相對 NQ 基準價的百分比，
+    再乘 leverage（TQQQ 用 3，對齊同樣的那斯達克波動）和當根價格。
+    """
+    if basis <= 0:
+        return float(points)
+    return float(points) / float(basis) * float(leverage) * float(price)
+
+
 def detect_kwargs(interval: str, **overrides) -> dict:
     if interval not in INTERVAL_DETECT:
         raise ValueError(f"unsupported interval {interval!r}, expected {tuple(INTERVAL_DETECT)}")
@@ -297,6 +308,8 @@ def detect_signals(
     ma60_5m_near: float = 40.0,
     ma60_5m_slope_bars: int = 6,
     ma20_5m_near: float = 45.0,
+    point_basis: float = 0.0,
+    point_leverage: float = 1.0,
     funnel: Optional[Dict[str, int]] = None,
 ) -> List[Signal]:
     """
@@ -327,6 +340,9 @@ def detect_signals(
     def bump(key: str) -> None:
         fun[key] = fun.get(key, 0) + 1
 
+    def dist(points: float, price: float) -> float:
+        return points_as_price(points, price, point_basis, point_leverage)
+
     while i < n - 1:
         if np.isnan(floor[i]) or np.isnan(ma20[i]):
             i += 1
@@ -339,7 +355,7 @@ def detect_signals(
         break_low = float(low[i])
         depth = support - break_low
         bump("break")
-        if depth < min_break_depth:
+        if depth < dist(min_break_depth, close[i]):
             bump("shallow")
             i += 1
             continue
@@ -383,12 +399,13 @@ def detect_signals(
                 bump("new_low")
                 dead = True
                 break
-            if close[t] < m20 - fail_below:
+            px = float(close[t])
+            if close[t] < m20 - dist(fail_below, px):
                 bump("fail_hold")
                 dead = True
                 break
 
-            if float(low[t]) > m20 + leave_buffer:
+            if float(low[t]) > m20 + dist(leave_buffer, px):
                 left_run += 1
                 if left_run >= leave_bars:
                     left_ok = True
@@ -399,7 +416,7 @@ def detect_signals(
                 continue
 
             pierce = m20 - float(low[t])
-            if pierce < -touch_above or pierce > max_pierce:
+            if pierce < -dist(touch_above, px) or pierce > dist(max_pierce, px):
                 continue
             if close[t] < m20:
                 continue
@@ -424,13 +441,13 @@ def detect_signals(
             continue
 
         entry = float(close[entry_idx])
-        stop = break_low - stop_buffer
+        stop = break_low - dist(stop_buffer, entry)
         risk = entry - stop
-        if risk < min_risk:
+        if risk < dist(min_risk, entry):
             bump("skip_tiny_risk")
             i = entry_idx + 1
             continue
-        if max_risk > 0 and risk > max_risk:
+        if max_risk > 0 and risk > dist(max_risk, entry):
             bump("skip_max_risk")
             i = entry_idx + 1
             continue
@@ -441,7 +458,7 @@ def detect_signals(
             if not np.isnan(ma60_5m_slope[entry_idx])
             else float("nan")
         )
-        if near_falling_5m_ma60(entry, m60_5, m60_5_s, ma60_5m_near):
+        if near_falling_5m_ma60(entry, m60_5, m60_5_s, dist(ma60_5m_near, entry)):
             bump("skip_ma60")
             i = entry_idx + 1
             continue
@@ -459,7 +476,14 @@ def detect_signals(
             else float("nan")
         )
         if near_falling_5m_ma20_ma30(
-            entry, m20_5, m20_5_s, m30_5, m30_5_s, ma20_5m_near, m60_5, m60_5_s
+            entry,
+            m20_5,
+            m20_5_s,
+            m30_5,
+            m30_5_s,
+            dist(ma20_5m_near, entry),
+            m60_5,
+            m60_5_s,
         ):
             bump("skip_ma20_30")
             i = entry_idx + 1
