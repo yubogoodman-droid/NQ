@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""BingX 股票永續 v11 回測：2026-11-03 ～ 2026-12-02（台北時間）。
+"""BingX 股票永續 v11 回測。只讀公開 K 線、只寫報告，不下單。
 
-只讀公開 K 線、只寫報告，不下單。
+預設區間是 2026-11-03 ～ 2026-12-02（台北時間）。
+三個月：python3 run_bingx_month_20261103.py --start 2026-09-03 --end 2026-12-03 --out docs/pofanfan-1h-ma25-20260903 --days 130 --label 三個月
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import json
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -31,6 +33,8 @@ TPE = ZoneInfo("Asia/Taipei")
 START = datetime(2026, 11, 3, 0, 0, tzinfo=TPE)
 END = datetime(2026, 12, 3, 0, 0, tzinfo=TPE)  # 含 12-02 全天，不含 12-03
 OUT = REPO / "docs" / "pofanfan-1h-ma25-20261103"
+HIST_DAYS = 70
+LABEL = "一個月"
 REASON_ZH = {
     "timeout": "24小時出場",
     "stop": "收盤跌破破底",
@@ -88,7 +92,7 @@ def _fmt(ts) -> str:
 
 def detect_symbol(sym: str) -> dict:
     try:
-        df = m.fetch_klines(sym, days=70)
+        df = m.fetch_klines(sym, days=HIST_DAYS)
     except Exception as exc:  # noqa: BLE001
         return {"sym": sym, "err": str(exc)[:140], "n": 0}
     if df is None or len(df) < 220:
@@ -129,9 +133,14 @@ def compound_path(hits: list[m.Hit], lev: float = 1.0) -> tuple[float, float, in
 
 
 def simulate_symbol(sym: str) -> list[dict]:
-    df = m.fetch_klines(sym, days=70)
-    df5 = m.fetch_klines(sym, interval="5m", days=36)
+    df = m.fetch_klines(sym, days=HIST_DAYS)
     sigs = m.detect_signals(df, **DETECT_KW)
+    in_window = [s for s in sigs if START <= df.index[s.entry_idx] < END]
+    if not in_window:
+        return []
+    earliest = min(df.index[s.entry_idx] for s in in_window)
+    m5_days = max(8, int((datetime.now(TPE) - earliest).total_seconds() / 86400) + 3)
+    df5 = m.fetch_klines(sym, interval="5m", days=m5_days)
     trades = m.simulate(
         df, sigs, df_5m=df5, m5_exit=True, max_hold=24, lose_ma_closes=5, m5_arm_r=1.2
     )
@@ -238,7 +247,7 @@ def write_report(rows: list[dict], meta: dict) -> None:
             )
 
     lines = []
-    lines.append("# 破底翻 1H MA25 v11 回測（2026-11-03 ～ 2026-12-02，台北時間）")
+    lines.append(f"# 破底翻 1H MA25 v11 回測（{START.strftime('%Y-%m-%d')} ～ {(END - timedelta(days=1)).strftime('%Y-%m-%d')}，台北時間）")
     lines.append("")
     lines.append("只讀 BingX 公開 K 線，沒有下單。標的是 BingX 美股永續（`NCSK*`），不是台股現股，所以不套 09:00–13:30。策略本身已排除週末進場（週六 08:00 至週一 08:00，台北時間）。")
     lines.append("")
@@ -246,7 +255,8 @@ def write_report(rows: list[dict], meta: dict) -> None:
         f"資料：BingX Swap V2 1 小時 K 線，掃描目前仍在交易的 {meta['scanned']} 檔、"
         f"歷史不足略過 {meta['short']} 檔、抓取失敗 {meta['failed']} 檔。"
         f"K 線實際收到 **{meta['last_bar']}**（台北時間）。"
-        "進場只統計 2026-11-03 00:00（含）到 2026-12-03 00:00（不含）。"
+        f"進場只統計 {START.strftime('%Y-%m-%d %H:%M')}（含）到 {END.strftime('%Y-%m-%d %H:%M')}（不含）。"
+        f"其中 {meta.get('listed_after', 0)} 檔在區間開始後才有足夠 K 線。"
     )
     lines.append("")
     lines.append(
@@ -297,7 +307,8 @@ def write_report(rows: list[dict], meta: dict) -> None:
     (OUT / "REPORT.md").write_text("\n".join(lines), encoding="utf-8")
 
     summary = {
-        "window_tpe": "2026-11-03 00:00 .. 2026-12-02 23:59",
+        "window_tpe": f"{START.strftime('%Y-%m-%d %H:%M')} .. {(END - timedelta(seconds=1)).strftime('%Y-%m-%d %H:%M')}",
+        "label": LABEL,
         "last_bar_tpe": meta["last_bar"],
         "scanned": meta["scanned"],
         "short": meta["short"],
@@ -322,10 +333,24 @@ def write_report(rows: list[dict], meta: dict) -> None:
 
 
 def main() -> int:
+    global START, END, OUT, HIST_DAYS, LABEL
+    p = argparse.ArgumentParser(description="BingX v11 回測，只讀 K 線，不下單")
+    p.add_argument("--start", default="2026-11-03", help="進場起日（台北，含）")
+    p.add_argument("--end", default="2026-12-03", help="進場迄日（台北，不含）")
+    p.add_argument("--out", default="docs/pofanfan-1h-ma25-20261103")
+    p.add_argument("--days", type=int, default=70, help="1h 回看天數，需蓋過均線暖機")
+    p.add_argument("--label", default="一個月")
+    args = p.parse_args()
+    START = datetime.strptime(args.start, "%Y-%m-%d").replace(tzinfo=TPE)
+    END = datetime.strptime(args.end, "%Y-%m-%d").replace(tzinfo=TPE)
+    OUT = REPO / args.out
+    HIST_DAYS = int(args.days)
+    LABEL = args.label
+
     syms = [s for s in m.universe() if s not in m.INVERSE_SYMBOLS and s not in m.VOL_SYMBOLS]
-    print(f"universe {len(syms)} window {START} .. {END}", flush=True)
+    print(f"universe {len(syms)} window {START} .. {END} days={HIST_DAYS}", flush=True)
     cands: list[str] = []
-    short = failed = 0
+    short = failed = listed_after = 0
     last_bar = ""
     done = 0
     with ThreadPoolExecutor(max_workers=6) as ex:
@@ -340,18 +365,32 @@ def main() -> int:
                     failed += 1
             else:
                 last_bar = max(last_bar, r.get("last") or "")
+                first = r.get("first") or ""
+                if first:
+                    first_dt = datetime.fromisoformat(first)
+                    if first_dt.tzinfo is None:
+                        first_dt = first_dt.replace(tzinfo=TPE)
+                    if first_dt > START:
+                        listed_after += 1
                 if r["n"]:
                     cands.append(r["sym"])
             if done % 60 == 0 or done == len(syms):
                 print(f"detect {done}/{len(syms)} cands={len(cands)} short={short} failed={failed}", flush=True)
     print("candidates", sorted(cands), flush=True)
     rows: list[dict] = []
-    for sym in sorted(cands):
-        try:
-            rows.extend(simulate_symbol(sym))
-        except Exception as exc:  # noqa: BLE001
-            failed += 1
-            print(f"sim fail {sym}: {exc}", flush=True)
+    sim_done = 0
+    with ThreadPoolExecutor(max_workers=4) as ex:
+        futs = {ex.submit(simulate_symbol, sym): sym for sym in sorted(cands)}
+        for fut in as_completed(futs):
+            sym = futs[fut]
+            sim_done += 1
+            try:
+                got = fut.result()
+                rows.extend(got)
+                print(f"sim {sim_done}/{len(cands)} {sym} +{len(got)}", flush=True)
+            except Exception as exc:  # noqa: BLE001
+                failed += 1
+                print(f"sim fail {sym}: {exc}", flush=True)
     rows.sort(key=lambda r: (r["et"], r["sym"]))
     last_txt = last_bar
     if last_bar:
@@ -361,6 +400,7 @@ def main() -> int:
         "short": short,
         "failed": failed,
         "last_bar": last_txt,
+        "listed_after": listed_after,
     })
     print(f"wrote {OUT}", flush=True)
     return 0
