@@ -63,7 +63,11 @@ def fetch_range(sym: str, start: datetime, end: datetime) -> dict | None:
 
 def one_symbol(sym: str, start_ms: int, end_ms: int) -> tuple[str, dict | None, list[dict]]:
     fetch_start = datetime.fromtimestamp(start_ms / 1000, S.TZ) - timedelta(days=WARMUP_DAYS)
-    fetch_end = datetime.fromtimestamp(end_ms / 1000, S.TZ) + timedelta(minutes=15)
+    # 訊號仍切在 end，但多抓 HOLD_BARS，讓區間最後幾筆能抱滿 4 小時再出場。
+    fetch_end = datetime.fromtimestamp(end_ms / 1000, S.TZ) + timedelta(minutes=15 * (S.HOLD_BARS + 2))
+    now = datetime.now(S.TZ)
+    if fetch_end > now:
+        fetch_end = now
     d0 = fetch_range(sym, fetch_start, fetch_end)
     if d0 is None:
         return sym, None, []
@@ -126,12 +130,18 @@ def run(start: datetime, end: datetime) -> tuple[list[dict], dict[str, dict], li
 
 def extra_stats(trades: list[dict]) -> dict:
     if not trades:
-        return {"median": 0.0, "best": None, "worst": None}
+        return {"median": 0.0, "best": None, "worst": None, "max_dd": 0.0, "sum_r": 0.0, "max_loss": 0.0}
     pnls = np.array([t["pnl_pct"] for t in trades], dtype=float)
+    eq = np.cumsum(pnls)
+    peak = np.maximum.accumulate(np.concatenate([[0.0], eq]))
+    max_dd = float((peak[1:] - eq).max()) if len(eq) else 0.0
     return {
         "median": float(np.median(pnls)),
         "best": max(trades, key=lambda t: t["pnl_pct"]),
         "worst": min(trades, key=lambda t: t["pnl_pct"]),
+        "max_dd": max_dd,
+        "sum_r": float(sum(t.get("r_mult", 0.0) for t in trades)),
+        "max_loss": float(pnls.min()),
     }
 
 
@@ -251,7 +261,7 @@ def write_html(
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<title>幣安 15m MA200 附近擴張 · 2026-10-17～10-30</title>
+<title>幣安 15m MA200 附近擴張 · {escape(window_start)} → {escape(window_end)}</title>
 <style>
 *{{box-sizing:border-box}}
 body{{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif}}
@@ -286,7 +296,7 @@ code{{font-size:12px;background:#0d1117;padding:1px 4px;border-radius:4px}}
 </style></head><body>
 <div class="page">
 <section class="summary">
-<h1>幣安 15m MA200 附近擴張 · 兩週回測</h1>
+<h1>幣安 15m MA200 附近擴張 · 區間回測</h1>
 <p class="muted">區間 {escape(window_start)} → {escape(window_end)}（台北時間）· 掃 {n_symbols} 檔永續。只回測、不下單。圖片內嵌在這一個 HTML 裡。</p>
 <div class="cards">
 <div class="card">訊號數<b>{stats['count']}</b></div>
@@ -294,6 +304,8 @@ code{{font-size:12px;background:#0d1117;padding:1px 4px;border-radius:4px}}
 <div class="card">平均報酬<b class="{avg_cls}">{stats['avg']:+.2f}%</b></div>
 <div class="card">中位數<b class="{med_cls}">{extra['median']:+.2f}%</b></div>
 <div class="card">等權合計<b class="{total_cls}">{stats['pnl']:+.1f}%</b></div>
+<div class="card">總 R<b class="{total_cls}">{extra['sum_r']:+.2f}R</b></div>
+<div class="card">最大回撤<b class="pnl-loss">{extra['max_dd']:.2f}%</b></div>
 <div class="card">最好一筆<b class="pnl-win">{escape(best_s)}</b></div>
 <div class="card">最差一筆<b class="pnl-loss">{escape(worst_s)}</b></div>
 </div>
@@ -313,7 +325,18 @@ code{{font-size:12px;background:#0d1117;padding:1px 4px;border-radius:4px}}
 
 
 def main() -> int:
-    start, end = START, END
+    import argparse
+
+    p = argparse.ArgumentParser(description="幣安 15m MA200 附近擴張：指定區間回測（只讀 K，不下單）")
+    p.add_argument("--start", default="", help="台北時間，例如 2026-11-03 00:00")
+    p.add_argument("--end", default="", help="台北時間，例如 2026-12-02 23:59")
+    p.add_argument("--out", default="", help="HTML 輸出路徑")
+    args = p.parse_args()
+    start = S.parse_tw(args.start) if args.start.strip() else START
+    end = S.parse_tw(args.end) if args.end.strip() else END
+    out_path = Path(args.out) if args.out.strip() else OUT
+    if not out_path.is_absolute():
+        out_path = S.REPO / out_path
     trades, data, symbols = run(start, end)
     stats = S.summarize_trades(trades)
     extra = extra_stats(trades)
@@ -321,10 +344,18 @@ def main() -> int:
         f"trades={stats['count']} WR={stats['win_rate']:.1f}% "
         f"avg={stats['avg']:+.2f}% median={extra['median']:+.2f}% pnl={stats['pnl']:+.1f}%"
     )
+    print(
+        f"sumR={extra['sum_r']:+.2f}R maxLoss={extra['max_loss']:+.2f}% maxDD={extra['max_dd']:.2f}%"
+    )
     if extra["best"]:
         b, w = extra["best"], extra["worst"]
         print(f"best {b['symbol']} {S.hm(b['t_entry'])} {b['pnl_pct']:+.2f}%")
         print(f"worst {w['symbol']} {S.hm(w['t_entry'])} {w['pnl_pct']:+.2f}%")
+    for i, t in enumerate(trades, 1):
+        print(
+            f"[{i}] {t['symbol']} LONG {S.hm(t['t_entry'])} {t['entry']:g} -> "
+            f"{S.hm(t['t_exit'])} {t['exit']:g} {t['reason']} {t['pnl_pct']:+.2f}% {t.get('r_mult', 0):+.2f}R"
+        )
     for nbar, lab in ((1, "15m"), (4, "1h"), (8, "2h"), (16, "4h")):
         fs = stats["fwd"].get(nbar) or {}
         if fs.get("n"):
@@ -332,7 +363,7 @@ def main() -> int:
     now = datetime.now(S.TZ)
     window_end = min(end, now)
     out = write_html(
-        OUT,
+        out_path,
         trades,
         data,
         n_symbols=len(symbols),

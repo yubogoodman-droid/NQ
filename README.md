@@ -92,6 +92,11 @@ python3 examples/scan_binance_15m_expansion.py --backtest --days 7 --pages
 近 7 天看圖：
 https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-15m-expansion-c066/docs/binance/expansion-15m-7d/view.html
 
+一個月（2026-11-03 00:00 → 12-02 23:59 台北時間，訊號在這段內；12/02 晚進的三筆抱滿 4 小時、出場落到 12/03 凌晨。259 檔為回測當下 24h 成交額 ≥ 500 萬的永續）：**31 筆、勝率 35.5%、等權合計 +65.7%、總 R +42.58、均筆 +2.12%、最大單筆虧損 −4.90%（ORCL）、等權累計最大回撤 13.69 個百分點**。扣掉 PIPPIN +77.72% 後其餘 30 筆合計約 −12%。未扣手續費／資金費。
+
+一個月看圖（每筆 15m，黃菱形＝記號、綠三角＝進場、×＝出場）：
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-15m-expansion-c066/docs/binance/expansion-15m-20261103-1202/index.html
+
 先前兩週（2026-10-17 → 10-30，272 檔，舊版未加 BTC 濾網）：138 筆、勝率 52.2%、等權合計 +115.2%、均筆 +0.84%、中位數 +0.13%。
 
 先看圖（10-17 → 10-30）：
