@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """SOXS、SOXL 用原本的撥開規則，回測固定區間。只讀幣安公開 K 線，不下單。
 
-台北時間 2026-11-03 00:00（含）到 2026-12-03 00:00（不含），也就是 11-03 到 12-02 整天。
+預設是台北時間 2026-11-03 到 2026-12-02。也可以指定起迄日：
+
+    python3 examples/soxs_soxl_window.py 2026-09-03 2026-12-02
+
 出場以原本的固定 +1 點為準。主數字用「先出一半、剩下抱到跌回或停損」。
 """
 from __future__ import annotations
@@ -114,7 +117,7 @@ def _prices(c, l, i: int, sim: dict) -> dict:
     }
 
 
-def run_symbol(symbol: str, d: dict, t_min: int) -> list[dict]:
+def run_symbol(symbol: str, d: dict, t_min: int, t_end: int) -> list[dict]:
     c = d["c"]
     d5 = resample(d, 5)
     d15 = resample(d, 15)
@@ -128,7 +131,7 @@ def run_symbol(symbol: str, d: dict, t_min: int) -> list[dict]:
     )
     rows = []
     for i in entry_indices(c, m7, m14, m25, m30, m99, m120, m200, d["t"], t_min, htf=htf):
-        if int(d["t"][i]) >= int(WIN_END.timestamp() * 1000):
+        if int(d["t"][i]) >= t_end:
             continue
         sim = simulate(i, d["h"], d["l"], c, m200)
         px = _prices(c, d["l"], i, sim)
@@ -194,8 +197,8 @@ def _fmt_px(v: float | None) -> str:
     return "—" if v is None else f"{v:.2f}"
 
 
-def write_report(rows: list[dict], coverage: dict, stats: dict) -> None:
-    OUT.mkdir(parents=True, exist_ok=True)
+def write_report(rows: list[dict], coverage: dict, stats: dict, out: Path, win_start: datetime, win_end_inclusive: datetime) -> None:
+    out.mkdir(parents=True, exist_ok=True)
     body = []
     for n, r in enumerate(rows, 1):
         half = _fmt_px(r["half_px"])
@@ -214,6 +217,10 @@ def write_report(rows: list[dict], coverage: dict, stats: dict) -> None:
             f"<div class='mini-chart'><img src='{img}' alt='{r['symbol']} {r['time']}' style='width:100%;display:block;border-radius:10px'/></div>"
             f"</article>"
         )
+    label = f"{win_start.strftime('%m-%d')} 到 {win_end_inclusive.strftime('%m-%d')}"
+    span = f"{win_start.strftime('%Y-%m-%d')} 00:00 到 {win_end_inclusive.strftime('%Y-%m-%d')} 23:59"
+    soxl_n = sum(1 for r in rows if r["symbol"] == "SOXLUSDT")
+    soxl_line = "SOXL 這段沒有進場。" if soxl_n == 0 else f"SOXL {soxl_n} 筆。"
     cov = "；".join(
         f"{s} 實際 {coverage[s]['first']} → {coverage[s]['last']}，{coverage[s]['bars']} 根"
         for s in SYMBOLS
@@ -223,7 +230,7 @@ def write_report(rows: list[dict], coverage: dict, stats: dict) -> None:
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<title>SOXS SOXL 2026-11-03 到 12-02</title>
+<title>SOXS SOXL {span}</title>
 <style>
 *{{box-sizing:border-box}}
 body{{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif}}
@@ -247,8 +254,8 @@ ol{{margin:6px 0 0;padding-left:18px}} li{{margin:4px 0;line-height:1.5;font-siz
 </style></head><body>
 <div class="page">
 <section class="summary">
-<h1>SOXS、SOXL，原本的撥開，11-03 到 12-02</h1>
-<p class="muted">只回測，沒有下單。台北 2026-11-03 00:00 到 2026-12-02 23:59。資料：{cov}。這兩檔是幣安美股永續，不是台股，所以沒有套 09:00–13:30。</p>
+<h1>SOXS、SOXL，原本的撥開，{label}</h1>
+<p class="muted">只回測，沒有下單。台北 {span}。資料：{cov}。這兩檔是幣安美股永續，不是台股，所以沒有套 09:00–13:30。</p>
 <h2>觸發規則</h2>
 <ol>
 <li>時間框架：1 分 K 進場，5 分、15 分只用已收盤的 K 棒。</li>
@@ -270,19 +277,33 @@ ol{{margin:6px 0 0;padding-left:18px}} li{{margin:4px 0;line-height:1.5;font-siz
 <div class="card">最差一筆<b>{stats['worst_pts']:+.2f}</b></div>
 <div class="card">最大回撤<b>{stats['max_dd_r']:.2f}R</b></div>
 </div>
-<p class="muted">R = 扣費損益 ÷ 進場前 40 根的風險。勝率是扣費後大於 0 的筆數。最大回撤 {stats['max_dd_r']:.2f}R 是浮盈高點 {stats['peak_r']:.2f}R 回到後面的低點，權益最低是 {stats['floor_r']:+.2f}R。SOXL 這段沒有進場。</p>
+<p class="muted">R = 扣費損益 ÷ 進場前 40 根的風險。勝率是扣費後大於 0 的筆數。最大回撤 {stats['max_dd_r']:.2f}R 是浮盈高點 {stats['peak_r']:.2f}R 回到後面的低點，權益最低是 {stats['floor_r']:+.2f}R。{soxl_line}</p>
 </section>
 {empty}
 {''.join(body)}
 </div></body></html>
 """
-    (OUT / "report.html").write_text(html, encoding="utf-8")
+    (out / "report.html").write_text(html, encoding="utf-8")
+
+
+def _window_from_argv(argv: list[str]) -> tuple[datetime, datetime, Path]:
+    if len(argv) >= 2:
+        start = datetime.strptime(argv[0], "%Y-%m-%d").replace(tzinfo=TZ)
+        end_day = datetime.strptime(argv[1], "%Y-%m-%d").replace(tzinfo=TZ)
+        out = Path(argv[2]) if len(argv) >= 3 else Path(f"docs/soxs-soxl-{start.strftime('%Y%m%d')}")
+        return start, end_day + timedelta(days=1), out
+    return WIN_START, WIN_END, OUT
 
 
 def main() -> None:
-    t_min = int(WIN_START.timestamp() * 1000)
-    end_ms = int(WIN_END.timestamp() * 1000)
-    fetch_start = int((WIN_START - timedelta(days=6)).timestamp() * 1000)
+    win_start, win_end, out = _window_from_argv(sys.argv[1:])
+    t_min = int(win_start.timestamp() * 1000)
+    end_ms = int(win_end.timestamp() * 1000)
+    fetch_start = int((win_start - timedelta(days=6)).timestamp() * 1000)
+    print(
+        f"統計 {win_start.strftime('%Y-%m-%d')} → {(win_end - timedelta(days=1)).strftime('%Y-%m-%d')}  輸出 {out}",
+        flush=True,
+    )
     limiter = Limiter(120)
     packs = {}
     coverage = {}
@@ -302,7 +323,7 @@ def main() -> None:
     chart_src = []
     for sym in SYMBOLS:
         d = packs[sym]
-        got = run_symbol(sym, d, t_min)
+        got = run_symbol(sym, d, t_min, end_ms)
         if got:
             d5 = resample(d, 5)
             mas = {n: sma(d["c"], n) for n in MA_PERIODS}
@@ -320,7 +341,7 @@ def main() -> None:
             )
 
     rows.sort(key=lambda r: r["ms"])
-    img = OUT / "img"
+    img = out / "img"
     img.mkdir(parents=True, exist_ok=True)
     for old in img.glob("*.png"):
         old.unlink()
@@ -356,11 +377,21 @@ def main() -> None:
     stats["floor_r"] = floor
     print(f"權益核對 走完 {eq:+.3f}R  加總 {stats['sum_r']:+.3f}R  高點 {peak:+.3f}R  最低 {floor:+.3f}R", flush=True)
     slim = [{k: v for k, v in r.items() if k != "pack_i"} for r in rows]
-    (OUT / "trades.json").write_text(
-        json.dumps({"window": ["2026-11-03", "2026-12-02"], "coverage": coverage, "stats": stats, "trades": slim}, ensure_ascii=False, indent=2),
+    inclusive = win_end - timedelta(days=1)
+    (out / "trades.json").write_text(
+        json.dumps(
+            {
+                "window": [win_start.strftime("%Y-%m-%d"), inclusive.strftime("%Y-%m-%d")],
+                "coverage": coverage,
+                "stats": stats,
+                "trades": slim,
+            },
+            ensure_ascii=False,
+            indent=2,
+        ),
         encoding="utf-8",
     )
-    write_report(slim, coverage, stats)
+    write_report(slim, coverage, stats, out, win_start, inclusive)
     print(
         f"筆數 {stats['n']} 勝率 {stats['win_rate']:.0f}% 總點 {stats['sum_pts']:+.2f} 總R {stats['sum_r']:+.2f} "
         f"平均 {stats['avg_pts']:+.2f} 最差 {stats['worst_pts']:+.2f} 回撤 {stats['max_dd_r']:.2f}R",
