@@ -55,6 +55,7 @@ def test_quality_from_slopes() -> None:
     assert quality_from_slopes(20.0, -10.0, 1.0) == (2, "A")
     assert quality_from_slopes(20.0, 0.0, 1.0) == (1, "B")
     assert quality_from_slopes(0.0, 0.0, float("nan")) == (0, "C")
+    assert quality_from_slopes(0.20, -0.10, -0.09, scale=0.01) == (3, "A")
 
 
 def test_sma() -> None:

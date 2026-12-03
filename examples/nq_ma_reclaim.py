@@ -260,13 +260,19 @@ def find_w_bottom_at(low, high, break_idx, break_low):
     )
 
 
-def quality_from_slopes(m1_ma5_s5: float, m1_ma60_s5: float, m5_ma60_s5: float) -> Tuple[int, str]:
+def quality_from_slopes(
+    m1_ma5_s5: float,
+    m1_ma60_s5: float,
+    m5_ma60_s5: float,
+    scale: float = 1.0,
+) -> Tuple[int, str]:
+    sc = float(scale) if scale and scale > 0 else 1.0
     score = 0
-    if m1_ma5_s5 >= 15.0:
+    if m1_ma5_s5 >= 15.0 * sc:
         score += 1
-    if m1_ma60_s5 <= -8.0:
+    if m1_ma60_s5 <= -8.0 * sc:
         score += 1
-    if not np.isnan(m5_ma60_s5) and m5_ma60_s5 <= -8.0:
+    if not np.isnan(m5_ma60_s5) and m5_ma60_s5 <= -8.0 * sc:
         score += 1
     if score >= 2:
         grade = "A"
@@ -558,7 +564,7 @@ def detect_signals(
             if j >= ma60_slope_bars and not np.isnan(ma5[j - ma60_slope_bars]):
                 m1_ma5_s5 = float(ma5[j] - ma5[j - ma60_slope_bars])
             m5_s5 = float(m5_ma60_slope5[j]) if not np.isnan(m5_ma60_slope5[j]) else float("nan")
-            q_score, q_grade = quality_from_slopes(m1_ma5_s5, slope5, m5_s5)
+            q_score, q_grade = quality_from_slopes(m1_ma5_s5, slope5, m5_s5, scale=s)
             # ⑮ 寬停損只做 QA
             if max_risk_non_qa > 0 and risk > max_risk_non_qa and q_score < 2:
                 bump("skip_wide_risk")
@@ -818,6 +824,8 @@ def draw_trade_png(
     path: Path,
     trade_no: int,
     title_extra: str = "",
+    pnl_decimals: int = 1,
+    pnl_unit: str = "pt",
 ) -> Path:
     """Static 1m candle + MA card. MAs are computed on the full series (no window lookahead)."""
     import matplotlib
@@ -899,7 +907,7 @@ def draw_trade_png(
     extra = f"{title_extra}  " if title_extra else ""
     ax.set_title(
         f"#{trade_no}  {extra}Q{trade.quality}  {et.strftime('%m-%d %H:%M')} → {xt.strftime('%H:%M')}  "
-        f"{trade.exit_reason}  {sign}{trade.pnl_points:.1f}pt",
+        f"{trade.exit_reason}  {sign}{trade.pnl_points:.{pnl_decimals}f}{pnl_unit}",
         color="#e8f0ea",
         fontsize=11,
     )
@@ -1001,6 +1009,8 @@ def _render_trade_cards(
     *,
     prefix: str = "t",
     timeframe: str = "1m",
+    pnl_decimals: int = 1,
+    pnl_unit: str = "pts",
 ) -> str:
     cards: List[str] = []
     for i, t in enumerate(trades, 1):
@@ -1017,7 +1027,14 @@ def _render_trade_cards(
             "ma60_stop": "tag-sl",
         }.get(t.exit_reason, "tag-time")
         img_name = _trade_img_name(df, t, i, prefix=prefix)
-        draw_trade_png(df, t, html_path.parent / "img" / img_name, i)
+        draw_trade_png(
+            df,
+            t,
+            html_path.parent / "img" / img_name,
+            i,
+            pnl_decimals=pnl_decimals,
+            pnl_unit=pnl_unit.rstrip("s") if pnl_unit.endswith("pts") else pnl_unit,
+        )
         chart = (
             f"<img src='img/{escape(img_name)}' alt='#{i} Q{escape(t.quality)}' "
             "style='width:100%;display:block;border-radius:10px'/>"
@@ -1030,7 +1047,7 @@ def _render_trade_cards(
             "<header class='card-header'>"
             f"<div class='card-title'><span class='trade-no'>#{i} · Q{escape(t.quality)}</span>"
             f"<span class='trade-time'>{escape(et.strftime('%Y-%m-%d %H:%M'))} → {escape(xt.strftime('%m-%d %H:%M'))}</span></div>"
-            f"<div class='card-pnl {cls}'>{t.pnl_points:+.1f} pts</div>"
+            f"<div class='card-pnl {cls}'>{t.pnl_points:+.{pnl_decimals}f} {escape(pnl_unit)}</div>"
             "</header>"
             "<div class='tags'>"
             f"<span class='tag {reason_cls}'>{escape(t.exit_reason)}</span>"
@@ -1077,6 +1094,8 @@ def write_html_report(
     note: str = "",
     timeframe: str = "1m",
     prefix: str = "t",
+    pnl_decimals: int = 1,
+    pnl_unit: str = "pts",
 ) -> Path:
     stats = summarize_trades(trades)
     pnls = [t.pnl_points for t in trades]
@@ -1085,7 +1104,15 @@ def write_html_report(
         q_bits.append(f"Q{q} {info['n']}筆 {info['pnl']:+.1f}")
     q_line = " · ".join(q_bits) if q_bits else "無品質分組"
     out = Path(path)
-    cards = _render_trade_cards(df, trades, out, prefix=prefix, timeframe=timeframe)
+    cards = _render_trade_cards(
+        df,
+        trades,
+        out,
+        prefix=prefix,
+        timeframe=timeframe,
+        pnl_decimals=pnl_decimals,
+        pnl_unit=pnl_unit,
+    )
     extra_html = ""
     if extra_trades:
         extra_stats = summarize_trades(extra_trades)

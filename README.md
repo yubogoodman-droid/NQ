@@ -39,6 +39,10 @@ python3 examples/nq_ma_reclaim.py alert --dry-run --once
 python3 examples/nq_ma_reclaim.py alert
 ```
 
+BingX TQQQ 永續 `NCSKTQQQ2USD-USDT`，台北 2026-09-03 → 12-02，1 分 K 全程有資料。NQ 點數 ÷ 27000 再 ×3，乘中位價 69.43 換成 USDT 距離。**63 筆、勝率 36.5%、−5.33% / −3.29R**。只回測、不下單。
+
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-30d-ablation-2484/docs/nq-ma-reclaim/tqqq-202609-view.html
+
 台北 2026-09-03 → 12-02，同一套 1 分規則。Yahoo 1 分蓋不到整段：實際是 9/3–10/20 的連續 NQ 1 分，加上 11/3 09:00–12/2 那 24 筆。中間 10/21 08:00–11/3 09:00 沒有 1 分 K。能算的 **53 筆、勝率 28.3%、−951 點 / −7.74R**。只回測、不下單。
 
 https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-30d-ablation-2484/docs/nq-ma-reclaim/202609-view.html
