@@ -10,6 +10,7 @@
     python3 examples/watch_binance_5m_short.py --once --dry-run
     python3 examples/watch_binance_5m_short.py
     python3 examples/watch_binance_5m_short.py --backtest --days 2 --pages
+    python3 examples/watch_binance_5m_short.py --backtest --from-date 2026-11-03 --to-date 2026-12-02 --limit 100
 """
 from __future__ import annotations
 
@@ -370,6 +371,53 @@ def universe(limit: int = UNIVERSE_LIMIT) -> list[str]:
     return rank_universe(rows, limit)
 
 
+def taipei_range_ms(start_day: str, end_day: str) -> tuple[int, int, str]:
+    """台北日曆日，含起迄兩天。回傳的 end_ms 是迄日次日 00:00（不含）。"""
+    start = datetime.strptime(start_day, "%Y-%m-%d").replace(tzinfo=TZ)
+    end_day = datetime.strptime(end_day, "%Y-%m-%d").replace(tzinfo=TZ)
+    if end_day < start:
+        raise ValueError("to-date 早於 from-date")
+    end = end_day + timedelta(days=1)
+    start_ms = int(start.timestamp() * 1000)
+    end_ms = int(end.timestamp() * 1000)
+    label = f"{start.strftime('%Y-%m-%d')} → {end_day.strftime('%Y-%m-%d')}（台北，含兩端）"
+    return start_ms, end_ms, label
+
+
+def fetch_klines_range(sym: str, interval: str, interval_ms: int, start_ms: int, end_ms: int) -> list:
+    """分頁抓 [start_ms, end_ms) 的 K 線。只讀幣安公開行情，不下單。"""
+    rows_by_t: dict[int, list] = {}
+    cursor = int(start_ms)
+    end_ms = int(end_ms)
+    for _ in range(48):
+        if cursor >= end_ms:
+            break
+        batch = get_json(
+            "/fapi/v1/klines",
+            params={
+                "symbol": sym,
+                "interval": interval,
+                "startTime": cursor,
+                "endTime": end_ms - 1,
+                "limit": 1500,
+            },
+        )
+        if not batch:
+            break
+        for row in batch:
+            t = int(row[0])
+            if start_ms <= t < end_ms:
+                rows_by_t[t] = row
+        last = int(batch[-1][0])
+        nxt = last + interval_ms
+        if nxt <= cursor:
+            break
+        cursor = nxt
+        if len(batch) < 1500:
+            break
+    return [rows_by_t[t] for t in sorted(rows_by_t)]
+
+
 def fetch_klines(sym: str, interval: str, limit: int, interval_ms: int, *, keep_forming: bool = False) -> dict | None:
     raw = get_json("/fapi/v1/klines", params={"symbol": sym, "interval": interval, "limit": limit})
     if not raw:
@@ -383,6 +431,34 @@ def fetch_klines(sym: str, interval: str, limit: int, interval_ms: int, *, keep_
 
 def hm(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000, TZ).strftime("%m-%d %H:%M")
+
+
+def hm_full(ms: int) -> str:
+    return datetime.fromtimestamp(ms / 1000, TZ).strftime("%Y-%m-%d %H:%M")
+
+
+def px_fmt(v: float) -> str:
+    a = abs(float(v))
+    if a >= 100:
+        return f"{v:.2f}"
+    if a >= 1:
+        return f"{v:.4f}"
+    return f"{v:.6f}"
+
+
+def trade_path_stats(vals: list[float]) -> dict:
+    """各筆報酬依時間相加後的總和、最差一筆、以及這條加總曲線的最大回撤（百分點）。"""
+    if not vals:
+        return {"sum": 0.0, "avg": 0.0, "worst": None, "mdd": 0.0}
+    arr = np.asarray(vals, dtype=float)
+    eq = np.cumsum(arr)
+    peak = np.maximum.accumulate(np.concatenate([np.zeros(1), eq]))[1:]
+    return {
+        "sum": float(arr.sum()),
+        "avg": float(arr.mean()),
+        "worst": float(arr.min()),
+        "mdd": float((peak - eq).max()),
+    }
 
 
 def safe_name(sym: str) -> str:
@@ -604,19 +680,32 @@ def notify(ev: dict, *, dry_run: bool = False) -> None:
         print("  → Telegram 送出失敗，檢查 token 與 chat id", flush=True)
 
 
-def scan_history_symbol(sym: str, start_ms: int, end_ms: int) -> tuple[list[dict], dict]:
+def scan_history_symbol(sym: str, start_ms: int, end_ms: int, *, store_d15: bool = True) -> tuple[list[dict], dict]:
     meta = {"symbol": sym, "hits": 0, "error": ""}
-    raw5 = fetch_klines(sym, "5m", 1500, MS_5M, keep_forming=False)
+    span = end_ms - start_ms
+    # 一個月超過單次 1500 根，改分頁；短區間仍走同一條路，並多抓 MA200 暖機與 60 分鐘出場。
+    if span > 4 * 24 * 60 * 60 * 1000:
+        raw5_rows = fetch_klines_range(sym, "5m", MS_5M, start_ms - 220 * MS_5M, end_ms + 30 * MS_5M)
+        raw5_rows = drop_unclosed(raw5_rows, MS_5M)
+        raw5 = parse_klines(raw5_rows) if len(raw5_rows) >= 210 else None
+        raw15_rows = fetch_klines_range(sym, "15m", MS_15M, start_ms - 220 * MS_15M, end_ms + 2 * MS_15M)
+        raw15_rows = drop_unclosed(raw15_rows, MS_15M)
+        raw15 = parse_klines(raw15_rows) if len(raw15_rows) >= 210 else None
+    else:
+        raw5 = fetch_klines(sym, "5m", 1500, MS_5M, keep_forming=False)
+        raw15 = fetch_klines(sym, "15m", 500, MS_15M, keep_forming=True)
     if raw5 is None:
         meta["error"] = "too_few_bars"
         return [], meta
     d5 = add_mas(raw5)
-    raw15 = fetch_klines(sym, "15m", 500, MS_15M, keep_forming=True)
     d15 = add_mas(raw15) if raw15 is not None else None
+    meta["first"] = int(d5["t"][0])
+    meta["last"] = int(d5["t"][-1])
+    meta["ready"] = int(d5["t"][199]) if len(d5["t"]) > 199 else None
     hits = []
     for i in range(len(d5["c"])):
         t = int(d5["t"][i])
-        if t < start_ms or t > end_ms:
+        if t < start_ms or t >= end_ms:
             continue
         sig = detect_new_short(d5, i)
         if not sig:
@@ -625,7 +714,12 @@ def scan_history_symbol(sym: str, start_ms: int, end_ms: int) -> tuple[list[dict
         row = attach_forwards(d5, merge_k15(sig, k15))
         row["symbol"] = sym
         row["d5"] = d5
-        if k15:
+        j = i + 12
+        if j < len(d5["c"]):
+            row["exit_i"] = j
+            row["exit_t"] = int(d5["t"][j])
+            row["exit"] = float(d5["c"][j])
+        if store_d15 and k15:
             row["d15"] = k15["d15"]
             row["i15"] = k15["i15"]
         hits.append(row)
@@ -633,26 +727,43 @@ def scan_history_symbol(sym: str, start_ms: int, end_ms: int) -> tuple[list[dict
     return hits, meta
 
 
-def backtest_all(symbols: list[str], start_ms: int, end_ms: int) -> tuple[list[dict], dict]:
+def backtest_all(symbols: list[str], start_ms: int, end_ms: int, *, store_d15: bool = True) -> tuple[list[dict], dict]:
     hits: list[dict] = []
-    funnel = {"symbols": len(symbols), "ok": 0, "hits": 0, "errors": 0}
-    with ThreadPoolExecutor(8) as ex:
-        futs = {ex.submit(scan_history_symbol, s, start_ms, end_ms): s for s in symbols}
+    funnel = {"symbols": len(symbols), "ok": 0, "hits": 0, "errors": 0, "names": list(symbols), "late": []}
+    firsts: list[int] = []
+    lasts: list[int] = []
+    with ThreadPoolExecutor(6) as ex:
+        futs = {ex.submit(scan_history_symbol, s, start_ms, end_ms, store_d15=store_d15): s for s in symbols}
         done = 0
         for fut in as_completed(futs):
             done += 1
+            sym = futs[fut]
             try:
                 rows, meta = fut.result()
             except Exception as e:
                 funnel["errors"] += 1
-                print("err", futs[fut], e, flush=True)
+                print("err", sym, e, flush=True)
+                continue
+            if meta.get("error"):
+                funnel["errors"] += 1
+                print("err", sym, meta["error"], flush=True)
                 continue
             funnel["ok"] += 1
             funnel["hits"] += meta["hits"]
+            if meta.get("first") is not None:
+                firsts.append(int(meta["first"]))
+                lasts.append(int(meta["last"]))
+            ready = meta.get("ready")
+            if ready is not None and int(ready) > start_ms:
+                funnel["late"].append(sym)
             hits.extend(rows)
-            if done % 40 == 0 or done == len(symbols):
+            if done % 20 == 0 or done == len(symbols):
                 print(f"  回測進度 {done}/{len(symbols)}　已中 {funnel['hits']}", flush=True)
     hits.sort(key=lambda h: (h["t"], h["symbol"]))
+    if firsts:
+        funnel["data_from"] = min(firsts)
+        funnel["data_to"] = max(lasts)
+        funnel["data_to_min"] = min(lasts)
     return hits, funnel
 
 
@@ -691,6 +802,69 @@ def _equity_svg(pcts: list[float], width: int = 720, height: int = 160) -> str:
         f'<polyline fill="none" stroke="{color}" stroke-width="2" points="{pts}"/>'
         f"</svg>"
     )
+
+
+def trade_svg(d: dict, i: int, exit_i: int | None, *, left: int = 18, right: int = 6, width: int = 520, height: int = 132) -> str:
+    """進場到 60 分鐘出場附近的 5m K，標進出。座標取整，方便一次放很多張。"""
+    if i < 0 or i >= len(d["c"]):
+        return ""
+    if exit_i is None or exit_i >= len(d["c"]):
+        exit_i = i
+    a0 = max(0, min(i, exit_i) - left)
+    a1 = min(len(d["c"]), max(i, exit_i) + right + 1)
+    if a1 - a0 < 2:
+        return ""
+    o, h, l, c = d["o"][a0:a1], d["h"][a0:a1], d["l"][a0:a1], d["c"][a0:a1]
+    n = len(c)
+    lo = float(np.min(l))
+    hi = float(np.max(h))
+    m200 = d["m200"][a0:a1]
+    finite = m200[np.isfinite(m200)]
+    if len(finite):
+        lo = min(lo, float(finite.min()))
+        hi = max(hi, float(finite.max()))
+    span = hi - lo or 1.0
+    pad = 14
+    plot_h = height - 2 * pad
+
+    def y(v: float) -> int:
+        return int(round(pad + (1.0 - (v - lo) / span) * plot_h))
+
+    def x(k: int) -> int:
+        return int(round((k + 0.5) * width / n))
+
+    parts = [f'<svg viewBox="0 0 {width} {height}" width="100%" role="img" style="background:#101814;border-radius:8px">']
+    for key, col in (("m7", "#f0c14a"), ("m14", "#ff8a4c"), ("m25", "#d28cff"), ("m200", "#fff")):
+        sl = d[key][a0:a1]
+        pts = [f"{x(k)},{y(float(v))}" for k, v in enumerate(sl) if np.isfinite(v)]
+        if len(pts) >= 2:
+            parts.append(f'<polyline fill="none" stroke="{col}" stroke-width="1" points="{" ".join(pts)}"/>')
+    cw = max(2, int(width / n * 0.55))
+    for k in range(n):
+        col = "#3dba7a" if c[k] >= o[k] else "#e35d5d"
+        xk = x(k)
+        parts.append(f'<line x1="{xk}" y1="{y(float(l[k]))}" x2="{xk}" y2="{y(float(h[k]))}" stroke="{col}"/>')
+        top = y(float(max(o[k], c[k])))
+        bot = y(float(min(o[k], c[k])))
+        parts.append(f'<rect x="{xk - cw // 2}" y="{top}" width="{cw}" height="{max(1, bot - top)}" fill="{col}"/>')
+
+    def mark(idx: int, label: str, color: str) -> None:
+        k = idx - a0
+        if not 0 <= k < n:
+            return
+        xk = x(k)
+        parts.append(f'<line x1="{xk}" y1="{pad}" x2="{xk}" y2="{height - pad}" stroke="{color}" stroke-dasharray="3 3"/>')
+        parts.append(f'<circle cx="{xk}" cy="{y(float(c[k]))}" r="3" fill="{color}"/>')
+        anchor = "start" if k < n * 0.72 else "end"
+        dx = 4 if anchor == "start" else -4
+        parts.append(f'<text x="{xk + dx}" y="12" fill="{color}" font-size="12" text-anchor="{anchor}">{label}</text>')
+
+    mark(i, "進", "#ffb4b4")
+    if exit_i != i:
+        short_win = float(d["c"][exit_i]) < float(d["c"][i])
+        mark(exit_i, "出", "#86efac" if short_win else "#fca5a5")
+    parts.append("</svg>")
+    return "".join(parts)
 
 
 def pin_chart_hits(hits_all: list[dict], symbols: frozenset[str] | None = None) -> list[dict]:
@@ -972,6 +1146,8 @@ def dump_hits_json(
                 "30m": h.get("30m"),
                 "60m": h.get("60m"),
                 "120m": h.get("120m"),
+                "exit": h.get("exit"),
+                "exit_t": h.get("exit_t"),
             }
         )
     payload = {"period": period, "gap_pct": gap_pct, "stats": stats, "funnel": funnel, "ablation": ablation or {}, "hits": slim}
@@ -980,12 +1156,231 @@ def dump_hits_json(
     return path
 
 
+def write_month_report(
+    path: Path,
+    hits: list[dict],
+    stats: dict,
+    funnel: dict,
+    period: str,
+    *,
+    ablation: dict | None = None,
+    gap_pct: float | None = None,
+) -> Path:
+    """一個月回測：規則、60 分鐘出場的逐筆清單，每筆一張標進出的 5m 圖。不下單。"""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    gap_label = "不限" if not gap_pct else f"≤{gap_pct:g}%"
+    closed = [h for h in hits if h.get("60m") is not None and h.get("exit") is not None]
+    path60 = trade_path_stats([float(h["60m"]) for h in closed])
+    horizons_txt = []
+    for name, _bars in HORIZONS:
+        st = stats[name]
+        extra = trade_path_stats([float(h[name]) for h in hits if h.get(name) is not None])
+        horizons_txt.append(
+            f"{name}　勝率 {st['win_rate']:.1f}%　均 {st['avg']:+.2f}%　"
+            f"加總 {extra['sum']:+.2f} 個百分點　最大回撤 {extra['mdd']:.2f}　"
+            f"最差一筆 {extra['worst'] if extra['worst'] is not None else 0:+.2f}%"
+        )
+    ab_rows = []
+    if ablation:
+        order = [("all", "不限")] + [(str(int(g)), f"≤{int(g)}%") for g in GAP_PCTS]
+        for key, label in order:
+            st = ablation.get(key)
+            if not st:
+                continue
+            mark = " ←這次" if label == gap_label else ""
+            ab_rows.append(
+                "<tr>"
+                f"<td>{escape(label)}{escape(mark)}</td><td>{st['count']}</td>"
+                f"<td>{st['60m']['win_rate']:.1f}%</td>"
+                f"<td class='{_pnl_cls(st['60m']['avg'])}'>{_fmt(st['60m']['avg'])}</td>"
+                f"<td class='{_pnl_cls(st['60m']['sum'])}'>{st['60m']['sum']:+.1f}</td>"
+                "</tr>"
+            )
+    rows = []
+    cards = []
+    for n, h in enumerate(closed, 1):
+        pnl = h.get("60m")
+        rows.append(
+            "<tr>"
+            f"<td>{n}</td><td>{escape(h['symbol'])}</td><td>空</td>"
+            f"<td>{escape(hm_full(h['t']))}</td><td>{px_fmt(h['close'])}</td>"
+            f"<td>{escape(hm_full(h['exit_t']))}</td><td>{px_fmt(h['exit'])}</td>"
+            f"<td class='{_pnl_cls(pnl)}'>{_fmt(pnl)}</td>"
+            f"<td class='{_pnl_cls(h.get('15m'))}'>{_fmt(h.get('15m'))}</td>"
+            f"<td class='{_pnl_cls(h.get('30m'))}'>{_fmt(h.get('30m'))}</td>"
+            f"<td class='{_pnl_cls(h.get('120m'))}'>{_fmt(h.get('120m'))}</td>"
+            f"<td>{float(h.get('gap14') or 0):.2f}%</td>"
+            "</tr>"
+        )
+        svg = trade_svg(h["d5"], h["i"], h.get("exit_i")) if h.get("d5") is not None else ""
+        cards.append(
+            "<article class='trade-card'>"
+            f"<header class='card-header'><div><b>#{n} {escape(h['symbol'])}</b> 空 "
+            f"<span class='trade-time'>{escape(hm_full(h['t']))} 收 {px_fmt(h['close'])}"
+            f" → {escape(hm_full(h['exit_t']))} 收 {px_fmt(h['exit'])}</span></div>"
+            f"<div class='card-pnl {_pnl_cls(pnl)}'>{_fmt(pnl)}</div></header>"
+            f"{svg}"
+            "</article>"
+        )
+    data_note = "K 線區間見下方。"
+    if funnel.get("data_from") and funnel.get("data_to"):
+        data_note = (
+            f"實際抓到的 5m（含 MA200 暖機與出場）"
+            f"{hm_full(int(funnel['data_from']))} → {hm_full(int(funnel['data_to']))}。"
+        )
+        if funnel.get("data_to_min"):
+            data_note += f"各檔最晚一根裡最早的是 {hm_full(int(funnel['data_to_min']))}。"
+    late = funnel.get("late") or []
+    late_txt = "、".join(late[:30]) + ("…" if len(late) > 30 else "") if late else "無"
+    eq = _equity_svg([float(h["60m"]) for h in closed])
+    worst = path60["worst"]
+    worst_txt = "—" if worst is None else f"{worst:+.2f}%"
+    page_size = 400
+    link_items = []
+    for page_no in range(1, (len(cards) + page_size - 1) // page_size + 1):
+        first = (page_no - 1) * page_size + 1
+        last = min(page_no * page_size, len(cards))
+        link_items.append(f'<li><a href="charts-{page_no:02d}.html">#{first}–#{last}</a></li>')
+    chart_links = "\n".join(link_items) or "<li>沒有走完 60 分鐘的交易</li>"
+    html = f"""<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>幣安 5m 空頭 · {escape(period)}</title>
+<style>
+body{{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,sans-serif}}
+.page{{max-width:980px;margin:0 auto;padding:14px 12px 40px}}
+h1{{font-size:20px;margin:0 0 8px}} h2{{font-size:16px;margin:18px 0 8px}}
+.muted{{color:#8b949e;font-size:13px;line-height:1.6}}
+.summary,.trade-card{{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin:12px 0}}
+.cards{{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}}
+.card{{background:#0d1117;padding:10px 12px;border-radius:10px;min-width:108px;border:1px solid #21262d}}
+.card b{{display:block;font-size:18px;margin-top:4px}}
+table{{width:100%;border-collapse:collapse;font-size:12px}}
+th,td{{padding:5px 4px;border-bottom:1px solid #21262d;text-align:right;white-space:nowrap}}
+th:nth-child(2),td:nth-child(2),th:nth-child(4),td:nth-child(4),th:nth-child(6),td:nth-child(6){{text-align:left}}
+.card-header{{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}}
+.trade-time{{display:block;color:#8b949e;font-weight:400;font-size:12px}}
+.pnl-win{{color:#00c805}} .pnl-loss{{color:#ff5252}} .pnl-flat{{color:#8b949e}}
+.card-pnl{{font-weight:700}}
+ol{{margin:6px 0 0;padding-left:18px}} li{{margin:4px 0}}
+</style></head><body>
+<div class="page">
+<section class="summary">
+<h1>幣安 5m 空頭排列 · {escape(period)}</h1>
+<p class="muted">只回測公開 K 線，沒有下單、沒有送委託。</p>
+<h2>觸發規則</h2>
+<ol class="muted">
+<li>時間框架：5 分鐘。對照用的 15 分 K 只畫在通知裡，這次出場不看它。</li>
+<li>標的：幣安 USDT 永續，回測當下 24h 成交額前 {funnel.get('symbols', 0)} 檔（現在的排名，不是每天重排）。加密貨幣 24 小時都算，沒有台股 09:00–13:30。</li>
+<li>進場：MA7 &lt; MA14 &lt; MA25，而且前一根收在 MA200 之上、這一根收盤才跌到 MA200 之下。進場價＝這根 5m 收盤。做空。</li>
+<li>距離：跌破當下 |MA14−MA200| / MA200 {escape(gap_label)}。已在 MA200 下、只是短均排好的不算。沒有小時濾網。</li>
+<li>停損：沒有。</li>
+<li>停利：沒有。</li>
+<li>時間出場：進場那根收盤之後 60 分鐘的那根 5m 收盤價平倉。15／30／120 分鐘是同一套訊號的對照，不另外進出。</li>
+</ol>
+<p class="muted">{escape(data_note)} 讀檔失敗 {funnel.get('errors', 0)} 檔。MA200 在區間起點還沒滿 200 根的有 {len(late)} 檔：{escape(late_txt)}。</p>
+<h2>結果（60 分鐘出場）</h2>
+<div class="cards">
+<div class="card">筆數<b>{len(closed)}</b></div>
+<div class="card">勝率<b>{stats['60m']['win_rate']:.1f}%</b></div>
+<div class="card">總報酬<b class="{_pnl_cls(path60['sum'])}">{path60['sum']:+.2f}</b></div>
+<div class="card">平均<b class="{_pnl_cls(path60['avg'])}">{path60['avg']:+.2f}%</b></div>
+<div class="card">最大單筆虧<b class="pnl-loss">{worst_txt}</b></div>
+<div class="card">最大回撤<b>{path60['mdd']:.2f}</b></div>
+<div class="card">總 R<b>—</b></div>
+</div>
+<p class="muted">總報酬是每筆 60 分鐘空頭報酬直接相加（單位：百分點），每筆名目相同，可以同時持有很多筆，不是複利，也不是單一帳戶淨值。沒有停損，所以沒有 R。最大回撤是這條相加曲線從高點回落的百分點。</p>
+<p class="muted">{'<br/>'.join(escape(s) for s in horizons_txt)}</p>
+<div class="equity">{eq}</div>
+<p class="muted">上圖是各筆 60 分鐘損益依時間相加。</p>
+{"<table><thead><tr><th>MA14 離 MA200</th><th>筆數</th><th>60m 勝率</th><th>60m 均</th><th>60m 加總</th></tr></thead><tbody>" + "".join(ab_rows) + "</tbody></table>" if ab_rows else ""}
+</section>
+<section class="summary">
+<h2>逐筆（進場 → 60 分鐘出場）</h2>
+<table>
+<thead><tr><th>#</th><th>標的</th><th>方向</th><th>進場</th><th>進場價</th><th>出場</th><th>出場價</th><th>損益</th><th>15m</th><th>30m</th><th>120m</th><th>離14</th></tr></thead>
+<tbody>
+{''.join(rows) or "<tr><td colspan='12'>無</td></tr>"}
+</tbody></table>
+</section>
+<h2>K 線</h2>
+<p class="muted">每一筆一張 5m 圖，虛線標進場和 60 分鐘出場。黃 MA7、橘 MA14、紫 MA25、白 MA200。圖太多，拆成多頁。</p>
+<ul class="muted">
+{chart_links}
+</ul>
+</div></body></html>
+"""
+    path.write_text(html, encoding="utf-8")
+    for old in path.parent.glob("charts-*.html"):
+        old.unlink()
+    for page_i in range(0, len(cards), page_size):
+        chunk = cards[page_i : page_i + page_size]
+        page_no = page_i // page_size + 1
+        name = f"charts-{page_no:02d}.html"
+        first, last = page_i + 1, page_i + len(chunk)
+        page_html = f"""<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>K 線 {first}–{last}</title>
+<style>
+body{{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,sans-serif}}
+.page{{max-width:720px;margin:0 auto;padding:14px 12px 32px}}
+a{{color:#79c0ff}}
+.trade-card{{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px;margin:12px 0}}
+.card-header{{display:flex;justify-content:space-between;gap:8px;margin-bottom:8px}}
+.trade-time{{display:block;color:#8b949e;font-weight:400;font-size:12px}}
+.pnl-win{{color:#00c805}} .pnl-loss{{color:#ff5252}} .pnl-flat{{color:#8b949e}}
+.card-pnl{{font-weight:700}}
+.muted{{color:#8b949e;font-size:13px}}
+</style></head><body>
+<div class="page">
+<p class="muted"><a href="index.html">回總表</a> · 第 {page_no} 頁 · #{first}–#{last}</p>
+<p class="muted">虛線「進」是做空進場收盤，「出」是 60 分鐘後那根收盤。白線是 MA200。</p>
+{''.join(chunk)}
+</div></body></html>
+"""
+        (path.parent / name).write_text(page_html, encoding="utf-8")
+    csv_path = path.with_name("trades.csv")
+    lines = ["#,symbol,side,entry_time,entry,exit_time,exit,pnl_60m_pct,pnl_15m_pct,pnl_30m_pct,pnl_120m_pct,gap14_pct"]
+    for n, h in enumerate(closed, 1):
+        lines.append(
+            ",".join(
+                [
+                    str(n),
+                    h["symbol"],
+                    "short",
+                    hm_full(h["t"]),
+                    f"{h['close']:.10g}",
+                    hm_full(h["exit_t"]),
+                    f"{h['exit']:.10g}",
+                    "" if h.get("60m") is None else f"{h['60m']:.6f}",
+                    "" if h.get("15m") is None else f"{h['15m']:.6f}",
+                    "" if h.get("30m") is None else f"{h['30m']:.6f}",
+                    "" if h.get("120m") is None else f"{h['120m']:.6f}",
+                    f"{float(h.get('gap14') or 0):.6f}",
+                ]
+            )
+        )
+    csv_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return path
+
+
 def cmd_backtest(args) -> int:
-    days = max(1, int(args.days))
-    now = datetime.now(TZ)
-    end_ms = int(now.timestamp() * 1000)
-    start_ms = end_ms - days * 24 * 60 * 60 * 1000
-    period = f"{datetime.fromtimestamp(start_ms / 1000, TZ).strftime('%Y-%m-%d %H:%M')} → {now.strftime('%Y-%m-%d %H:%M')} ({days}d)"
+    dated = bool(getattr(args, "from_date", "") or getattr(args, "to_date", ""))
+    if dated:
+        if not args.from_date or not args.to_date:
+            print("要同時給 --from-date 和 --to-date，例如 --from-date 2026-11-03 --to-date 2026-12-02", flush=True)
+            return 2
+        start_ms, end_ms, period = taipei_range_ms(args.from_date, args.to_date)
+    else:
+        days = max(1, int(args.days))
+        now = datetime.now(TZ)
+        end_ms = int(now.timestamp() * 1000)
+        start_ms = end_ms - days * 24 * 60 * 60 * 1000
+        period = f"{datetime.fromtimestamp(start_ms / 1000, TZ).strftime('%Y-%m-%d %H:%M')} → {now.strftime('%Y-%m-%d %H:%M')} ({days}d)"
+    print("只回測，不下單。", flush=True)
     if args.symbol:
         symbols = [s.strip().upper() for s in args.symbol]
         print(f"回測指定 {len(symbols)} 個：{', '.join(symbols)}", flush=True)
@@ -994,7 +1389,7 @@ def cmd_backtest(args) -> int:
         symbols = universe(args.limit)
         print(f"回測成交額前 {len(symbols)} 檔 · {period}", flush=True)
     t0 = time.time()
-    hits_all, funnel = backtest_all(symbols, start_ms, end_ms)
+    hits_all, funnel = backtest_all(symbols, start_ms, end_ms, store_d15=not dated)
     funnel["hits_all"] = len(hits_all)
     ablation = {"all": summarize_hits(hits_all)}
     for g in GAP_PCTS:
@@ -1024,20 +1419,49 @@ def cmd_backtest(args) -> int:
         f"120m {stats['120m']['win_rate']:.1f}% 均 {stats['120m']['avg']:+.2f}%",
         flush=True,
     )
-    html_path = Path(args.html) if args.html else (PAGES if args.pages else ROOT / "output" / "binance_5m_short.html")
-    write_report(
-        html_path,
-        hits,
-        stats,
-        funnel,
-        period,
-        chart_limit=args.chart_limit,
-        ablation=ablation,
-        gap_pct=gap_pct,
-        pin_hits=pin_hits,
-    )
+    if args.html:
+        html_path = Path(args.html)
+    elif dated:
+        html_path = ROOT / "docs" / "binance-5m-short-month" / "index.html"
+    elif args.pages:
+        html_path = PAGES
+    else:
+        html_path = ROOT / "output" / "binance_5m_short.html"
+    if dated:
+        closed = [h for h in hits if h.get("60m") is not None]
+        path60 = trade_path_stats([float(h["60m"]) for h in closed])
+        worst = path60["worst"]
+        print(
+            f"60m 出場 {len(closed)} 筆　勝率 {stats['60m']['win_rate']:.1f}%　"
+            f"加總 {path60['sum']:+.2f}　均 {path60['avg']:+.2f}%　"
+            f"最差 {worst if worst is not None else 0:+.2f}%　回撤 {path60['mdd']:.2f}",
+            flush=True,
+        )
+        if funnel.get("data_from"):
+            print(
+                f"5m 覆蓋 {hm_full(int(funnel['data_from']))} → {hm_full(int(funnel['data_to']))}"
+                f"　暖機不足 {len(funnel.get('late') or [])} 檔",
+                flush=True,
+            )
+        write_month_report(html_path, hits, stats, funnel, period, ablation=ablation, gap_pct=gap_pct)
+    else:
+        write_report(
+            html_path,
+            hits,
+            stats,
+            funnel,
+            period,
+            chart_limit=args.chart_limit,
+            ablation=ablation,
+            gap_pct=gap_pct,
+            pin_hits=pin_hits,
+        )
     dump_hits_json(html_path.parent / "hits.json", hits, stats, funnel, period, ablation=ablation, gap_pct=gap_pct)
-    if args.pages or html_path.parent == PAGES.parent:
+    try:
+        under_repo = html_path.resolve().is_relative_to(ROOT.resolve())
+    except Exception:
+        under_repo = False
+    if under_repo and (args.pages or html_path.parent == PAGES.parent or dated):
         write_view_html(html_path)
     print(f"報告 {html_path}", flush=True)
     return 0
@@ -1063,7 +1487,9 @@ def main() -> int:
     p.add_argument("--dry-run", action="store_true", help="有訊號只印、不送 Telegram")
     p.add_argument("--symbol", action="append", default=[], help="只掃這些合約，可重複")
     p.add_argument("--backtest", action="store_true", help="回測近 N 天並出報告")
-    p.add_argument("--days", type=int, default=2, help="回測天數（預設 2）")
+    p.add_argument("--days", type=int, default=2, help="回測天數（預設 2；有起迄日時忽略）")
+    p.add_argument("--from-date", default="", help="回測起日 YYYY-MM-DD 台北，含當天")
+    p.add_argument("--to-date", default="", help="回測迄日 YYYY-MM-DD 台北，含當天")
     p.add_argument("--pages", action="store_true", help="寫入 docs/binance-5m-short/")
     p.add_argument("--html", default="", help="回測 HTML 路徑")
     p.add_argument("--chart-limit", type=int, default=30, help="報告圖卡最多幾張")

@@ -33,6 +33,9 @@ from watch_binance_5m_short import (  # noqa: E402
     safe_name,
     sma,
     summarize_hits,
+    taipei_range_ms,
+    trade_path_stats,
+    trade_svg,
 )
 
 
@@ -257,6 +260,30 @@ def test_forming_15m_no_lookahead() -> None:
     assert abs(k15["k15_m200"] - 100.0) < 0.3
     assert k15["d15"]["c"][-1] == 100.0
     assert k15["d15"]["c"][-1] != 50.0
+
+
+def test_taipei_range_inclusive() -> None:
+    from datetime import datetime
+
+    from watch_binance_5m_short import TZ
+
+    start_ms, end_ms, label = taipei_range_ms("2026-11-03", "2026-12-02")
+    assert "2026-11-03" in label and "2026-12-02" in label
+    assert datetime.fromtimestamp(start_ms / 1000, TZ).strftime("%Y-%m-%d %H:%M") == "2026-11-03 00:00"
+    assert datetime.fromtimestamp(end_ms / 1000, TZ).strftime("%Y-%m-%d %H:%M") == "2026-12-03 00:00"
+    assert end_ms - start_ms == 30 * 24 * 60 * 60 * 1000
+
+
+def test_trade_path_and_svg_marks() -> None:
+    stats = trade_path_stats([1.0, -3.0, 1.0])
+    assert abs(stats["sum"] - (-1.0)) < 1e-9
+    assert abs(stats["worst"] - (-3.0)) < 1e-9
+    assert abs(stats["mdd"] - 3.0) < 1e-9
+    closes = np.linspace(100.0, 90.0, 80)
+    d5 = add_mas(_bars(closes))
+    svg = trade_svg(d5, 40, 52)
+    assert "進" in svg and "出" in svg
+    assert "<rect" in svg
 
 
 if __name__ == "__main__":
