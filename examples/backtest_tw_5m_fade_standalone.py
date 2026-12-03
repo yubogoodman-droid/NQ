@@ -6,7 +6,7 @@ from __future__ import annotations
 import argparse
 import base64
 import sys
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from html import escape
 from pathlib import Path
 
@@ -128,6 +128,9 @@ def write_standalone_html(
     since: date,
     until: date,
     holidays: set[date],
+    bar_first: datetime | None = None,
+    bar_last: datetime | None = None,
+    session_days: set[date] | None = None,
 ) -> Path:
     closed = [h for h in hits if h[2] is not None]
     pnls = [h[2].pnl_pct for h in closed]
@@ -135,6 +138,34 @@ def write_standalone_html(
     stats = extra_stats(pnls, rs)
     in_window = [d for d in sorted(holidays) if since <= d <= until]
     holiday_txt = "、".join(d.isoformat() for d in in_window) or "這個區間沒有另外指定的休市日"
+    typhoon = date(2026, 10, 23)
+    if typhoon in in_window:
+        typhoon_note = "2026-10-23 颱風休市整日略過，不計入統計。"
+    else:
+        typhoon_note = "10/23 颱風只在暖機資料裡整日拿掉，不進這個統計窗。"
+    if bar_first is not None and bar_last is not None:
+        coverage = (
+            f"Yahoo 5 分 K 實際有 {bar_first.strftime('%Y-%m-%d %H:%M')}–"
+            f"{bar_last.strftime('%Y-%m-%d %H:%M')}。"
+        )
+        if bar_first.date() > since:
+            coverage += (
+                f"請求從 {since.isoformat()} 起，資料源最早只有 {bar_first.date().isoformat()}，"
+                "統計只用實際有正規盤 K 線的交易日。"
+            )
+        if session_days:
+            start = max(since, bar_first.date())
+            end = min(until, bar_last.date())
+            gaps = []
+            d = start
+            while d <= end:
+                if d.weekday() < 5 and d not in session_days and d not in holidays:
+                    gaps.append(d.isoformat())
+                d += timedelta(days=1)
+            if gaps:
+                coverage += "週一到週五沒有 5 分 K、也沒有進場的日子：" + "、".join(gaps) + "。"
+    else:
+        coverage = ""
     reason_map = {"stop": "停損", "target": "停利 2R", "eod": "當日收盤"}
 
     rules = f"""
@@ -143,7 +174,8 @@ def write_standalone_html(
 <ul>
 <li><b>週期</b>：Yahoo 5 分 K（interval=5m，includePrePost=false），非整點 5 分 K 丟掉。</li>
 <li><b>時段</b>：只留台北 09:00–13:30 正規盤（K 線時間戳 09:00 至 13:30 含）；不納入試搓／盤前集合競價。</li>
-<li><b>休市</b>：{escape(holiday_txt)}。週末沒有 5 分 K。10/23 颱風只在暖機資料裡整日拿掉，不進這個統計窗。</li>
+<li><b>休市</b>：{escape(holiday_txt)}。週末沒有 5 分 K。{escape(typhoon_note)}</li>
+<li><b>資料區間</b>：{escape(coverage) or "見下方摘要。"}</li>
 <li><b>標的</b>：TWSE／TPEX 成交額前 80，收盤價 &gt; 700 剔除；本檔實掃 {len(universe)} 檔。</li>
 <li><b>均線</b>：SMA 5／10／20／60（預設跌破 MA60）。</li>
 <li><b>空排</b>：MA5 &lt; MA10 &lt; MA20，且三條都比前一根低。</li>
@@ -154,7 +186,7 @@ def write_standalone_html(
 <li><b>進場價</b>：跌破那根的收盤價（進場根＝破線根）。</li>
 <li><b>停損</b>：max(破線根最高價, MA60) × 1.003；後續 K 的最高價觸及即出場（同根先檢查停損再檢查停利）。</li>
 <li><b>停利</b>：進場價 − 2 ×（停損 − 進場價），後續 K 的最低價觸及即出場。</li>
-<li><b>時間出場</b>：當日最後一根 5 分 K 收盤（eod）。</li>
+<li><b>時間出場</b>：當日最後一根 5 分 K 收盤（eod）。進場若就在當日最後一根，停損檢查從下一根開始，出場可能落在下一交易日開盤。</li>
 <li><b>報酬</b>：做空 (進場 − 出場)／進場。1R = 停損 − 進場。未扣手續費、證交稅、融券費。</li>
 <li><b>最大回撤</b>：依時間把每筆等權重加總，累計曲線從高點到之後低點的最大跌幅。</li>
 </ul>
@@ -270,6 +302,7 @@ th{{color:#8b949e;font-weight:600}}
 <section class="summary">
 <h1>台股 5分K 空頭排列跌破 MA60</h1>
 <p class="muted">{since.isoformat()}–{until.isoformat()} · 正規盤 09:00–13:30 · 休市略過 {escape(holiday_txt)} · 股價≤700 · {len(universe)} 檔
+<br/>{escape(coverage)}
 <br/>報酬未扣手續費與稅。只回測、不下單。</p>
 <div class="cards">
 <div class="card">訊號數<b>{stats['count']}</b></div>
@@ -315,6 +348,8 @@ def main() -> int:
     universe = resolve_universe(args)
     hits = []
     errors = 0
+    spans = []
+    session_days: set[date] = set()
     import time
 
     for i, row in enumerate(universe, 1):
@@ -325,6 +360,9 @@ def main() -> int:
             errors += 1
             time.sleep(max(0.05, args.sleep))
             continue
+        if len(df):
+            spans.append((df.index[0], df.index[-1]))
+            session_days.update(ts.date() for ts in df.index)
         if row.get("close") is None and len(df):
             row["close"] = float(df["Close"].iloc[-1])
         sigs = detect_signals(df, ma_n=DEFAULT_MA_N)
@@ -351,7 +389,6 @@ def main() -> int:
     pnls = [h[2].pnl_pct for h in closed]
     rs = [trade_r(h[2]) for h in closed]
     stats = extra_stats(pnls, rs)
-    spans = []
     print(
         f"done errors={errors} n={stats['count']} WR={stats['win_rate']:.1f}% "
         f"mean={stats['mean_pct']:+.2f}% med={stats['median_pct']:+.2f}% "
@@ -361,8 +398,6 @@ def main() -> int:
     )
     for i, (row, sig, trade, df) in enumerate(hits, 1):
         ts = df.index[sig.entry_idx]
-        if len(df):
-            spans.append((df.index[0], df.index[-1]))
         if trade is None:
             print(f"  [{i}] {row['code']} {row.get('name','')} {ts.strftime('%m-%d %H:%M')} no-trade")
             continue
@@ -373,10 +408,22 @@ def main() -> int:
             f"out {xt.strftime('%m-%d %H:%M')} {trade.exit_price:.2f} "
             f"{trade.exit_reason} {trade.pnl_pct*100:+.2f}% {trade_r(trade):+.2f}R"
         )
-    if spans:
-        print(f"bars {min(s[0] for s in spans)} → {max(s[1] for s in spans)}")
+    bar_first = min((s[0] for s in spans), default=None)
+    bar_last = max((s[1] for s in spans), default=None)
+    if bar_first is not None:
+        print(f"bars {bar_first} → {bar_last}")
 
-    out = write_standalone_html(Path(args.html), hits, universe, since=since, until=until, holidays=SKIP_HOLIDAYS)
+    out = write_standalone_html(
+        Path(args.html),
+        hits,
+        universe,
+        since=since,
+        until=until,
+        holidays=SKIP_HOLIDAYS,
+        bar_first=bar_first,
+        bar_last=bar_last,
+        session_days=session_days,
+    )
     print(f"html={out} size={out.stat().st_size}")
     return 0
 

@@ -76,6 +76,9 @@ python3 examples/watch_tw_5m_fade.py alert
 
 盤中每根 5 分 K 收盤掃一次；第一次啟動只記歷史、不洗版。TradingView 鎖定 MA60：`pinescript/tw_5m_fade_ma60.pine`。可調均線版：`pinescript/tw_5m_fade_ma_stack.pine`。
 
+近三個月（請求 2026-09-03–12-02；Yahoo 5 分 K 最早只有 2026-09-07，統計用 09-07–12-02 正規盤 09:00–13:30，略過 10/23，成交額前 80、股價 ≤700、實掃 53 檔）：**99 筆、勝率 51.5%、總報酬 +80.05%、總 R +35.41、平均 +0.81%、最大單筆虧損 −3.63%、最大回撤 −25.83%／−9.83R**（未扣手續費與稅）。同一套一個月（11-03–12-02、當時 49 檔）是 58 筆、46.6%、+36.12%、+16.53R、回撤 −10.83R。
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-5m-fade-short-9faf/docs/tw-5m-fade-3m-0903-1202/index.html
+
 近一個月（2026-11-03–12-02，正規盤 09:00–13:30，成交額前 80、股價 ≤700、實掃 49 檔）：**58 筆、勝率 46.6%、總報酬 +36.12%、總 R +16.53、平均 +0.62%、最大單筆虧損 −3.63%、最大回撤 −27.60%／−10.83R**（未扣手續費與稅）。Yahoo 5 分 K 實際涵蓋 2026-09-04–12-02，統計只計 11-03 起。
 https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-5m-fade-short-9faf/docs/tw-5m-fade-1m-1103-1202/index.html
 
