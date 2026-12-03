@@ -976,7 +976,7 @@ def write_html(
             old.unlink()
     chart_ix = pick_chart_indices(trades, max_charts=max_charts)
     pad = 3 if len(trades) >= 100 else 2
-    wy = int(extra.get("days") or 0) > 200
+    wy = bool(extra.get("with_year")) or int(extra.get("days") or 0) > 200
     for i, t in enumerate(trades, 1):
         et = hm(int(t.d["t"][t.entry_idx]), with_year=wy)
         xt = hm(int(t.d["t"][t.exit_idx]), with_year=wy)
@@ -1023,7 +1023,7 @@ def write_html(
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>{escape(str(title_scope))} 1h 假突破跌破 MA25 · {extra['days']} 天</title>
+<title>{escape(str(title_scope))} 1h 假突破跌破 MA25 · {escape(str(extra.get('window') or str(extra['days']) + ' 天'))}</title>
 <style>
 body{{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,sans-serif}}
 .page{{max-width:560px;margin:0 auto;padding:14px 12px 32px}}
@@ -1044,7 +1044,7 @@ h1{{font-size:18px;margin:0 0 6px}} .muted{{color:#8b949e;font-size:13px;line-he
 </style></head><body>
 <div class="page">
 <section class="summary">
-<h1>{escape(str(title_scope))} 1h 假突破跌破 MA25 · 近 {extra['days']} 天</h1>
+<h1>{escape(str(title_scope))} 1h 假突破跌破 MA25 · {escape(str(extra.get('window') or ('近 ' + str(extra['days']) + ' 天')))}</h1>
 <p class="muted">對齊 2026-09-29 HBAR 箱體假突破：高點離 MA25 {extra['min_ext']*100:g}～{extra.get('max_ext', 0.4)*100:g}%，
 從箱體再高出 ≥ {extra.get('min_range_break', 0.22)*100:g}%，回落 {extra['min_fail']*100:g}～{extra.get('max_fail', 0.18)*100:g}% 後，
 隔 6～18 根、右肩連 4 根壓在 MA14 下（近 2 根上影不過 MA14 +0.5%、MA14 下彎、MA7 死叉 MA14 ≥ 1%），離 MA99 ≥ 7% 且跌破量 ≥ 0.35× 均量，陰線第一次跌破 MA25（離均線 ≤ 2.5%）才算。
@@ -1071,8 +1071,10 @@ h1{{font-size:18px;margin:0 0 6px}} .muted{{color:#8b949e;font-size:13px;line-he
 
 def dump_hits(path: Path, trades: list[Trade], stats: dict, extra: dict) -> Path:
     rows = []
-    wy = int(extra.get("days") or 0) > 200
+    wy = bool(extra.get("with_year")) or int(extra.get("days") or 0) > 200
     for t in trades:
+        risk = t.stop - t.entry
+        r_mult = (t.entry - t.exit) / risk if risk > 0 else None
         rows.append(
             {
                 "symbol": t.symbol,
@@ -1084,6 +1086,7 @@ def dump_hits(path: Path, trades: list[Trade], stats: dict, extra: dict) -> Path
                 "stop": t.stop,
                 "target": t.target,
                 "pnl_pct": t.pnl_pct,
+                "r_multiple": r_mult,
                 "reason": t.reason,
                 "ext": t.signal.ext,
                 "fail": t.signal.fail,
@@ -1111,16 +1114,29 @@ def backtest_one(
     limit: int,
     end_ms: int | None = None,
     min_quote_vol: float = 0.0,
+    start_ms: int | None = None,
+    signal_end_ms: int | None = None,
 ) -> tuple[str, list[Trade], int, str, bool]:
-    raw = fetch_klines(sym, limit=limit, end_ms=end_ms, min_quote_vol=min_quote_vol)
+    fetch_end = end_ms
+    if signal_end_ms is not None:
+        fetch_end = signal_end_ms + p.time_bars * INTERVAL_MS
+    raw = fetch_klines(sym, limit=limit, end_ms=fetch_end, min_quote_vol=min_quote_vol)
     if raw is None:
         return sym, [], 0, "no data", False
     d = indicators(raw)
     cutoff = int(d["t"][-1]) - days * 24 * INTERVAL_MS
-    start = next((i for i, ts in enumerate(d["t"]) if int(ts) >= cutoff), 0)
-    sigs = detect_signals(d, start=start, p=p)
+    if start_ms is not None:
+        cutoff = max(cutoff, start_ms)
+    start = next((i for i, ts in enumerate(d["t"]) if int(ts) >= cutoff), len(d["c"]))
+    end = len(d["c"]) - 1
+    if signal_end_ms is not None:
+        end = next((i for i in range(len(d["t"]) - 1, -1, -1) if int(d["t"][i]) <= signal_end_ms), -1)
+    if start > end:
+        wy = days > 200 or start_ms is not None
+        return sym, [], 0, hm(int(d["t"][0]), with_year=wy) + " → " + hm(int(d["t"][-1]), with_year=wy), True
+    sigs = detect_signals(d, start=start, end=end, p=p)
     trades = simulate(d, sigs, p=p, symbol=sym)
-    wy = days > 200
+    wy = days > 200 or start_ms is not None
     return sym, trades, len(sigs), hm(int(d["t"][start]), with_year=wy) + " → " + hm(int(d["t"][-1]), with_year=wy), True
 
 
@@ -1136,16 +1152,25 @@ def cmd_backtest(args) -> int:
         target_r=args.target_r,
         time_bars=args.time_bars,
     )
-    end_ms: int | None = None
-    if getattr(args, "end_date", ""):
-        dt = datetime.fromisoformat(args.end_date)
+    def _ms(text: str) -> int | None:
+        if not text:
+            return None
+        dt = datetime.fromisoformat(text)
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=TZ)
-        end_ms = int(dt.timestamp() * 1000)
-    limit = max(260, args.days * 24 + 220)
+        return int(dt.timestamp() * 1000)
+
+    end_ms = _ms(getattr(args, "end_date", ""))
+    start_ms = _ms(getattr(args, "start_date", ""))
+    if start_ms is not None and end_ms is not None:
+        args.days = max(1, int((end_ms - start_ms) / INTERVAL_MS / 24) + 1)
+    fetch_end = None if end_ms is None else end_ms + p.time_bars * INTERVAL_MS
+    span_end = fetch_end or int(time.time() * 1000)
+    span_start = start_ms if start_ms is not None else span_end - args.days * 24 * INTERVAL_MS
+    limit = max(260, int((span_end - span_start) / INTERVAL_MS) + 220)
     if args.universe:
         print("載入標的…", flush=True)
-        symbols = universe(min_quote_vol=args.min_quote_vol, all_perps=end_ms is not None)
+        symbols = universe(min_quote_vol=args.min_quote_vol, all_perps=end_ms is not None or start_ms is not None)
     else:
         symbols = [s.upper() for s in (args.symbols or [args.symbol])]
     print(f"回測 {len(symbols)} 檔 1h × {limit}，近 {args.days} 天…", flush=True)
@@ -1155,9 +1180,12 @@ def cmd_backtest(args) -> int:
     span = ""
     t0 = time.time()
     workers = 1 if len(symbols) == 1 else (10 if limit > 1500 else 8)
-    hist_qv = args.min_quote_vol if (args.universe and end_ms is not None) else 0.0
+    hist_qv = args.min_quote_vol if (args.universe and (end_ms is not None or start_ms is not None)) else 0.0
     with ThreadPoolExecutor(workers) as ex:
-        futs = {ex.submit(backtest_one, s, args.days, p, limit, end_ms, hist_qv): s for s in symbols}
+        futs = {
+            ex.submit(backtest_one, s, args.days, p, limit, end_ms, hist_qv, start_ms, end_ms): s
+            for s in symbols
+        }
         done = 0
         for fut in as_completed(futs):
             done += 1
@@ -1193,9 +1221,32 @@ def cmd_backtest(args) -> int:
         "scanned": scanned or len(symbols),
         "raw_hits": raw_hits,
         "overlap_dropped": before - len(trades),
-        "start": span.split(" → ")[0] if " → " in span else "",
-        "end": span.split(" → ")[-1] if span else "",
+        "start": hm(start_ms, with_year=True) if start_ms is not None else (span.split(" → ")[0] if " → " in span else ""),
+        "end": hm(end_ms, with_year=True) if end_ms is not None else (span.split(" → ")[-1] if span else ""),
+        "with_year": bool(start_ms or end_ms or args.days > 200),
+        "window": (
+            f"{hm(start_ms, with_year=True)} → {hm(end_ms, with_year=True)}（台北）"
+            if start_ms is not None and end_ms is not None
+            else ""
+        ),
     }
+    closed = [t for t in trades if t.reason != "open"]
+    rs = []
+    for t in closed:
+        risk = t.stop - t.entry
+        if risk > 0:
+            rs.append((t.entry - t.exit) / risk)
+    equity = 0.0
+    peak = 0.0
+    mdd = 0.0
+    for t in closed:
+        equity += t.pnl_pct
+        peak = max(peak, equity)
+        mdd = min(mdd, equity - peak)
+    extra["total_r"] = float(sum(rs)) if rs else 0.0
+    extra["avg_r"] = float(np.mean(rs)) if rs else 0.0
+    extra["max_dd_sum"] = mdd
+    extra["worst_pct"] = min((t.pnl_pct for t in closed), default=0.0)
     print(
         f"{extra['symbol']} {args.days}d scanned={extra['scanned']} raw={raw_hits} "
         f"taken={stats['count']} (drop overlap {extra['overlap_dropped']}) "
@@ -1205,10 +1256,11 @@ def cmd_backtest(args) -> int:
     print(
         f"signals={stats['count']} symbols={stats['symbols']} WR={stats['closed_win_rate']:.1f}% "
         f"avg={stats['avg_pct']*100:+.2f}% total={stats['total_pct']*100:+.2f}% "
+        f"totalR={extra['total_r']:+.2f} maxDD={extra['max_dd_sum']*100:.2f}% "
         f"{stats['reasons']}",
         flush=True,
     )
-    wy = args.days > 200
+    wy = bool(extra["with_year"])
     show = trades[:40]
     for i, t in enumerate(show, 1):
         print(
@@ -1299,7 +1351,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--universe", action="store_true", help="掃幣安流動 USDT 永續（全幣種）")
     p.add_argument("--min-quote-vol", type=float, default=MIN_QUOTE_VOL, help="24h 成交額門檻，預設 500 萬")
     p.add_argument("--days", type=int, default=60)
-    p.add_argument("--end-date", default="", help="回測截止時間（ISO，預設抓最新）")
+    p.add_argument("--start-date", default="", help="只統計這時間之後的進場（ISO，台北可省略時區）")
+    p.add_argument("--end-date", default="", help="只統計這時間之前的進場（ISO）；K 線會多抓時間出場所需的後續")
     p.add_argument("--html", default="")
     p.add_argument("--pages", action="store_true", help="寫到 docs/…/index.html")
     p.add_argument("--symbol", default=DEFAULT_SYMBOL, help="回測代號（沒開 --universe 時）")
