@@ -1,3 +1,5 @@
+同一段期間改用 BingX TQQQ 永續、門檻換成百分比之後的結果，在 [TQQQ 三個月](../tqqq-gork-linear-202609/index.md)。下面這份只說明 Yahoo NQ 1 分鐘為什麼蓋不到三個月。
+
 # Gork多＋線性空｜2026-09-03 至 2026-12-02（台北）
 
 只回測，沒有下單。規則與一個月回測相同，是 `pinescript/gork_linear_combo_auto.pine` 的預設。
