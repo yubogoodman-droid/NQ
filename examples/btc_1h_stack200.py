@@ -278,6 +278,18 @@ def _fmt_ts(ts: datetime) -> str:
     return ts.strftime("%Y-%m-%d %H:%M")
 
 
+def summed_drawdown(pnls: Sequence[float]) -> float:
+    """各筆報酬依序相加後，從高點回落的最大幅度。不是複利淨值。"""
+    eq = 0.0
+    peak = 0.0
+    max_dd = 0.0
+    for p in pnls:
+        eq += float(p)
+        peak = max(peak, eq)
+        max_dd = max(max_dd, peak - eq)
+    return max_dd
+
+
 def summarize(trades: Sequence[Trade]) -> dict:
     closed = [t for t in trades if t.closed]
     pnls = [t.pnl_pct for t in closed if t.pnl_pct is not None]
@@ -291,6 +303,8 @@ def summarize(trades: Sequence[Trade]) -> dict:
         "avg": float(np.mean(pnls)) if pnls else None,
         "sum": float(np.sum(pnls)) if pnls else None,
         "net_sum": float(np.sum(pnls) - FEE_ROUND_TRIP * len(pnls)) if pnls else None,
+        "worst": float(min(pnls)) if pnls else None,
+        "max_dd": summed_drawdown(pnls) if pnls else None,
     }
 
 
@@ -525,6 +539,7 @@ def render_html(
     window_start: datetime,
     window_end: datetime,
     days: int,
+    coverage_note: str = "",
 ) -> str:
     stats = summarize(trades)
     ma7 = sma(df["close"].to_numpy(float), 7)
@@ -551,6 +566,7 @@ def render_html(
             )
         return f"""
         <article class="card">
+          <div class="row"><span>方向</span><b>做多</b></div>
           <div class="row"><span>進場</span><b>{escape(_fmt_ts(et))}　{trade.entry_price:,.2f}</b></div>
           <div class="row"><span>出場</span><b>{escape(_fmt_ts(xt) if xt else "—")}　{"" if trade.exit_price is None else f"{trade.exit_price:,.2f}"}</b></div>
           <div class="row"><span>原因</span><b>{escape(trade.reason)}</b></div>
@@ -604,6 +620,8 @@ def render_html(
     sum_txt = "—" if stats["sum"] is None else f"{stats['sum'] * 100:+.2f}%"
     net_txt = "—" if stats["net_sum"] is None else f"{stats['net_sum'] * 100:+.2f}%"
     avg_txt = "—" if stats["avg"] is None else f"{stats['avg'] * 100:+.2f}%"
+    worst_txt = "—" if stats["worst"] is None else f"{stats['worst'] * 100:+.2f}%"
+    dd_txt = "—" if stats["max_dd"] is None else f"{stats['max_dd'] * 100:.2f}%"
     cards = "\n".join(blocks)
     sum_class = "up" if stats["sum"] and stats["sum"] > 0 else "down"
     page = """<!DOCTYPE html>
@@ -645,20 +663,22 @@ def render_html(
 <body>
   <div class="page">
     <h1>BTC 1 小時　7／14／25 多頭排列上 MA200</h1>
-    <p class="muted">現貨 BTCUSDT。進場窗 __WIN_START__ → __WIN_END__（台北）。資料到最後一根已收的 1 小時 K。</p>
+    <p class="muted">現貨 BTCUSDT，24 小時都算，不是台股 09:00–13:30。進場窗 __WIN_START__ → __WIN_END__（台北）。__NOTE__</p>
     <div class="stats">
       <div class="stat">筆數<b>__CLOSED__ 平 / __OPEN__ 未平</b></div>
       <div class="stat">勝率<b>__WIN_TXT__</b></div>
       <div class="stat">平均<b>__AVG_TXT__</b></div>
       <div class="stat">加總<b class="__SUM_CLASS__">__SUM_TXT__</b></div>
       <div class="stat">扣 0.08%<b>__NET_TXT__</b></div>
+      <div class="stat">最大單筆虧損<b>__WORST_TXT__</b></div>
+      <div class="stat">最大回撤<b>__DD_TXT__</b></div>
     </div>
     <h2>規則</h2>
     <ol>
       <li>均線是收盤價的簡單移動平均。MA200 用進場窗之前的 K 線暖機。</li>
       <li>進場：前一根收盤 ≤ MA200，當根收盤 &gt; MA200，而且 MA7 &gt; MA14 &gt; MA25，收盤 &gt; MA7。進場價是該根收盤。</li>
       <li>出場：之後第一根不再是 MA7 &gt; MA14 &gt; MA25，或收盤跌破 MA200。出場價是該根收盤。收盤只碰到 MA7 下面、排列還在，不出場。</li>
-      <li>同一時間只持有一筆。報酬 = 出場價 / 進場價 − 1，未扣手續費。扣 0.08% 是另列的來回估，不是成交假設。</li>
+      <li>沒有固定停損、停利，也沒有時間出場。同一時間只持有一筆。報酬 = 出場價 / 進場價 − 1，未扣手續費。扣 0.08% 是另列的來回估，不是成交假設。最大回撤是各筆報酬依序相加後的高點回落，不是複利。</li>
       <li>每筆下面的 4 小時圖，是 1 小時通知收盤那一刻看得到的 K。進行中的那根只累計到這根 1 小時，不看後面。4 小時不參與進出場。</li>
     </ol>
     <h2>交易</h2>
@@ -676,15 +696,41 @@ def render_html(
         .replace("__AVG_TXT__", avg_txt)
         .replace("__WIN_START__", escape(_fmt_ts(window_start)))
         .replace("__WIN_END__", escape(_fmt_ts(window_end)))
+        .replace("__NOTE__", escape(coverage_note) if coverage_note else "資料到最後一根已收的 1 小時 K。")
         .replace("__CLOSED__", str(stats["closed"]))
         .replace("__OPEN__", str(stats["open"]))
         .replace("__WIN_TXT__", win_txt)
         .replace("__SUM_CLASS__", sum_class)
         .replace("__SUM_TXT__", sum_txt)
         .replace("__NET_TXT__", net_txt)
+        .replace("__WORST_TXT__", worst_txt)
+        .replace("__DD_TXT__", dd_txt)
         .replace("__CARDS__", cards)
         .replace("__REJ__", rej_html)
     )
+
+
+def _run_on_frame(
+    df: pd.DataFrame, window_start: datetime, window_end: datetime
+) -> tuple[pd.DataFrame, list[Trade], list[tuple[int, str]], datetime, datetime]:
+    """進場只看窗內。資料先裁到 window_end，出場不會用到窗之後的 K。"""
+    kept = [ts.to_pydatetime() <= window_end for ts in df.index]
+    df = df.loc[kept]
+    if df.empty:
+        raise RuntimeError("窗內沒有 K 線")
+    close, ma7, ma14, ma25, ma200 = prepare(df)
+    times = list(df.index)
+    entry_from = next((i for i, ts in enumerate(times) if ts.to_pydatetime() >= window_start), None)
+    if entry_from is None:
+        raise RuntimeError("窗內沒有 K 線")
+    entry_to = len(df) - 1
+    trades = simulate(
+        close, ma7, ma14, ma25, ma200, entry_from=entry_from, entry_to=entry_to
+    )
+    rejected = rejected_crosses(
+        close, ma7, ma14, ma25, ma200, entry_from=entry_from, entry_to=entry_to
+    )
+    return df, trades, rejected, times[entry_from].to_pydatetime(), times[entry_to].to_pydatetime()
 
 
 def run_backtest(days: int = 30) -> tuple[pd.DataFrame, list[Trade], list[tuple[int, str]], datetime, datetime]:
@@ -698,32 +744,57 @@ def run_backtest(days: int = 30) -> tuple[pd.DataFrame, list[Trade], list[tuple[
     # 4 小時 MA200 要 200 根，約 34 天。多留一點，1 小時的進出場不受影響。
     warmup_start = window_start - timedelta(days=45)
     df = load_btcusdt_1h(warmup_start, window_end)
-    close, ma7, ma14, ma25, ma200 = prepare(df)
-    times = list(df.index)
-    entry_from = next(i for i, ts in enumerate(times) if ts.to_pydatetime() >= window_start)
-    entry_to = len(df) - 1
-    trades = simulate(
-        close, ma7, ma14, ma25, ma200, entry_from=entry_from, entry_to=entry_to
-    )
-    rejected = rejected_crosses(
-        close, ma7, ma14, ma25, ma200, entry_from=entry_from, entry_to=entry_to
-    )
-    return df, trades, rejected, times[entry_from].to_pydatetime(), times[entry_to].to_pydatetime()
+    return _run_on_frame(df, window_start, window_end)
+
+
+def run_backtest_between(
+    start: datetime, end: datetime
+) -> tuple[pd.DataFrame, list[Trade], list[tuple[int, str]], datetime, datetime]:
+    """start、end 都是台北時間。end 當天含到 23:00 那根 1 小時 K。"""
+    if start.tzinfo is None or end.tzinfo is None:
+        raise ValueError("start/end 需要時區")
+    window_end = end.replace(hour=23, minute=0, second=0, microsecond=0)
+    warmup_start = start - timedelta(days=45)
+    df = load_btcusdt_1h(warmup_start, window_end)
+    return _run_on_frame(df, start, window_end)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = argparse.ArgumentParser(description="BTC 1h 多頭排列上 MA200，回測最近 N 天")
     parser.add_argument("--days", type=int, default=30)
+    parser.add_argument("--start", default=None, help="進場窗起日，台北 YYYY-MM-DD，含當天")
+    parser.add_argument("--end", default=None, help="進場窗迄日，台北 YYYY-MM-DD，含當天 23:00")
     parser.add_argument("--html", type=Path, default=None)
     args = parser.parse_args(argv)
-    df, trades, rejected, window_start, window_end = run_backtest(args.days)
+    coverage_note = ""
+    if args.start or args.end:
+        if not args.start or not args.end:
+            parser.error("--start 和 --end 要一起給")
+        start = datetime.strptime(args.start, "%Y-%m-%d").replace(tzinfo=TPE)
+        end = datetime.strptime(args.end, "%Y-%m-%d").replace(tzinfo=TPE)
+        df, trades, rejected, window_start, window_end = run_backtest_between(start, end)
+        requested_end = end.replace(hour=23, minute=0, second=0, microsecond=0)
+        if window_end < requested_end:
+            coverage_note = (
+                f"要求到 {requested_end:%Y-%m-%d %H:%M}。"
+                f"幣安日檔 BTCUSDT-1h-{requested_end:%Y-%m-%d}.zip 還沒公布，"
+                f"這次回測用到 {window_end:%Y-%m-%d %H:%M}。"
+            )
+            print(coverage_note)
+    else:
+        df, trades, rejected, window_start, window_end = run_backtest(args.days)
     stats = summarize(trades)
     print(f"窗 {window_start:%Y-%m-%d %H:%M} → {window_end:%Y-%m-%d %H:%M} 台北")
     sum_txt = "—" if stats["sum"] is None else f"{stats['sum'] * 100:+.2f}%"
     net_txt = "—" if stats["net_sum"] is None else f"{stats['net_sum'] * 100:+.2f}%"
+    avg_txt = "—" if stats["avg"] is None else f"{stats['avg'] * 100:+.2f}%"
+    worst_txt = "—" if stats["worst"] is None else f"{stats['worst'] * 100:+.2f}%"
+    dd_txt = "—" if stats["max_dd"] is None else f"{stats['max_dd'] * 100:.2f}%"
+    win_txt = "—" if stats["win_rate"] is None else f"{stats['wins']}/{stats['closed']} {stats['win_rate'] * 100:.1f}%"
     print(
-        f"平倉 {stats['closed']}  未平 {stats['open']}  "
-        f"勝 {stats['wins']}  加總 {sum_txt}  扣0.08% {net_txt}"
+        f"平倉 {stats['closed']}  未平 {stats['open']}  勝率 {win_txt}  "
+        f"加總 {sum_txt}  平均 {avg_txt}  最大單筆虧損 {worst_txt}  "
+        f"最大回撤 {dd_txt}  扣0.08% {net_txt}"
     )
     close, ma7, ma14, ma25, ma200 = prepare(df)
     for t in trades:
@@ -736,7 +807,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             f"{xt:%Y-%m-%d %H:%M} {t.exit_price:.2f}  {pnl}  {t.reason}  "
             f"高{mfe*100:+.2f}% 低{mae*100:+.2f}%"
             if xt is not None and t.exit_price is not None
-            else f"{et:%Y-%m-%d %H:%M} {t.entry_price:.2f} 未平"
+            else f"{et:%Y-%m-%d %H:%M} {t.entry_price:.2f} 未平  窗末 {float(df['close'].iloc[-1]):.2f} 浮動 {(float(df['close'].iloc[-1]) / t.entry_price - 1) * 100:+.2f}%"
         )
         i = t.entry_idx
         print(
@@ -762,7 +833,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 rejected,
                 window_start=window_start,
                 window_end=window_end,
-                days=args.days,
+                days=max(1, round((window_end - window_start).total_seconds() / 86400)),
+                coverage_note=coverage_note,
             ),
             encoding="utf-8",
         )

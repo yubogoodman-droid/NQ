@@ -20,6 +20,7 @@ from btc_1h_stack200 import (  # noqa: E402
     regime_broken,
     render_html,
     simulate,
+    summed_drawdown,
 )
 from watch_btc_1h_stack200 import pending_alerts  # noqa: E402
 
@@ -218,6 +219,11 @@ def test_report_shows_the_4h_candle_at_the_alert():
     assert "plotly" not in html.lower()
 
 
+def test_summed_drawdown_is_the_drop_from_the_peak():
+    assert summed_drawdown([0.10, -0.04, -0.03]) == 0.07
+    assert summed_drawdown([-0.02, 0.05]) == 0.02
+
+
 def test_svg_draws_candles_without_script():
     from datetime import datetime, timedelta
     from zoneinfo import ZoneInfo
@@ -256,6 +262,7 @@ if __name__ == "__main__":
     test_exit_when_close_loses_ma200()
     test_four_h_snapshot_stops_at_the_signal_close()
     test_report_shows_the_4h_candle_at_the_alert()
+    test_summed_drawdown_is_the_drop_from_the_peak()
     test_svg_draws_candles_without_script()
     test_alert_is_only_the_cross_bar()
     test_pending_alert_does_not_repeat_on_the_next_bar()
