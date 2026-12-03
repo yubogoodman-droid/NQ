@@ -62,7 +62,8 @@ def main(argv: list[str] | None = None) -> int:
     if load_end.tzinfo is None:
         load_end = load_end.replace(tzinfo=timezone.utc)
 
-    df = to_et(load_yahoo_intraday("NQ=F", "1m", load_start, load_end, chunk_days=3))
+    # 2 天一段：Yahoo 整段起點超過約 30 天會整段失敗，切短才能接到視窗內最早的 1 分 K。
+    df = to_et(load_yahoo_intraday("NQ=F", "1m", load_start, load_end, chunk_days=2))
     df15 = load_15m_history("NQ=F", "60d")
     if df.empty:
         print("no 1m data", file=sys.stderr)
