@@ -53,20 +53,45 @@ def clip_regular_session(df: pd.DataFrame, holidays: set[date] | None = None) ->
     return df.loc[keep].copy()
 
 
-def extra_stats(pnls: list[float]) -> dict:
+def _max_drawdown(steps: list[float]) -> float:
+    """累計曲線的最大回撤（負值或 0）。每筆等權重、依時間加總。"""
+    peak = 0.0
+    equity = 0.0
+    dd = 0.0
+    for step in steps:
+        equity += step
+        peak = max(peak, equity)
+        dd = min(dd, equity - peak)
+    return dd
+
+
+def trade_r(trade) -> float:
+    risk = trade.stop_price - trade.entry_price
+    if risk <= 0:
+        return 0.0
+    return (trade.entry_price - trade.exit_price) / risk
+
+
+def extra_stats(pnls: list[float], rs: list[float] | None = None) -> dict:
+    empty = {
+        "count": 0,
+        "wins": 0,
+        "win_rate": 0.0,
+        "mean_pct": 0.0,
+        "median_pct": 0.0,
+        "best_pct": 0.0,
+        "worst_pct": 0.0,
+        "total_pct": 0.0,
+        "total_r": 0.0,
+        "mean_r": 0.0,
+        "max_dd_pct": 0.0,
+        "max_dd_r": 0.0,
+    }
     n = len(pnls)
     if not n:
-        return {
-            "count": 0,
-            "wins": 0,
-            "win_rate": 0.0,
-            "mean_pct": 0.0,
-            "median_pct": 0.0,
-            "best_pct": 0.0,
-            "worst_pct": 0.0,
-            "total_pct": 0.0,
-        }
+        return empty
     arr = np.array(pnls, dtype=float)
+    rarr = np.array(rs if rs is not None else [0.0] * n, dtype=float)
     wins = int(np.sum(arr > 0))
     return {
         "count": n,
@@ -77,6 +102,10 @@ def extra_stats(pnls: list[float]) -> dict:
         "best_pct": float(arr.max() * 100.0),
         "worst_pct": float(arr.min() * 100.0),
         "total_pct": float(arr.sum() * 100.0),
+        "total_r": float(rarr.sum()),
+        "mean_r": float(rarr.mean()),
+        "max_dd_pct": float(_max_drawdown(list(arr * 100.0))),
+        "max_dd_r": float(_max_drawdown(list(rarr))),
     }
 
 
@@ -100,9 +129,12 @@ def write_standalone_html(
     until: date,
     holidays: set[date],
 ) -> Path:
-    pnls = [h[2].pnl_pct for h in hits if h[2] is not None]
-    stats = extra_stats(pnls)
-    holiday_txt = "、".join(d.isoformat() for d in sorted(holidays)) or "無"
+    closed = [h for h in hits if h[2] is not None]
+    pnls = [h[2].pnl_pct for h in closed]
+    rs = [trade_r(h[2]) for h in closed]
+    stats = extra_stats(pnls, rs)
+    in_window = [d for d in sorted(holidays) if since <= d <= until]
+    holiday_txt = "、".join(d.isoformat() for d in in_window) or "這個區間沒有另外指定的休市日"
     reason_map = {"stop": "停損", "target": "停利 2R", "eod": "當日收盤"}
 
     rules = f"""
@@ -111,7 +143,7 @@ def write_standalone_html(
 <ul>
 <li><b>週期</b>：Yahoo 5 分 K（interval=5m，includePrePost=false），非整點 5 分 K 丟掉。</li>
 <li><b>時段</b>：只留台北 09:00–13:30 正規盤（K 線時間戳 09:00 至 13:30 含）；不納入試搓／盤前集合競價。</li>
-<li><b>休市</b>：{escape(holiday_txt)} 整日略過（例如 10/23 颱風）。</li>
+<li><b>休市</b>：{escape(holiday_txt)}。週末沒有 5 分 K。10/23 颱風只在暖機資料裡整日拿掉，不進這個統計窗。</li>
 <li><b>標的</b>：TWSE／TPEX 成交額前 80，收盤價 &gt; 700 剔除；本檔實掃 {len(universe)} 檔。</li>
 <li><b>均線</b>：SMA 5／10／20／60（預設跌破 MA60）。</li>
 <li><b>空排</b>：MA5 &lt; MA10 &lt; MA20，且三條都比前一根低。</li>
@@ -123,10 +155,46 @@ def write_standalone_html(
 <li><b>停損</b>：max(破線根最高價, MA60) × 1.003；後續 K 的最高價觸及即出場（同根先檢查停損再檢查停利）。</li>
 <li><b>停利</b>：進場價 − 2 ×（停損 − 進場價），後續 K 的最低價觸及即出場。</li>
 <li><b>時間出場</b>：當日最後一根 5 分 K 收盤（eod）。</li>
-<li><b>報酬</b>：做空 (進場 − 出場)／進場。未扣手續費、證交稅、融券費。</li>
+<li><b>報酬</b>：做空 (進場 − 出場)／進場。1R = 停損 − 進場。未扣手續費、證交稅、融券費。</li>
+<li><b>最大回撤</b>：依時間把每筆等權重加總，累計曲線從高點到之後低點的最大跌幅。</li>
 </ul>
 </section>
 """
+
+    rows_html = []
+    for i, (row, sig, trade, df) in enumerate(hits, 1):
+        et = df.index[sig.entry_idx]
+        label = f"{row['code']} {row.get('name') or ''}".strip()
+        if trade is None:
+            rows_html.append(
+                f"<tr><td>{i}</td><td>{escape(et.strftime('%Y-%m-%d %H:%M'))}</td>"
+                f"<td>做空</td><td>{escape(label)}</td><td>{sig.entry_price:.2f}</td>"
+                f"<td></td><td></td><td></td><td></td><td>無模擬</td></tr>"
+            )
+            continue
+        xt = df.index[trade.exit_idx]
+        rmul = trade_r(trade)
+        cls = "pnl-win" if trade.pnl_pct > 0 else ("pnl-flat" if trade.pnl_pct == 0 else "pnl-loss")
+        rows_html.append(
+            f"<tr><td>{i}</td><td>{escape(et.strftime('%Y-%m-%d %H:%M'))}</td>"
+            f"<td>做空</td><td>{escape(label)}</td>"
+            f"<td>{trade.entry_price:.2f}</td>"
+            f"<td>{escape(xt.strftime('%m-%d %H:%M'))} {escape(reason_map.get(trade.exit_reason, trade.exit_reason))}</td>"
+            f"<td>{trade.exit_price:.2f}</td>"
+            f"<td class='{cls}'>{trade.pnl_pct*100:+.2f}%</td>"
+            f"<td class='{cls}'>{rmul:+.2f}R</td></tr>"
+        )
+    table = (
+        "<section class='rules'><h2>逐筆交易</h2>"
+        "<div class='table-wrap'><table><thead><tr>"
+        "<th>#</th><th>進場時間</th><th>方向</th><th>標的</th><th>進場價</th>"
+        "<th>出場</th><th>出場價</th><th>損益</th><th>R</th>"
+        "</tr></thead><tbody>"
+        + "".join(rows_html)
+        + "</tbody></table></div></section>"
+        if hits
+        else ""
+    )
 
     cards = []
     for i, (row, sig, trade, df) in enumerate(hits, 1):
@@ -193,6 +261,10 @@ h1{{font-size:18px;margin:0 0 6px}} h2{{font-size:15px;margin:0 0 8px}}
 .trade-detail{{background:#0d1117;padding:10px;border-radius:10px;font-size:12px;white-space:pre-wrap}}
 .empty{{text-align:center;color:#8b949e;padding:40px 12px;border:1px solid #30363d;border-radius:14px}}
 .note{{color:#8b949e;font-size:12px;margin-top:8px}}
+.table-wrap{{overflow-x:auto}}
+table{{width:100%;border-collapse:collapse;font-size:12px}}
+th,td{{border-bottom:1px solid #30363d;padding:6px 4px;text-align:left;white-space:nowrap}}
+th{{color:#8b949e;font-weight:600}}
 </style></head><body>
 <div class="page">
 <section class="summary">
@@ -206,12 +278,15 @@ h1{{font-size:18px;margin:0 0 6px}} h2{{font-size:15px;margin:0 0 8px}}
 <div class="card">中位數<b>{stats['median_pct']:+.2f}%</b></div>
 <div class="card">最好<b class="pnl-win">{stats['best_pct']:+.2f}%</b></div>
 <div class="card">最差<b class="pnl-loss">{stats['worst_pct']:+.2f}%</b></div>
-<div class="card">合計<b class="{tot_cls}">{stats['total_pct']:+.2f}%</b></div>
+<div class="card">總報酬<b class="{tot_cls}">{stats['total_pct']:+.2f}%</b></div>
+<div class="card">總 R<b class="{tot_cls}">{stats['total_r']:+.2f}R</b></div>
+<div class="card">最大回撤<b class="pnl-loss">{stats['max_dd_pct']:.2f}% / {stats['max_dd_r']:.2f}R</b></div>
 <div class="card">標的<b>{len({h[0]['code'] for h in hits}) if hits else 0}</b></div>
 </div>
-<p class="note">勝：報酬 &gt; 0。綠跌紅漲。圖上綠三角＝進場，黃叉＝出場。</p>
+<p class="note">勝：報酬 &gt; 0。1R＝停損到進場的價差。最大回撤是逐筆等權重累計。未扣手續費與稅。綠跌紅漲。圖上綠字＝進場，黃叉＝出場。</p>
 </section>
 {rules}
+{table}
 {''.join(cards) or "<div class='empty'>這段期間沒有訊號</div>"}
 </div></body></html>
 """
@@ -272,18 +347,34 @@ def main() -> int:
         time.sleep(max(0.05, args.sleep))
 
     hits.sort(key=lambda h: h[3].index[h[1].entry_idx])
-    pnls = [h[2].pnl_pct for h in hits if h[2] is not None]
-    stats = extra_stats(pnls)
+    closed = [h for h in hits if h[2] is not None]
+    pnls = [h[2].pnl_pct for h in closed]
+    rs = [trade_r(h[2]) for h in closed]
+    stats = extra_stats(pnls, rs)
+    spans = []
     print(
         f"done errors={errors} n={stats['count']} WR={stats['win_rate']:.1f}% "
         f"mean={stats['mean_pct']:+.2f}% med={stats['median_pct']:+.2f}% "
         f"best={stats['best_pct']:+.2f}% worst={stats['worst_pct']:+.2f}% "
-        f"sum={stats['total_pct']:+.2f}%"
+        f"sum={stats['total_pct']:+.2f}% totalR={stats['total_r']:+.2f} "
+        f"dd={stats['max_dd_pct']:.2f}%/{stats['max_dd_r']:.2f}R"
     )
     for i, (row, sig, trade, df) in enumerate(hits, 1):
         ts = df.index[sig.entry_idx]
-        extra = f" {trade.exit_reason} {trade.pnl_pct*100:+.2f}%" if trade else ""
-        print(f"  [{i}] {row['code']} {row.get('name','')} {ts.strftime('%m-%d %H:%M')}{extra}")
+        if len(df):
+            spans.append((df.index[0], df.index[-1]))
+        if trade is None:
+            print(f"  [{i}] {row['code']} {row.get('name','')} {ts.strftime('%m-%d %H:%M')} no-trade")
+            continue
+        xt = df.index[trade.exit_idx]
+        print(
+            f"  [{i}] {row['code']} {row.get('name','')} short "
+            f"in {ts.strftime('%Y-%m-%d %H:%M')} {trade.entry_price:.2f} "
+            f"out {xt.strftime('%m-%d %H:%M')} {trade.exit_price:.2f} "
+            f"{trade.exit_reason} {trade.pnl_pct*100:+.2f}% {trade_r(trade):+.2f}R"
+        )
+    if spans:
+        print(f"bars {min(s[0] for s in spans)} → {max(s[1] for s in spans)}")
 
     out = write_standalone_html(Path(args.html), hits, universe, since=since, until=until, holidays=SKIP_HOLIDAYS)
     print(f"html={out} size={out.stat().st_size}")
