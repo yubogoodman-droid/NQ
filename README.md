@@ -97,6 +97,11 @@ https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-dro
 一個月看圖（每筆 15m，黃菱形＝記號、綠三角＝進場、×＝出場）：
 https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-15m-expansion-c066/docs/binance/expansion-15m-20261103-1202/index.html
 
+三個月（2026-09-03 00:00 → 12-02 23:59 台北時間，同一套規則。335 檔為這次回測當下 24h 成交額 ≥ 500 萬的永續，和早上一個月那次的 259 檔不是同一張名單）：**310 筆、勝率 42.3%、等權合計 +177.7%、總 R +128.48、均筆 +0.57%、最大單筆虧損 −4.90%（ORCL）、等權累計最大回撤 42.91 個百分點**（10/29 高點 +133.2 回到 11/18 的 +90.2）。9 月 +44.4%、10 月 +81.2%、11 月 +54.5%（扣掉 PIPPIN 為 −23.2%）、12/01–12/02 −2.4%。扣掉 PIPPIN 後三個月仍約 +97.7%。未扣手續費／資金費。
+
+三個月看圖：
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-15m-expansion-c066/docs/binance/expansion-15m-20260903-1202/index.html
+
 先前兩週（2026-10-17 → 10-30，272 檔，舊版未加 BTC 濾網）：138 筆、勝率 52.2%、等權合計 +115.2%、均筆 +0.84%、中位數 +0.13%。
 
 先看圖（10-17 → 10-30）：
