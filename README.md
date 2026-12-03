@@ -68,6 +68,10 @@ https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-dro
 
 https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-ma60-limit-63a8/docs/nq-ma60-limit/span-202609/view.html
 
+同一套規則改接 BingX TQQQ 永續 `NCSKTQQQ2USD-USDT`（只讀公開 K 線、不下單）。NQ 點數門檻以 27000 換算成百分比後套在 TQQQ 價格上，不另乘 3。2026-09-03 → 2026-12-02 台北：**252 筆、勝率 30.6%、−6.32%、−3.95R**，最大回撤 −10.3%。
+
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-ma60-limit-63a8/docs/nq-ma60-limit/tqqq-202609/view.html
+
 外網（合併後）：https://yubogoodman-droid.github.io/NQ/nq-ma-reclaim/  
 現在先看圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-ma-reclaim-2484/docs/nq-ma-reclaim/view.html
 

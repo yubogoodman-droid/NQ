@@ -595,6 +595,8 @@ def simulate(
     ma60_up_min_gap: float = 25.0,
     ma60_up_buffer: float = 5.0,
     ma60_slope_bars: int = 5,
+    pct_ref: float | None = None,
+    leverage: float = 1.0,
 ) -> List[TradeResult]:
     close = df["Close"].to_numpy(float)
     high = df["High"].to_numpy(float)
@@ -620,19 +622,29 @@ def simulate(
         entry_hour = df.index[entry_idx].hour
         gap200 = float(ma200[entry_idx] - entry) if not np.isnan(ma200[entry_idx]) else 0.0
         dist60e = float(entry - ma60[entry_idx]) if not np.isnan(ma60[entry_idx]) else 0.0
+        scale = 1.0 if pct_ref is None else (entry / float(pct_ref)) * float(leverage)
+        tp_lo = ma200_tp_lo * scale
+        tp_hi = ma200_tp_hi * scale
+        tp_d60 = ma200_tp_d60 * scale
+        near_lo = ma200_near_over_lo * scale
+        near_hi = ma200_near_over_hi * scale
+        near_pts = ma200_near_pts * scale
+        up_near = ma60_up_near * scale
+        up_gap = ma60_up_min_gap * scale
+        up_buf = ma60_up_buffer * scale
         use_ma200_tp_pos = (
             use_ma200_tp
             and entry < float(ma200[entry_idx])
-            and ma200_tp_lo <= gap200 <= ma200_tp_hi
+            and tp_lo <= gap200 <= tp_hi
             and gap200 < 2.0 * risk
-            and dist60e <= -ma200_tp_d60
+            and dist60e <= -tp_d60
         )
         tgt_over_200 = (target - float(ma200[entry_idx])) if not np.isnan(ma200[entry_idx]) else 999.0
         use_ma200_near_pos = (
             use_ma200_near_tp
             and not np.isnan(ma200[entry_idx])
             and entry < float(ma200[entry_idx])
-            and ma200_near_over_lo <= tgt_over_200 <= ma200_near_over_hi
+            and near_lo <= tgt_over_200 <= near_hi
         )
 
         use_ma60_stop = False
@@ -644,9 +656,9 @@ def simulate(
         ):
             slope60 = float(ma60[entry_idx] - ma60[entry_idx - ma60_slope_bars])
             gap_struct = float(ma60[entry_idx] - stop)
-            if slope60 > 0 and abs(dist60e) <= ma60_up_near and gap_struct > ma60_up_min_gap:
+            if slope60 > 0 and abs(dist60e) <= up_near and gap_struct > up_gap:
                 use_ma60_stop = True
-                alt = float(ma60[entry_idx]) - ma60_up_buffer
+                alt = float(ma60[entry_idx]) - up_buf
                 cur_stop = max(stop, min(entry, alt))
 
         limit = min(entry_idx + hard_cap, len(df) - 1)
@@ -662,7 +674,7 @@ def simulate(
                 cur_stop = max(cur_stop, entry + trail_lock_r * risk)
 
             if use_ma60_stop and not np.isnan(ma60[k]):
-                alt = float(ma60[k]) - ma60_up_buffer
+                alt = float(ma60[k]) - up_buf
                 cur_stop = max(cur_stop, min(entry, alt))
 
             et_h = df.index[k].hour
@@ -686,7 +698,7 @@ def simulate(
             if (
                 use_ma200_near_pos
                 and not np.isnan(ma200[k])
-                and high[k] >= float(ma200[k]) - ma200_near_pts
+                and high[k] >= float(ma200[k]) - near_pts
             ):
                 exit_idx, exit_price, exit_reason = (
                     k,

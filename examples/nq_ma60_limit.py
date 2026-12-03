@@ -62,6 +62,13 @@ LIMIT_DELAY = 5
 LIMIT_BARS = 5
 
 TANGLE_PTS = 12.0
+# NQ 點數門檻換成百分比時的基準價。10 點 / 27000 ≈ 0.037%。
+NQ_POINT_REF = 27000.0
+
+
+def points_as_price(points: float, price: float, ref: float = NQ_POINT_REF, leverage: float = 1.0) -> float:
+    """把 NQ 點數換成同一百分比的價格距離。leverage=3 會再放大成 3 倍距離。"""
+    return float(points) * float(price) / float(ref) * float(leverage)
 
 
 def ribbon_width(ma5: float, ma10: float, ma20: float, ma30: float) -> float:
@@ -109,6 +116,8 @@ def detect_signals(
     tangle_pts: float = TANGLE_PTS,
     pending: Optional[List[PendingOrder]] = None,
     funnel: Optional[Dict[str, int]] = None,
+    pct_ref: Optional[float] = None,
+    leverage: float = 1.0,
 ) -> List[Signal]:
     """破 2h 低 → 半小時內 5/20 多頭 + 收盤破 MA60 → 等 5 根後回踩 MA60。"""
     close = df["Close"].to_numpy(float)
@@ -147,7 +156,12 @@ def detect_signals(
         bump("break")
         break_idx = i
         break_low = float(low[i])
-        if support - break_low < min_break_depth:
+        depth_need = (
+            min_break_depth
+            if pct_ref is None
+            else points_as_price(min_break_depth, support, pct_ref, leverage)
+        )
+        if support - break_low < depth_need:
             bump("shallow")
             i += 1
             continue
@@ -174,12 +188,17 @@ def detect_signals(
             if not (bull_stack and crossed):
                 j += 1
                 continue
+            tangle_need = (
+                tangle_pts
+                if pct_ref is None
+                else points_as_price(tangle_pts, float(close[j]), pct_ref, leverage)
+            )
             if is_tangled(
                 float(ma5[j]),
                 float(ma10[j]),
                 float(ma20[j]),
                 float(ma30[j]),
-                tangle_pts,
+                tangle_need,
             ):
                 bump("skip_tangle")
                 j += 1

@@ -16,6 +16,7 @@ from nq_ma60_limit import (  # noqa: E402
     PendingOrder,
     detect_signals,
     is_tangled,
+    points_as_price,
     simulate,
 )
 from nq_ma_reclaim import (  # noqa: E402
@@ -318,6 +319,28 @@ def test_write_html_report(tmp_path: Path | None = None) -> None:
         assert any(img_dir.glob("t01_*.png")), "expected a static trade PNG"
 
 
+def test_points_as_price_and_pct_depth() -> None:
+    assert abs(points_as_price(70, 27000) - 70.0) < 1e-9
+    assert abs(points_as_price(10, 72.0) - 72.0 * 10 / 27000) < 1e-12
+    assert abs(points_as_price(10, 72.0, leverage=3) - 3 * 72.0 * 10 / 27000) < 1e-12
+
+    n = 260
+    close = np.full(n, 72.0)
+    high = close + 0.02
+    low = close - 0.05
+    break_i = 240
+    low[break_i] = 71.90
+    close[break_i] = 71.92
+    high[break_i] = 71.94
+    df = _to_df(close, high, low)
+    raw: dict[str, int] = {}
+    detect_signals(df, funnel=raw)
+    scaled: dict[str, int] = {}
+    detect_signals(df, funnel=scaled, pct_ref=27000.0)
+    assert raw.get("deep_break", 0) == 0
+    assert scaled.get("deep_break", 0) >= 1
+
+
 def main() -> int:
     test_fill_within_five_minutes()
     test_early_retest_ignored()
@@ -326,6 +349,7 @@ def main() -> int:
     test_skip_tangled_mas()
     test_pending_at_end_of_data()
     test_write_html_report()
+    test_points_as_price_and_pct_depth()
     print("ok")
     return 0
 
