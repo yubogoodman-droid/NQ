@@ -94,6 +94,7 @@ def run_5m_backtest(
         dict.fromkeys(stock.symbol for item in universes for stock in item.candidates)
     )
     frames = _fetch_five_minute(symbols, cfg)
+    universes, days, by_day = _drop_days_without_bars(cfg, universes, frames)
 
     hits: list[BacktestHit] = []
     skipped: list[tuple[date, RankedStock, str]] = []
@@ -146,6 +147,7 @@ def run_15m_backtest(
         dict.fromkeys(stock.symbol for item in universes for stock in item.candidates)
     )
     frames = _fetch_five_minute(symbols, cfg, note="合成十五分")
+    universes, days, by_day = _drop_days_without_bars(cfg, universes, frames)
 
     hits: list[BacktestHit] = []
     skipped: list[tuple[date, RankedStock, str]] = []
@@ -216,8 +218,40 @@ def _fetch_five_minute(
     kept = {symbol: regular_session(frame) for symbol, frame in frames.items()}
     spans = [frame.index.min() for frame in kept.values() if frame is not None and not frame.empty]
     if spans:
-        print(f"五分K實際起點 {min(spans)}", flush=True)
+        first = min(spans)
+        print(f"五分K實際起點 {first}", flush=True)
+        if cfg.start is not None and cfg.start < first.date():
+            missing_end = first.date() - timedelta(days=1)
+            cfg.range_notes.append(
+                f"Yahoo 五分K只留近 60 天，實際自 {first.date().isoformat()} 起；"
+                f"{cfg.start.isoformat()}～{missing_end.isoformat()} 沒有K，無法回測"
+            )
     return kept
+
+
+def _drop_days_without_bars(
+    cfg: BacktestConfig,
+    universes: list[DayUniverse],
+    frames: dict[str, pd.DataFrame],
+) -> tuple[list[DayUniverse], list[date], dict[date, DayUniverse]]:
+    """沒有任何五分K的交易日留在備註，不當成『掃過但沒訊號』。"""
+    covered = {
+        ts.date()
+        for frame in frames.values()
+        if frame is not None and not frame.empty
+        for ts in frame.index
+    }
+    if not covered:
+        days = [item.day for item in universes]
+        return universes, days, {item.day: item for item in universes}
+    kept = [item for item in universes if item.day in covered]
+    dropped = [item.day for item in universes if item.day not in covered]
+    if dropped and not any("沒有K" in note for note in cfg.range_notes):
+        cfg.range_notes.append(
+            f"{dropped[0].isoformat()}～{dropped[-1].isoformat()} 共 {len(dropped)} 個交易日沒有五分K"
+        )
+    days = [item.day for item in kept]
+    return kept, days, {item.day: item for item in kept}
 
 
 def _kline_window(cfg: BacktestConfig) -> tuple[date | None, date | None]:

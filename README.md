@@ -48,7 +48,7 @@ python3 examples/backtest_tw_5m.py --days 10
 python3 examples/backtest_tw_15m.py --days 10
 ```
 
-報告：`docs/tw/backtest-5m-2026-11-03-12-02.html`（五分K 一個月）、`docs/tw/backtest-15m-2026-11-03-12-02.html`（十五分K 一個月）
+報告：`docs/tw/backtest-5m-2026-09-03-12-02.html`（五分K，請求 2026-09-03～12-02，Yahoo 五分K自 10-06）、`docs/tw/backtest-15m-2026-09-03-12-02.html`（十五分K，同一段）。一個月對照：`docs/tw/backtest-5m-2026-11-03-12-02.html`、`docs/tw/backtest-15m-2026-11-03-12-02.html`。
 
 ## 永豐盤中監控 → Telegram
 
