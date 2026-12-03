@@ -17,6 +17,7 @@ from tw_1h_daifa import (  # noqa: E402
     daily_bounds,
     detect_signals,
     draw_trade_png,
+    _window_calendar_note,
     filter_entry_dates,
     filter_entry_window,
     simulate,
@@ -244,6 +245,19 @@ def test_filter_entry_dates() -> None:
     assert filter_entry_dates(df, sigs, "2099-01-01", "2099-01-02") == []
 
 
+def test_window_calendar_note() -> None:
+    note = _window_calendar_note(
+        ["2026-11-06", "2026-11-09"],
+        "2026-11-06",
+        "2026-11-09",
+    )
+    assert "2026-11-06、2026-11-09" in note
+    assert "週末略過：11/7、11/8" in note
+    assert "沒有正規盤棒" not in note
+    closed = _window_calendar_note(["2026-11-06"], "2026-11-06", "2026-11-09")
+    assert "平日但沒有正規盤棒，略過：11/9" in closed
+
+
 def test_filter_and_summary() -> None:
     opens, highs, lows, closes = flat()
     paint_daifa(opens, highs, lows, closes, 70)
@@ -269,6 +283,7 @@ def main() -> int:
     test_bars_to_daily_collapses_session()
     test_draw_includes_daily_panel()
     test_filter_entry_dates()
+    test_window_calendar_note()
     test_filter_and_summary()
     print("ok")
     return 0

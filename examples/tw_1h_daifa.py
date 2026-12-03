@@ -21,7 +21,7 @@ import sys
 import tempfile
 import time
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, timedelta
 from html import escape
 from pathlib import Path
 from typing import Dict, List, Optional, Sequence
@@ -722,6 +722,31 @@ def _png_data_uri(df: pd.DataFrame, trade: TradeResult, trade_no: int, label: st
     return f"data:image/png;base64,{encoded}"
 
 
+def _window_calendar_note(sessions: Sequence[str], start: str = "", end: str = "") -> str:
+    sess = "、".join(sessions) if sessions else "（這段沒有任何 60 分 K）"
+    parts = [f"這段 Yahoo 60 分 K 有出現的交易日：{sess}。"]
+    if not start or not end:
+        return "".join(parts)
+    start_d = datetime.strptime(start, "%Y-%m-%d").date()
+    end_d = datetime.strptime(end, "%Y-%m-%d").date()
+    present = set(sessions)
+    weekends: List[str] = []
+    closed: List[str] = []
+    day = start_d
+    while day <= end_d:
+        label = f"{day.month}/{day.day}"
+        if day.weekday() >= 5:
+            weekends.append(label)
+        elif day.isoformat() not in present:
+            closed.append(label)
+        day += timedelta(days=1)
+    if weekends:
+        parts.append(f"週末略過：{'、'.join(weekends)}。")
+    if closed:
+        parts.append(f"平日但沒有正規盤棒，略過：{'、'.join(closed)}。")
+    return "".join(parts)
+
+
 def write_embed_html(
     path: Path,
     hits: List[TwHit],
@@ -730,6 +755,8 @@ def write_embed_html(
     date: str,
     sessions: Sequence[str],
     funnel: Optional[Dict[str, int]] = None,
+    start: str = "",
+    end: str = "",
 ) -> Path:
     """單一 HTML，K 線圖以 data URI 內嵌。報酬未扣手續費與證交稅。"""
     trades = [h.trade for h in hits]
@@ -744,16 +771,19 @@ def write_embed_html(
         chosen = max(pool, key=lambda t: pick(t.pnl_pct))
         hit = next(h for h in hits if h.trade is chosen)
         ts = hit.df.index[chosen.entry_idx]
-        return (
+        text = (
             f"{hit.row['code']} {hit.row['name']} {ts.strftime('%m-%d %H:%M')} "
             f"{chosen.exit_reason} {chosen.pnl_pct * 100:+.2f}%"
         )
+        tied = sum(1 for t in pool if abs(t.pnl_pct - chosen.pnl_pct) < 1e-9)
+        if tied > 1:
+            text += f"（另有 {tied - 1} 筆同報酬）"
+        return text
 
     best = _extreme(trades, lambda p: p)
     worst = _extreme(trades, lambda p: -p)
     best_c = _extreme(closed, lambda p: p) if closed else "—"
     worst_c = _extreme(closed, lambda p: -p) if closed else "—"
-    sess = "、".join(sessions) if sessions else "（這段沒有任何 60 分 K）"
     fun = funnel or {}
     ranked = [r for r in universe if not r.get("pinned")]
     pinned = [r for r in universe if r.get("pinned")]
@@ -802,7 +832,7 @@ def write_embed_html(
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1"/>
-<title>台股 1h 達發多 · 兩週回測</title>
+<title>台股 1h 達發多</title>
 <style>
 body{{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,sans-serif}}
 .page{{max-width:560px;margin:0 auto;padding:14px 12px 32px}}
@@ -840,8 +870,7 @@ ol{{margin:6px 0 0;padding-left:1.2em;color:#c9d1d9;font-size:13px;line-height:1
 <li>停利：沒有。</li>
 <li>時間出場：進場之後第 5 個時段收盤才出，用那根收盤價。當天 13:00 那根算第 1 個。資料還沒走到第 5 個收盤就標成未平，出場價用最後一根收盤。</li>
 </ol>
-<p class="muted">這段 Yahoo 60 分 K 有出現的交易日：{escape(sess)}。
-10/17、10/18、10/24、10/25 是週末。10/23 若上面沒有列出，就是當天沒有正規盤棒（颱風休市）。</p>
+<p class="muted">{escape(_window_calendar_note(sessions, start, end))}</p>
 <h2>統計</h2>
 <p class="muted">全部訊號 {all_stats['n']} 筆（含未平 {len(opened)} 筆）。勝率以報酬 &gt; 0 計算，打平不算贏。
 未平的報酬是最後一根收盤對進場價，不是已實現。</p>
@@ -854,7 +883,7 @@ ol{{margin:6px 0 0;padding-left:1.2em;color:#c9d1d9;font-size:13px;line-height:1
 <p class="muted">最好：{escape(best)}<br/>最差：{escape(worst)}</p>
 <p class="muted">只算已出場（停損或第 5 個收盤）{closed_stats['n']} 筆：勝率 {closed_stats['wr']:.1f}%、平均 {closed_stats['avg']:+.2f}%、中位數 {closed_stats['med']:+.2f}%。
 最好：{escape(best_c)}。最差：{escape(worst_c)}。
-漏斗是整段下載的認定次數，不是只算這兩週：開盤 {fun.get('opens', 0)} → 進場 {fun.get('entry', 0)}
+漏斗是整段下載的認定次數，不是只算這個進場窗：開盤 {fun.get('opens', 0)} → 進場 {fun.get('entry', 0)}
 · 沒跳空 {fun.get('no_gap', 0)} · 前收已在均線上 {fun.get('prev_above', 0)}
 · 沒整根站上 {fun.get('not_above_ma60', 0)} · 沒有多頭排列 {fun.get('no_stack', 0)}</p>
 </section>
@@ -1109,7 +1138,15 @@ def main(argv=None) -> int:
             period_label += f" · 股價<{price_cap:g}"
         if args.embed:
             out = write_embed_html(
-                html_path, hits, universe, period_label, date, sessions, funnel=funnel
+                html_path,
+                hits,
+                universe,
+                period_label,
+                date,
+                sessions,
+                funnel=funnel,
+                start=args.start,
+                end=args.end,
             )
         else:
             out = write_tw_html(html_path, hits, universe, period_label, date, funnel=funnel)
