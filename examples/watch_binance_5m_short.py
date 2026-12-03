@@ -329,13 +329,13 @@ def summarize_hits(hits: list[dict]) -> dict:
     return stats
 
 
-def get_json(path: str, params=None, retries: int = 5):
+def get_json(path: str, params=None, retries: int = 8):
     last = None
     for i in range(retries):
         try:
-            r = SESSION.get(BASE + path, params=params, timeout=20)
-            if r.status_code == 429:
-                time.sleep(1.3 * (i + 1))
+            r = SESSION.get(BASE + path, params=params, timeout=25)
+            if r.status_code in (418, 429):
+                time.sleep(min(12.0, 0.8 * (2**i)))
                 continue
             r.raise_for_status()
             return r.json()
@@ -389,7 +389,7 @@ def fetch_klines_range(sym: str, interval: str, interval_ms: int, start_ms: int,
     rows_by_t: dict[int, list] = {}
     cursor = int(start_ms)
     end_ms = int(end_ms)
-    for _ in range(48):
+    for _ in range(80):
         if cursor >= end_ms:
             break
         batch = get_json(
@@ -1421,6 +1421,8 @@ def cmd_backtest(args) -> int:
     )
     if args.html:
         html_path = Path(args.html)
+        if not html_path.is_absolute():
+            html_path = ROOT / html_path
     elif dated:
         html_path = ROOT / "docs" / "binance-5m-short-month" / "index.html"
     elif args.pages:

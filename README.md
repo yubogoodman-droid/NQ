@@ -95,6 +95,7 @@ python3 examples/watch_binance_5m_short.py --backtest --days 2 --pages --gap 2
 
 # 指定台北日期（只回測，不下單）。預設 ≤3%，成交額前 100
 python3 examples/watch_binance_5m_short.py --backtest --from-date 2026-11-03 --to-date 2026-12-02 --limit 100
+python3 examples/watch_binance_5m_short.py --backtest --from-date 2026-09-03 --to-date 2026-12-02 --limit 100 --html docs/binance-5m-short-3m/index.html
 
 # 單元測試（不打幣安）
 python3 examples/test_watch_binance_5m_short.py
@@ -105,8 +106,11 @@ MA14 離 MA200：≤1% 265 筆、≤2% 300、≤3% 311、≤4% 314。持有 30 �
 
 2026-11-03 → 12-02（台北，含兩端）、同一套規則、60 分鐘收盤出場：**5224 筆、勝率 50.2%、加總 +224.95 個百分點、平均 +0.04%**。沒有停損，所以沒有 R。最大單筆虧 **−21.06%**（EULUSDT 11-30 07:05），相加曲線最大回撤 **190.27** 個百分點。K 線有抓到暖機（11-02 05:40 起）和出場（到 12-03 02:25）；ANTUSDT 在 11-03 開盤時 MA200 未滿，第一筆是 11-18。
 
+2026-09-03 → 12-02、同一套、今天的成交額前 100：**15896 筆、勝率 48.9%、加總 +126.49 個百分點、平均 +0.01%**。最大單筆虧 **−26.25%**（AGTUSDT 09-30 17:10），最大回撤 **337.04** 個百分點。九月 −239.7，十月 +52.8，十一月 +270.4，十二月前兩天 +43.1。暖機從 09-02 05:40 抓到，出場到 12-03 02:25。ANTUSDT 第一筆 11-18，MSTUUSDT 第一筆 10-13。
+
 預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-5m-short-align-5ca1/docs/binance-5m-short/view.html  
-一個月逐筆與圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-5m-short-align-5ca1/docs/binance-5m-short-month/index.html
+一個月逐筆與圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-5m-short-align-5ca1/docs/binance-5m-short-month/index.html  
+三個月逐筆與圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-5m-short-align-5ca1/docs/binance-5m-short-3m/index.html
 
 ## 幣安黏帶三幕 Telegram
 
