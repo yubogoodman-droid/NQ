@@ -46,7 +46,17 @@ def _naive_ts(ts):
     return t.replace(tzinfo=None)
 
 
-def save_png(df: pd.DataFrame, signal, trade, path: Path, title: str, *, window=None, source_df=None) -> Path:
+def save_png(
+    df: pd.DataFrame,
+    signal,
+    trade,
+    path: Path,
+    title: str,
+    *,
+    window=None,
+    source_df=None,
+    time_fmt: str = "%H:%M",
+) -> Path:
     p = signal.pattern
     assert isinstance(p, FakeBreakdownPattern)
     src = source_df if source_df is not None else df
@@ -103,6 +113,11 @@ def save_png(df: pd.DataFrame, signal, trade, path: Path, title: str, *, window=
     if ma_lows:
         y0 = min(y0, min(ma_lows))
         y1 = max(y1, max(ma_highs))
+    y0 = min(y0, signal.stop_loss, signal.entry)
+    y1 = max(y1, signal.target, signal.entry)
+    if trade is not None:
+        y0 = min(y0, trade.exit_price)
+        y1 = max(y1, trade.exit_price)
     pad = (y1 - y0) * 0.04 or 1
     ax.set_ylim(y0 - pad, y1 + pad)
 
@@ -127,6 +142,7 @@ def save_png(df: pd.DataFrame, signal, trade, path: Path, title: str, *, window=
             s=50,
             c="#69f0ae" if trade.pnl_points > 0 else "#ff5252",
             zorder=6,
+            label="出場",
         )
     ax.axhline(signal.stop_loss, color="#ff5252", ls=":", lw=1, alpha=0.7)
     ax.axhline(signal.target, color="#00c805", ls=":", lw=1, alpha=0.7)
@@ -142,7 +158,7 @@ def save_png(df: pd.DataFrame, signal, trade, path: Path, title: str, *, window=
     )
     ticks = list(range(0, len(w), max(1, len(w) // 6)))
     axv.set_xticks(ticks)
-    axv.set_xticklabels([_naive_ts(w.index[i]).strftime("%H:%M") for i in ticks], color="#c9d1d9")
+    axv.set_xticklabels([_naive_ts(w.index[i]).strftime(time_fmt) for i in ticks], color="#c9d1d9")
     fig.savefig(path, dpi=140, bbox_inches="tight", facecolor=fig.get_facecolor())
     plt.close(fig)
     return path
