@@ -281,6 +281,13 @@ class LinearShortParams:
     min_lower_wick: float = 3.0
     wick_body_ratio: float = 3.0
     wick_range_ratio: float = 0.55
+    # 把 NQ 點數門檻換成價格百分比後再用。0 表示仍用上面的點數。
+    price_pct: bool = False
+    min_peak_dist_pct: float = 0.0
+    near_ma200_pct: float = 0.0
+    min_lower_wick_pct: float = 0.0
+    stop_buf_pct: float = 0.0
+    wick_floor_pct: float = 0.0
 
 
 def long_lower_wick(
@@ -292,11 +299,12 @@ def long_lower_wick(
     min_lower_wick: float = 3.0,
     wick_body_ratio: float = 3.0,
     wick_range_ratio: float = 0.55,
+    floor: float = 0.25,
 ) -> bool:
-    body = max(abs(close - open_), 0.25)
+    body = max(abs(close - open_), floor)
     body_bot = min(open_, close)
     lower = body_bot - low
-    bar_range = max(high - low, 0.25)
+    bar_range = max(high - low, floor)
     return lower >= min_lower_wick and (
         lower >= wick_body_ratio * body or lower / bar_range >= wick_range_ratio
     )
@@ -428,13 +436,23 @@ def run_linear_short(
                     )
                     if broke:
                         bump("break_ma20")
-                        peak_dist_ok = (
-                            not np.isnan(peak_high)
-                            and not np.isnan(peak_ma200)
-                            and (peak_high - peak_ma200) >= p.min_peak_dist
-                        )
-                        if peak_dist_ok:
+                        if p.price_pct:
+                            need = float(peak_ma200) * p.min_peak_dist_pct
+                            peak_dist_ok = (
+                                not np.isnan(peak_high)
+                                and not np.isnan(peak_ma200)
+                                and peak_ma200 > 0
+                                and (peak_high - peak_ma200) >= need
+                            )
+                            stop = float(peak_high * (1.0 + p.stop_buf_pct))
+                        else:
+                            peak_dist_ok = (
+                                not np.isnan(peak_high)
+                                and not np.isnan(peak_ma200)
+                                and (peak_high - peak_ma200) >= p.min_peak_dist
+                            )
                             stop = float(peak_high + p.stop_buf)
+                        if peak_dist_ok:
                             sig = Signal(
                                 entry_idx=i,
                                 entry_price=float(c[i]),
@@ -506,14 +524,28 @@ def run_linear_short(
         elif l[i] <= ma200[i]:
             reason = "ma200"
             exit_price = float(c[i])
-        elif (l[i] >= ma200[i] and (l[i] - ma200[i]) <= p.near_ma200) and long_lower_wick(
-            o[i], h[i], l[i], c[i],
-            min_lower_wick=p.min_lower_wick,
-            wick_body_ratio=p.wick_body_ratio,
-            wick_range_ratio=p.wick_range_ratio,
-        ):
-            reason = "wick"
-            exit_price = float(c[i])
+        else:
+            if p.price_pct:
+                near_band = (
+                    ma200[i] > 0
+                    and l[i] >= ma200[i]
+                    and (l[i] - ma200[i]) <= ma200[i] * p.near_ma200_pct
+                )
+                wick_floor = max(float(c[i]) * p.wick_floor_pct, 1e-8)
+                min_wick = float(c[i]) * p.min_lower_wick_pct
+            else:
+                near_band = l[i] >= ma200[i] and (l[i] - ma200[i]) <= p.near_ma200
+                wick_floor = 0.25
+                min_wick = p.min_lower_wick
+            if near_band and long_lower_wick(
+                o[i], h[i], l[i], c[i],
+                min_lower_wick=min_wick,
+                wick_body_ratio=p.wick_body_ratio,
+                wick_range_ratio=p.wick_range_ratio,
+                floor=wick_floor,
+            ):
+                reason = "wick"
+                exit_price = float(c[i])
 
         if not np.isnan(ma120[i]) and l[i] <= ma120[i]:
             hit_ma120 = True
@@ -712,6 +744,10 @@ def hour_bar_index(window: pd.DataFrame, ts) -> int:
 def _fit_price_ylim(ax, window: pd.DataFrame, extra: Sequence[float] = ()) -> tuple[float, float]:
     lo = float(window["Low"].min())
     hi = float(window["High"].max())
+    mid = max(abs(hi), abs(lo), 1.0)
+    # NQ 維持 90／3 點；價格在千點以下時，按 27000 的 3 倍比例縮，避免 TQQQ 圖被拉平。
+    scale = 1.0 if mid >= 1000 else mid / 27000.0 * 3.0
+    slack = 90.0 * scale
     for v in extra:
         if v is None:
             continue
@@ -721,10 +757,10 @@ def _fit_price_ylim(ax, window: pd.DataFrame, extra: Sequence[float] = ()) -> tu
             continue
         if np.isnan(fv):
             continue
-        if lo - 90 <= fv <= hi + 90:
+        if lo - slack <= fv <= hi + slack:
             lo = min(lo, fv)
             hi = max(hi, fv)
-    pad = max(3.0, (hi - lo) * 0.10)
+    pad = max(3.0 * scale, (hi - lo) * 0.10)
     ax.set_ylim(lo - pad, hi + pad)
     return lo - pad, hi + pad
 
@@ -786,12 +822,21 @@ def _save_price_volume_fig(fig, path: Path) -> Path:
     return path
 
 
+def _pnl_label(trade: TradeResult, *, as_pct: bool) -> str:
+    if as_pct:
+        ret = 0.0 if trade.entry_price == 0 else trade.pnl_points / trade.entry_price * 100.0
+        return f"{ret:+.2f}%"
+    sign = "+" if trade.pnl_points >= 0 else ""
+    return f"{sign}{trade.pnl_points:.1f}pt"
+
+
 def draw_trade_png(
     df: pd.DataFrame,
     trade: TradeResult,
     path: Path,
     trade_no: int,
     df_1h: pd.DataFrame | None = None,
+    pnl_as_pct: bool = False,
 ) -> Path:
     """一分 K：進場附近 + 已收盤 1H 水平段。"""
     _setup_mpl()
@@ -857,10 +902,13 @@ def draw_trade_png(
 
     et = df.index[trade.entry_idx]
     xt = df.index[trade.exit_idx]
-    sign = "+" if trade.pnl_points >= 0 else ""
+    if pnl_as_pct and sig.peak_ma200:
+        dist_txt = f"{sig.peak_dist / sig.peak_ma200 * 100:.2f}%"
+    else:
+        dist_txt = f"{sig.peak_dist:.0f}"
     ax.set_title(
         f"一分K  #{trade_no}  {et.strftime('%m-%d %H:%M')} → {xt.strftime('%H:%M')}  "
-        f"{trade.exit_reason}  {sign}{trade.pnl_points:.1f}pt  峰距{sig.peak_dist:.0f}",
+        f"{trade.exit_reason}  {_pnl_label(trade, as_pct=pnl_as_pct)}  峰距{dist_txt}",
         color="#e8f0ea",
         fontsize=11,
     )
@@ -878,6 +926,7 @@ def draw_hourly_png(
     path: Path,
     trade_no: int,
     df_1h: pd.DataFrame | None = None,
+    pnl_as_pct: bool = False,
 ) -> Path | None:
     """獨立一小時 K：整點對齊、完整小時棒，不跟一分圖疊在同一張。"""
     hourly = _hourly_ohlc(df, df_1h)
@@ -925,10 +974,9 @@ def draw_hourly_png(
             zorder=6,
         )
     axh.axhline(trade.stop_price, color="#7f1d1d", ls=":", lw=1.0, alpha=0.8)
-    sign = "+" if trade.pnl_points >= 0 else ""
     axh.set_title(
         f"一小時K  #{trade_no}  {et.strftime('%m-%d %H:%M')} → {xt.strftime('%m-%d %H:%M')}  "
-        f"{trade.exit_reason}  {sign}{trade.pnl_points:.1f}pt",
+        f"{trade.exit_reason}  {_pnl_label(trade, as_pct=pnl_as_pct)}",
         color="#e8f0ea",
         fontsize=11,
     )
@@ -961,16 +1009,33 @@ def write_html_report(
     funnel: Optional[Dict[str, int]] = None,
     embed_images: bool = False,
     df_1h: pd.DataFrame | None = None,
+    pnl_as_pct: bool = False,
+    tz_label: str = "ET",
+    rules_line: str | None = None,
+    note: str | None = None,
 ) -> Path:
     stats = summarize_trades(trades)
-    pnls = [t.pnl_points for t in trades]
+    if pnl_as_pct:
+        pnls = [
+            0.0 if t.entry_price == 0 else t.pnl_points / t.entry_price * 100.0
+            for t in trades
+        ]
+    else:
+        pnls = [t.pnl_points for t in trades]
     out = Path(path)
     out.parent.mkdir(parents=True, exist_ok=True)
     img_dir = out.parent / "img"
 
-    reason_bits = []
-    for r, info in stats.get("by_reason", {}).items():
-        reason_bits.append(f"{r} {info['n']}筆 {info['pnl']:+.1f}")
+    reason_sum: Dict[str, float] = {}
+    reason_n: Dict[str, int] = {}
+    for t, pnl in zip(trades, pnls):
+        reason_n[t.exit_reason] = reason_n.get(t.exit_reason, 0) + 1
+        reason_sum[t.exit_reason] = reason_sum.get(t.exit_reason, 0.0) + pnl
+    unit = "%" if pnl_as_pct else ""
+    reason_bits = [
+        f"{r} {reason_n[r]}筆 {reason_sum[r]:+.2f}{unit}" if pnl_as_pct else f"{r} {reason_n[r]}筆 {reason_sum[r]:+.1f}"
+        for r in sorted(reason_n)
+    ]
     reason_line = " · ".join(reason_bits) if reason_bits else "無成交"
 
     if img_dir.exists():
@@ -990,7 +1055,7 @@ def write_html_report(
             "stop": "tag-sl",
         }.get(t.exit_reason, "tag-time")
         name_1m = _trade_img_name(df, t, i, "1m")
-        png_1m = draw_trade_png(df, t, img_dir / name_1m, i, df_1h=df_1h)
+        png_1m = draw_trade_png(df, t, img_dir / name_1m, i, df_1h=df_1h, pnl_as_pct=pnl_as_pct)
         src_1m = _img_data_uri(png_1m) if embed_images else f"img/{escape(name_1m)}"
         charts = (
             "<div class='chart-block'>"
@@ -1000,7 +1065,7 @@ def write_html_report(
             "</div>"
         )
         name_1h = _trade_img_name(df, t, i, "1h")
-        png_1h = draw_hourly_png(df, t, img_dir / name_1h, i, df_1h=df_1h)
+        png_1h = draw_hourly_png(df, t, img_dir / name_1h, i, df_1h=df_1h, pnl_as_pct=pnl_as_pct)
         if png_1h is not None:
             src_1h = _img_data_uri(png_1h) if embed_images else f"img/{escape(name_1h)}"
             charts += (
@@ -1014,22 +1079,34 @@ def write_html_report(
         rt = t.signal.retest_idx
         peak_t = df.index[pt].strftime("%m-%d %H:%M") if 0 <= pt < len(df) else "?"
         retest_t = df.index[rt].strftime("%m-%d %H:%M") if 0 <= rt < len(df) else "?"
+        if pnl_as_pct and t.entry_price:
+            pnl_txt = f"{t.pnl_points / t.entry_price * 100:+.2f}%"
+            risk_txt = f"{risk / t.entry_price * 100:.2f}%"
+            dist_txt = (
+                f"{t.signal.peak_dist / t.signal.peak_ma200 * 100:.2f}%"
+                if t.signal.peak_ma200
+                else "—"
+            )
+        else:
+            pnl_txt = f"{t.pnl_points:+.1f} pts"
+            risk_txt = f"{risk:.1f} pts"
+            dist_txt = f"{t.signal.peak_dist:.0f}"
         cards.append(
             "<article class='trade-card'>"
             "<header class='card-header'>"
             f"<div class='card-title'><span class='trade-no'>#{i} · 空</span>"
             f"<span class='trade-time'>{escape(et.strftime('%Y-%m-%d %H:%M'))} → {escape(xt.strftime('%m-%d %H:%M'))}</span></div>"
-            f"<div class='card-pnl {cls}'>{t.pnl_points:+.1f} pts</div>"
+            f"<div class='card-pnl {cls}'>{pnl_txt}</div>"
             "</header>"
             "<div class='tags'>"
             f"<span class='tag {reason_cls}'>{escape(t.exit_reason)}</span>"
             f"<span class='tag tag-info'>1m</span>"
             f"<span class='tag tag-info'>1h</span>"
-            f"<span class='tag tag-info'>峰距 {t.signal.peak_dist:.0f}</span>"
+            f"<span class='tag tag-info'>峰距 {dist_txt}</span>"
             "</div>"
             "<pre class='trade-detail'>"
             f"entry {t.entry_price:.2f}\n"
-            f"stop  {t.stop_price:.2f}  （風險 {risk:.1f} pts）\n"
+            f"stop  {t.stop_price:.2f}  （風險 {risk_txt}）\n"
             f"exit  {t.exit_price:.2f}  {t.exit_reason}\n"
             f"4H高 {t.signal.peak_high:.2f} @ {peak_t}  MA200當時 {t.signal.peak_ma200:.2f}\n"
             f"回測MA10 @ {retest_t}\n"
@@ -1056,12 +1133,29 @@ def write_html_report(
 
     start = df.index[0].strftime("%Y-%m-%d %H:%M") if len(df) else ""
     end = df.index[-1].strftime("%Y-%m-%d %H:%M") if len(df) else ""
-    total_cls = "pnl-win" if stats["total_points"] >= 0 else "pnl-loss"
-    dollars = stats["total_points"] * POINT_VALUE - stats["count"] * COMMISSION_RT
-    note = (
-        "<p class='muted'>每筆交易兩張圖：上面一分K，下面一小時K"
-        "（Yahoo 原生、整點對齊、不切半根）。一分圖灰線是已收盤小時收盤。</p>"
-    )
+    total = float(sum(pnls))
+    total_cls = "pnl-win" if total >= 0 else "pnl-loss"
+    total_txt = f"{total:+.2f}%" if pnl_as_pct else f"{total:+.1f}"
+    total_name = "總報酬" if pnl_as_pct else "總點數"
+    if pnl_as_pct:
+        money = "報酬是每筆 (進場−出場)/進場 的單利加總，未扣手續費"
+    else:
+        dollars = stats["total_points"] * POINT_VALUE - stats["count"] * COMMISSION_RT
+        money = f"1 口約 {dollars:+.0f} USD（含來回佣 5）"
+    if note is None:
+        note_html = (
+            "<p class='muted'>每筆交易兩張圖：上面一分K，下面一小時K"
+            "（Yahoo 原生、整點對齊、不切半根）。一分圖灰線是已收盤小時收盤。</p>"
+        )
+    else:
+        note_html = f"<p class='muted'>{escape(note)}</p>"
+    if rules_line is None:
+        rules_html = (
+            "多頭排列創四小時高 → 回測MA10不過高 → 破MA20做空（不追一根灌穿MA30的長黑）。"
+            "峰距MA200至少 100 點。停損四小時高，摸到MA120移保本；停利 MA200 / 靠近長下影。"
+        )
+    else:
+        rules_html = escape(rules_line)
     html = f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"/>
@@ -1099,16 +1193,16 @@ h1{{font-size:18px;margin:0 0 6px}}
 <div class="page">
 <section class="summary">
 <h1>{escape(symbol)} 線性空</h1>
-{note}
-<p class="muted">{escape(period)} · {escape(start)} → {escape(end)} ET · bars={len(df)}</p>
-<p class="muted">多頭排列創四小時高 → 回測MA10不過高 → 破MA20做空（不追一根灌穿MA30的長黑）。峰距MA200至少 100 點。停損四小時高，摸到MA120移保本；停利 MA200 / 靠近長下影。</p>
+{note_html}
+<p class="muted">{escape(period)} · {escape(start)} → {escape(end)} {escape(tz_label)} · bars={len(df)}</p>
+<p class="muted">{rules_html}</p>
 <div class="cards">
 <div class="card">筆數<b>{stats['count']}</b></div>
 <div class="card">勝率<b>{stats['win_rate']:.1f}%</b></div>
-<div class="card">總點數<b class="{total_cls}">{stats['total_points']:+.1f}</b></div>
+<div class="card">{total_name}<b class="{total_cls}">{total_txt}</b></div>
 <div class="card">勝/負<b>{stats['wins']}/{stats['count']-stats['wins']}</b></div>
 </div>
-<p class="muted">{escape(reason_line)} · 1 口約 {dollars:+.0f} USD（含來回佣 5）</p>
+<p class="muted">{escape(reason_line)} · {escape(money)}</p>
 {funnel_line}
 <div class="equity">{_equity_svg(pnls)}</div>
 </section>

@@ -303,6 +303,42 @@ def test_no_same_bar_exit() -> None:
     assert trades[0].exit_idx > entry or trades[0].exit_reason == "eod"
 
 
+def test_price_pct_scales_point_thresholds() -> None:
+    df = _make_valid_setup(after="ma200")
+    scaled = df.copy()
+    for col in ("Open", "High", "Low", "Close"):
+        scaled[col] = scaled[col] / 400.0
+    base = LinearShortParams(
+        hold_ma30_on_break=False,
+        be_at_ma120=False,
+        require_above_ma200=False,
+    )
+    funnel: dict = {}
+    assert not run_linear_short(scaled, base, funnel=funnel)
+    assert funnel.get("skip_dist", 0) >= 1
+    loose = LinearShortParams(
+        price_pct=True,
+        min_peak_dist_pct=0.002,
+        near_ma200_pct=15.0 / 27000.0 * 3.0,
+        min_lower_wick_pct=3.0 / 27000.0 * 3.0,
+        wick_floor_pct=0.25 / 27000.0 * 3.0,
+        hold_ma30_on_break=False,
+        be_at_ma120=False,
+        require_above_ma200=False,
+    )
+    trades = run_linear_short(scaled, loose)
+    assert trades
+    assert trades[0].exit_reason == "ma200"
+    tight = LinearShortParams(
+        price_pct=True,
+        min_peak_dist_pct=0.50,
+        hold_ma30_on_break=False,
+        be_at_ma120=False,
+        require_above_ma200=False,
+    )
+    assert not run_linear_short(scaled, tight)
+
+
 def test_write_html_report() -> None:
     df = _make_valid_setup(after="ma200")
     trades = run_linear_short(df)
@@ -332,6 +368,7 @@ def main() -> int:
     test_skip_pierce_ma30_and_be_at_ma120()
     test_skip_small_peak_dist()
     test_cancel_on_new_high()
+    test_price_pct_scales_point_thresholds()
     test_no_same_bar_exit()
     test_write_html_report()
     print("ok")
