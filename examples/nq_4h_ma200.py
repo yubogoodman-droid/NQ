@@ -163,9 +163,9 @@ def as_tpe(ts):
     return ts.tz_convert(TPE)
 
 
-def risk_stats(trades: Sequence) -> dict:
+def risk_stats(trades: Sequence, *, exit_order: Optional[Sequence] = None) -> dict:
     """點數與 R。R 用進場到初始停損，回撤用平倉後的累計曲線。"""
-    ordered = sorted(trades, key=lambda t: t.exit_idx)
+    ordered = list(exit_order) if exit_order is not None else sorted(trades, key=lambda t: t.exit_idx)
     rs: List[float] = []
     pnls: List[float] = []
     for t in ordered:
@@ -713,9 +713,10 @@ def _render_trade_cards(
     prefix: str = "t",
     tag: str = "1m+5m",
     bar_minutes: int = 1,
+    start_no: int = 1,
 ) -> str:
     cards: List[str] = []
-    for i, t in enumerate(trades, 1):
+    for i, t in enumerate(trades, start_no):
         et = df.index[t.entry_idx]
         xt = df.index[t.exit_idx]
         bt = df.index[t.signal.break_idx]
@@ -777,10 +778,20 @@ def write_html_report(
     m5_df: Optional[pd.DataFrame] = None,
     m5_trades: Optional[List[TradeResult]] = None,
     m5_funnel: Optional[Dict[str, int]] = None,
+    earlier_df: Optional[pd.DataFrame] = None,
+    earlier_trades: Optional[List[TradeResult]] = None,
 ) -> Path:
-    stats = summarize_trades(trades)
-    risk = risk_stats(trades)
-    pnls = [t.pnl_points for t in trades]
+    earlier_trades = list(earlier_trades or [])
+    if earlier_df is not None and earlier_trades:
+        paired = [(as_tpe(earlier_df.index[t.exit_idx]), t) for t in earlier_trades]
+        paired += [(as_tpe(df.index[t.exit_idx]), t) for t in trades]
+        paired.sort(key=lambda item: item[0])
+        ordered = [t for _, t in paired]
+    else:
+        ordered = sorted(trades, key=lambda t: t.exit_idx)
+    stats = summarize_trades(ordered)
+    risk = risk_stats(ordered, exit_order=ordered)
+    pnls = [t.pnl_points for t in ordered]
     q_bits = [f"Q{q} {info['n']}筆 {info['pnl']:+.1f}" for q, info in stats.get("by_quality", {}).items()]
     q_line = " · ".join(q_bits) if q_bits else "無品質分組"
     out = Path(path)
@@ -788,7 +799,23 @@ def write_html_report(
     if img_dir.exists():
         for old in img_dir.glob("*.png"):
             old.unlink()
-    cards = _render_trade_cards(df, trades, out)
+    earlier_cards = ""
+    if earlier_df is not None and earlier_trades:
+        earlier_cards = (
+            "<section class='summary'><h1>五分 K · 一分 K 還沒有的日子</h1>"
+            "<p class='muted'>同一套規則換成五分根數：4 小時 = 48 根，一小時內 = 12 根，出場 6 根（30 分鐘）。"
+            "一分 K 開始之後改回一分規則，這裡不重複列。</p></section>"
+            + _render_trade_cards(
+                earlier_df, earlier_trades, out, prefix="e", tag="5m", bar_minutes=5
+            )
+        )
+    cards = _render_trade_cards(df, trades, out, start_no=len(earlier_trades) + 1)
+    one_min_head = ""
+    if earlier_cards:
+        one_min_head = (
+            "<section class='summary'><h1>一分 K · 有一分資料之後</h1>"
+            "<p class='muted'>跟最近一個月同一套：1 分站上 MA200，再等五分多頭，30 分鐘出場。</p></section>"
+        )
     extra_html = _five_minute_section(m5_df, m5_trades or [], out, m5_funnel or {})
     funnel_line = ""
     if funnel:
@@ -855,6 +882,8 @@ h1{{font-size:18px;margin:0 0 6px}}
 {funnel_line}
 <div class="equity">{_equity_svg(pnls)}</div>
 </section>
+{earlier_cards}
+{one_min_head}
 {cards or "<div class='empty'>這段期間沒有破4h後一小時內站上 MA200 的訊號</div>"}
 {extra_html}
 </div>
@@ -1107,7 +1136,9 @@ def cmd_backtest(args) -> int:
         if end_tpe <= start_tpe:
             print("--to 必須不早於 --from", file=sys.stderr)
             return 2
-        load_start = start_tpe.astimezone(timezone.utc) - timedelta(days=1)
+        # 一分 K 只留約 30 天。從要求日起一天一天空轉會把 9 月全打成拒絕。
+        earliest_1m = datetime.now(timezone.utc) - timedelta(days=32)
+        load_start = max(start_tpe.astimezone(timezone.utc) - timedelta(days=1), earliest_1m)
         load_end = min(
             datetime.now(timezone.utc) + timedelta(minutes=1),
             end_tpe.astimezone(timezone.utc) + timedelta(hours=6),
@@ -1144,6 +1175,50 @@ def cmd_backtest(args) -> int:
     print("funnel", funnel)
     _print_trades(df, trades)
 
+    earlier_df = None
+    earlier_trades: List[TradeResult] = []
+    if window is not None and as_tpe(df.index[0]) - window[0] > timedelta(days=2):
+        one_start = as_tpe(df.index[0])
+        print(f"load 5m period=60d before {one_start:%Y-%m-%d %H:%M} 台北", file=sys.stderr)
+        # 指定起點若早於 60 天，Yahoo 會整段拒絕；period=60d 才能拿到它還留著的最早五分 K。
+        raw5 = load_yfinance(args.symbol, "5m", "60d")
+        if raw5 is not None and len(raw5):
+            earlier_df = to_et(raw5)
+            print(
+                f"5m bars={len(earlier_df)} "
+                f"{as_tpe(earlier_df.index[0]):%Y-%m-%d %H:%M} → "
+                f"{as_tpe(earlier_df.index[-1]):%Y-%m-%d %H:%M} 台北",
+                file=sys.stderr,
+            )
+            gap_funnel: Dict[str, int] = {}
+            sig5 = detect_signals(
+                earlier_df,
+                four_hour_bars=48,
+                reclaim_window=12,
+                min_entry_gap=6,
+                funnel=gap_funnel,
+            )
+            earlier_trades = entries_between(
+                earlier_df,
+                simulate(earlier_df, sig5, max_hold=6),
+                window[0],
+                one_start,
+            )
+            print("5m gap funnel", gap_funnel, "kept", len(earlier_trades))
+            _print_trades(earlier_df, earlier_trades)
+            paired = [(as_tpe(earlier_df.index[t.exit_idx]), t) for t in earlier_trades]
+            paired += [(as_tpe(df.index[t.exit_idx]), t) for t in trades]
+            paired.sort(key=lambda item: item[0])
+            ordered = [t for _, t in paired]
+            stats = summarize_trades(ordered)
+            risk = risk_stats(ordered, exit_order=ordered)
+            print(
+                f"combined trades={stats['count']} WR={stats['win_rate']:.1f}% "
+                f"pnl={stats['total_points']:+.1f} avg={stats['avg']:+.1f} "
+                f"totalR={risk['total_r']:+.3f} avgR={risk['avg_r']:+.3f} "
+                f"maxLoss={risk['max_loss']:+.1f} maxDD={risk['max_dd']:.1f} maxDDR={risk['max_dd_r']:.3f}"
+            )
+
     m5_df, m5_trades, m5_funnel = None, [], {}
     m5_line = ""
     if window is None:
@@ -1163,11 +1238,21 @@ def cmd_backtest(args) -> int:
     if window is not None:
         data_from = as_tpe(df.index[0]).strftime("%Y-%m-%d %H:%M")
         data_to = as_tpe(df.index[-1]).strftime("%Y-%m-%d %H:%M")
-        verdict = (
-            f"要求進場日是 {from_date} 到 {to_date}（台北，含兩端）。"
-            f"Yahoo 一分 K 實際 {data_from} → {data_to} 台北，更早的一分 K 沒有。"
-            "只回測、沒有下單。規則沒改：多單，30 分鐘出場。"
-        )
+        if earlier_df is not None:
+            m5_from = as_tpe(earlier_df.index[0]).strftime("%Y-%m-%d %H:%M")
+            verdict = (
+                f"要求進場日是 {from_date} 到 {to_date}（台北，含兩端）。只回測、沒有下單。"
+                f"一分 K 實際 {data_from} → {data_to} 台北。"
+                f"更早改用五分 K 同一套，五分實際 {m5_from} 台北起。"
+                f"{from_date} 到五分開始之前沒有資料。"
+                f"五分補 {len(earlier_trades)} 筆，一分 {len(trades)} 筆，有一分之後不跟五分重複。"
+            )
+        else:
+            verdict = (
+                f"要求進場日是 {from_date} 到 {to_date}（台北，含兩端）。"
+                f"Yahoo 一分 K 實際 {data_from} → {data_to} 台北，更早的一分 K 沒有。"
+                "只回測、沒有下單。規則沒改：多單，30 分鐘出場。"
+            )
     elif stats["count"] == 0:
         verdict = "這段樣本有破 4h 低，但一小時內沒等到 1m 站上 MA200 且五分也多頭。"
     elif any(abs(t.signal.break_low - 30372.25) < 0.3 for t in trades):
@@ -1197,11 +1282,13 @@ def cmd_backtest(args) -> int:
             trades,
             args.symbol,
             period_label,
-            funnel=funnel,
+            funnel=None if earlier_trades else funnel,
             verdict=verdict,
             m5_df=m5_df,
             m5_trades=m5_trades,
             m5_funnel=m5_funnel,
+            earlier_df=earlier_df,
+            earlier_trades=earlier_trades,
         )
         print(f"html={out}")
         if getattr(args, "pages", False):

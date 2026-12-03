@@ -54,18 +54,22 @@ python3 examples/nq_ma_reclaim.py alert
 
 2026-11-03 → 12-02（台北）只回測、不下單。Yahoo 一分 K 實際從 **11/04 00:00 台北** 才有，**11/03 整天沒有資料**。這段 **2 筆、勝率 0%、−89.2 點（−0.36R）**，最大單筆虧損 −49.2、最大回撤 89.2 點。兩筆都是多單、30 分鐘時間出場：11/06 22:45 台北 −49.2、11/20 16:15 台北 −40.0。漏斗：破 4h 低 97 次，一分條件到 30 次，五分也多頭只有 2 次。
 
+2026-09-03 → 12-02（台北）沿用同一套，只回測、不下單。Yahoo 五分 K 從 **09/24 12:05 台北** 才有，**09/03–09/24 中午沒有資料**；一分 K 這次從 **11/04 22:28 台北** 才有。五分先補 12 筆，有一分之後的 2 筆跟上面一個月同一筆，不重複。合計 **14 筆、勝率 57.1%、−15.0 點（+0.62R）**，最大單筆虧損 −161、最大回撤 250.2 點。比最近一個月的 −89.2 點、−0.36R 接近打平，是因為 09/24–11/02 的五分單合計約 +74 點；回撤主要在最後三筆（11/02 −161、11/06 −49.2、11/20 −40）。09/29 仍在，14:30 台北進場 +5.5。
+
 ```bash
 python3 examples/nq_4h_ma200.py backtest --period 8d --pages
 python3 examples/nq_4h_ma200.py backtest --period 30d --pages
 python3 examples/nq_4h_ma200.py backtest --period 90d --pages
 python3 examples/nq_4h_ma200.py backtest --from 2026-11-03 --to 2026-12-02 --pages
+python3 examples/nq_4h_ma200.py backtest --from 2026-09-03 --to 2026-12-02 --pages
 python3 examples/nq_4h_ma200.py alert --dry-run --once
 python3 examples/nq_4h_ma200.py alert
 python3 examples/test_nq_4h_ma200.py
 ```
 
 預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/view.html  
-11/03–12/02：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/2026-11-03_2026-12-02/view.html
+11/03–12/02：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/2026-11-03_2026-12-02/view.html  
+09/03–12/02：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/2026-09-03_2026-12-02/view.html
 
 ## 台股成交額前 100 · 同一套破底翻（一週）
 
