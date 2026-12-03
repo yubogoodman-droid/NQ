@@ -237,16 +237,51 @@ def _span_label(days: int) -> str:
     return f"近 {days} 天"
 
 
-def run_backtest(symbol: str, days: int, risk: float, html_path: str, fee_rate: float) -> int:
+def _window(days: int, start: str, end: str) -> tuple[pd.Timestamp, pd.Timestamp, str, int]:
+    """回傳（含）起始、（不含）結束、標題、要抓的小時數。日期是台北日曆日。"""
+
+    now = pd.Timestamp.now(tz="UTC")
+    if start or end:
+        if not start or not end:
+            raise SystemExit("指定區間要同時給 --start 和 --end，例如 2026-11-03 2026-12-02")
+        start_ts = pd.Timestamp(start, tz=TPE)
+        end_exclusive = pd.Timestamp(end, tz=TPE) + pd.Timedelta(days=1)
+        if end_exclusive <= start_ts:
+            raise SystemExit("--end 要比 --start 晚")
+        warmup = start_ts.tz_convert("UTC") - pd.Timedelta(hours=48)
+        hours = max(1, int((now - warmup).total_seconds() // 3600) + 2)
+        return start_ts, end_exclusive, f"{start} 至 {end}", hours
+    end_exclusive = now
+    start_ts = end_exclusive - pd.Timedelta(days=days)
+    return start_ts, end_exclusive, _span_label(days), days * 24 + 48
+
+
+def run_backtest(
+    symbol: str,
+    days: int,
+    risk: float,
+    html_path: str,
+    fee_rate: float,
+    start: str = "",
+    end: str = "",
+) -> int:
     from rollover.report import write_report
     from rollover.strategy import detect_rollover_shorts, simulate_shorts
 
-    hours = days * 24 + 48
-    print(f"抓 {symbol} 近 {days} 天，多留 2 天讓月初的 5 分結構成形", flush=True)
+    cutoff, until, span, hours = _window(days, start, end)
+    print(f"抓 {symbol}，區間 {span}（台北），多留 2 天讓開頭的 5 分結構成形", flush=True)
     df5 = fetch_klines(symbol, "5m", hours)
     df1 = fetch_klines(symbol, "1m", hours)
-    cutoff = df1.index[-1] - pd.Timedelta(days=days)
-    signals = [sig for sig in detect_rollover_shorts(df5, df1) if sig.timestamp >= cutoff]
+    print(
+        f"5 分 {fmt_time(df5.index[0])} → {fmt_time(df5.index[-1])}，"
+        f"1 分 {fmt_time(df1.index[0])} → {fmt_time(df1.index[-1])}",
+        flush=True,
+    )
+    signals = [
+        sig
+        for sig in detect_rollover_shorts(df5, df1)
+        if cutoff <= sig.timestamp < until
+    ]
     trades = simulate_shorts(df1, signals)
     out = Path(html_path)
     stats = write_report(
@@ -258,15 +293,26 @@ def run_backtest(symbol: str, days: int, risk: float, html_path: str, fee_rate: 
         risk_usdt=risk,
         fee_rate=fee_rate,
         cutoff=cutoff,
-        span_label=_span_label(days),
+        span_label=span,
         phone_asset_base=_phone_asset_base(out.parent),
+        until=until,
     )
     print(
         f"{stats['count']} 筆  勝率 {stats['win_rate']:.1f}%  "
-        f"合計 {stats['total_r']:+.2f}R  "
+        f"合計 {stats['total_r']:+.2f}R  平均 {stats['avg_r']:+.2f}R  "
         f"毛損益 {stats['gross_usdt']:+.0f} USDT  "
-        f"扣費後 {stats['net_usdt']:+.0f} USDT"
+        f"扣費後 {stats['net_usdt']:+.0f} USDT  "
+        f"最大單筆 {stats['worst_net_usdt']:+.0f} USDT  "
+        f"最大回撤 {stats['max_dd_usdt']:.0f} USDT"
     )
+    print(f"報告區間 {stats['start']} → {stats['end']}")
+    for i, trade in enumerate(trades, start=1):
+        sig = trade.signal
+        print(
+            f"#{i} {fmt_time(sig.timestamp)} → {fmt_time(trade.exit_time)}  "
+            f"空 {sig.kind}  進 {px(sig.entry)}  出 {px(trade.exit_price)}  "
+            f"{trade.exit_reason}  {trade.pnl_per_unit:+.4f}/張"
+        )
     print(f"圖在 {out.resolve()}")
     return 0
 
@@ -279,14 +325,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--watch", action="store_true", help="每根 1 分收盤再看一次")
     parser.add_argument("--demo", action="store_true", help="不打網路，用 54.85 那段合成 K 證明抓得到")
     parser.add_argument("--backtest", action="store_true", help="回測並寫出每筆 K 線圖")
-    parser.add_argument("--days", type=int, default=30, help="回測天數，預設 30")
+    parser.add_argument("--days", type=int, default=30, help="回測天數，預設 30。有 --start/--end 時不用")
+    parser.add_argument("--start", default="", help="回測起始日（台北，含），例如 2026-11-03")
+    parser.add_argument("--end", default="", help="回測結束日（台北，含），例如 2026-12-02")
     parser.add_argument("--html", default="", help="回測報告路徑")
     parser.add_argument("--fee", type=float, default=0.0005, help="單邊吃單費率，預設 0.05%")
     args = parser.parse_args(argv)
 
     if args.backtest:
-        html_path = args.html or f"docs/soxs-rollover-{args.days}d/index.html"
-        return run_backtest(args.symbol, args.days, args.risk, html_path, args.fee)
+        if args.start or args.end:
+            html_path = args.html or f"docs/soxs-rollover-{args.start.replace('-', '')}-{args.end.replace('-', '')}/index.html"
+        else:
+            html_path = args.html or f"docs/soxs-rollover-{args.days}d/index.html"
+        return run_backtest(args.symbol, args.days, args.risk, html_path, args.fee, args.start, args.end)
 
     seen: set[tuple] = set()
     while True:

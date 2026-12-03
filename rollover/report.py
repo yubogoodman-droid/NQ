@@ -27,6 +27,7 @@ def write_report(
     cutoff: pd.Timestamp,
     span_label: str = "近一個月",
     phone_asset_base: str = "",
+    until: pd.Timestamp | None = None,
 ) -> dict:
     """寫出摘要、權益曲線，以及每筆交易一張 5 分 K。回傳統計。"""
 
@@ -35,6 +36,8 @@ def write_report(
     img_dir.mkdir(parents=True, exist_ok=True)
     frame5 = _ohlcv(df5)
     month5 = frame5.loc[frame5.index >= cutoff]
+    if until is not None and len(month5):
+        month5 = month5.loc[month5.index < until]
     rows = [_trade_row(trade, risk_usdt, fee_rate) for trade in trades]
     stats = _stats(rows, month5 if len(month5) else frame5)
     _draw_equity(rows, img_dir / "equity.png", symbol)
@@ -104,6 +107,8 @@ def _stats(rows: list[dict], month5: pd.DataFrame) -> dict:
     equity = np.cumsum([0.0] + [row["net"] for row in rows])
     peak = np.maximum.accumulate(equity)
     max_dd = float((equity - peak).min()) if len(equity) else 0.0
+    nets = [row["net"] for row in rows]
+    rs = [row["r"] for row in rows]
     by_reason: dict[str, dict] = {}
     for key in ("target", "lock", "stop", "time"):
         picked = [row for row in rows if row["reason_key"] == key]
@@ -133,6 +138,10 @@ def _stats(rows: list[dict], month5: pd.DataFrame) -> dict:
         "gross_usdt": gross,
         "fees_usdt": sum(row["fee"] for row in rows),
         "net_usdt": net,
+        "avg_net_usdt": (net / count) if count else 0.0,
+        "avg_r": (sum(rs) / count) if count else 0.0,
+        "worst_net_usdt": min(nets) if nets else 0.0,
+        "worst_r": min(rs) if rs else 0.0,
         "max_dd_usdt": max_dd,
         "by_reason": by_reason,
         "cash": bucket(False),
@@ -224,7 +233,7 @@ img{{width:100%;display:block;border-radius:10px}}
 <div class="card">合計<b>{stats['total_r']:+.2f}R</b></div>
 <div class="card">淨損益<b class="{net_cls}">{stats['net_usdt']:+.0f}</b></div>
 </div>
-<p class="muted">毛損益 {stats['gross_usdt']:+.0f} USDT，手續費 {stats['fees_usdt']:.0f}，淨值最大回撤 {stats['max_dd_usdt']:.0f} USDT。<br/>
+<p class="muted">毛損益 {stats['gross_usdt']:+.0f} USDT，手續費 {stats['fees_usdt']:.0f}，平均每筆 {stats['avg_net_usdt']:+.0f} USDT（{stats['avg_r']:+.2f}R），最大單筆虧損 {stats['worst_net_usdt']:+.0f} USDT（{stats['worst_r']:+.2f}R），淨值最大回撤 {stats['max_dd_usdt']:.0f} USDT。<br/>
 {html.escape(reasons) or "這段沒有進場"}<br/>
 現貨時段 {cash['n']} 筆、勝率 {cash['win_rate']:.0f}%、{cash['net']:+.0f} USDT。休市 {off['n']} 筆、勝率 {off['win_rate']:.0f}%、{off['net']:+.0f} USDT。</p>
 <h2>淨損益曲線</h2>
@@ -266,12 +275,16 @@ def _draw_overview(df5: pd.DataFrame, trades: list[ShortTrade], path: Path, symb
         if idx < 0 or idx >= len(df5):
             continue
         win = trade.pnl_per_unit > 0
-        ax.scatter([idx], [trade.signal.entry], s=18, color="#3dba7a" if win else "#e35d5d", marker="v", zorder=4)
+        color = "#3dba7a" if win else "#e35d5d"
+        ax.scatter([idx], [trade.signal.entry], s=18, color=color, marker="v", zorder=4)
+        exit_idx = int(df5.index.searchsorted(trade.exit_time, side="right")) - 1
+        if 0 <= exit_idx < len(df5):
+            ax.scatter([exit_idx], [trade.exit_price], s=16, color=color, marker="x", zorder=4)
     step = max(1, len(df5) // 6)
     ticks = list(range(0, len(df5), step))
     ax.set_xticks(ticks)
     ax.set_xticklabels([_fmt(df5.index[i])[5:16] for i in ticks], rotation=20, ha="right")
-    ax.set_title(f"{symbol}  5 分收盤  ·  倒三角是放空進場", color="#e8f0ea", fontsize=12)
+    ax.set_title(f"{symbol}  5 分收盤  ·  倒三角進場、叉出場", color="#e8f0ea", fontsize=12)
     ax.set_ylabel("價格", color="#8aa193")
     _style_ax(ax)
     fig.tight_layout(pad=0.5)
