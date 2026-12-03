@@ -48,6 +48,8 @@ END = datetime(2026, 10, 31, 0, 0, tzinfo=TZ)  # 含 10/30 全天，不含 10/31
 OUT = Path("docs/binance/ma-ribbon-15m-20261017-20261030.html")
 HORIZON_LABEL = {1: "15m", 2: "30m", 4: "1h", 8: "2h", 16: "4h", 32: "8h"}
 HEADLINE_H = 16  # 程式沒有停損停利；摘要用持有 16 根（4 小時）收盤
+JPEG_DPI = 70
+JPEG_QUALITY = 58
 
 
 def fetch_klines_through_now(sym: str) -> dict | None:
@@ -183,7 +185,7 @@ def chart_png(row: SignalRow, d: dict) -> str:
     ax.legend(loc="upper left", fontsize=6, frameon=False, labelcolor="#c8d5cc", ncol=8)
     fig.tight_layout(pad=0.35)
     buf = io.BytesIO()
-    fig.savefig(buf, format="jpg", dpi=70, pil_kwargs={"quality": 58}, facecolor=fig.get_facecolor())
+    fig.savefig(buf, format="jpg", dpi=JPEG_DPI, pil_kwargs={"quality": JPEG_QUALITY}, facecolor=fig.get_facecolor())
     plt.close(fig)
     return base64.b64encode(buf.getvalue()).decode("ascii")
 
@@ -235,8 +237,28 @@ def drawdown(trades: list[dict]) -> tuple[float, float]:
     return equity, worst
 
 
+def slice_stats(trades: list[dict], start: datetime, end: datetime) -> dict:
+    """依訊號時間切一段。end 不含。"""
+    a = int(start.timestamp() * 1000)
+    b = int(end.timestamp() * 1000)
+    sub = [t for t in trades if a <= t["row"].time_ms < b]
+    if not sub:
+        return {"n": 0, "wr": 0.0, "avg": 0.0, "med": 0.0, "sum": 0.0, "dd": 0.0, "worst": 0.0}
+    pn = np.array([t["pnl"] for t in sub], dtype=float)
+    total, dd = drawdown(sub)
+    return {
+        "n": len(sub),
+        "wr": float((pn > 0).mean() * 100.0),
+        "avg": float(pn.mean()),
+        "med": float(np.median(pn)),
+        "sum": total,
+        "dd": dd,
+        "worst": float(pn.min()),
+    }
+
+
 def main() -> int:
-    global START, END, OUT
+    global START, END, OUT, JPEG_DPI, JPEG_QUALITY
     from examples.backtest_15m_ribbon import universe
 
     p = argparse.ArgumentParser(description="固定日期回測 15 分五均線穿越。只讀 K 線，不下單。")
@@ -308,6 +330,31 @@ def main() -> int:
     )
     if failed:
         print("仍無資料:", ", ".join(failed), flush=True)
+    month_cuts: list[tuple[str, datetime, datetime]] = []
+    y, m = START.year, START.month
+    while True:
+        month_start = datetime(y, m, 1, tzinfo=TZ)
+        month_end = datetime(y + (m == 12), 1 if m == 12 else m + 1, 1, tzinfo=TZ)
+        left, right = max(month_start, START), min(month_end, END)
+        if left < right:
+            month_cuts.append((f"{left:%m-%d} → {(right - timedelta(minutes=15)):%m-%d}", left, right))
+        if month_end >= END:
+            break
+        y, m = (y + 1, 1) if m == 12 else (y, m + 1)
+    prior_a, prior_b = datetime(2026, 11, 3, tzinfo=TZ), datetime(2026, 12, 3, tzinfo=TZ)
+    if START <= prior_a and END >= prior_b:
+        month_cuts.append(("11-03 → 12-02（對照先前一個月）", prior_a, prior_b))
+    month_rows = []
+    for label, a, b in month_cuts:
+        st = slice_stats(trades, a, b)
+        month_rows.append((label, st))
+        print(
+            f"  分段 {label}: n={st['n']} 勝率 {st['wr']:.1f}% 均 {st['avg']:+.3f}% "
+            f"合計 {st['sum']:+.2f}pp 回撤 {st['dd']:.2f}pp 最差 {st['worst']:+.2f}%",
+            flush=True,
+        )
+    if len(trades) > 1800:
+        JPEG_DPI, JPEG_QUALITY = 56, 40
     rows = [t["row"] for t in trades]
     print("畫圖…", flush=True)
     images = []
@@ -406,6 +453,23 @@ def main() -> int:
     ):
         tds = "".join(f"<td>{getter(stats[h])}</td>" for h in HORIZONS)
         body_rows.append(f"<tr><th>{name}</th>{tds}</tr>")
+    month_trs = []
+    for label, st in month_rows:
+        if not st["n"]:
+            continue
+        avg_c = "pos" if st["avg"] > 0 else "neg"
+        month_trs.append(
+            "<tr>"
+            f"<td>{html.escape(label)}</td>"
+            f"<td>{st['n']}</td>"
+            f"<td>{st['wr']:.1f}%</td>"
+            f"<td class=\"{avg_c}\">{st['sum']:+.2f}</td>"
+            f"<td class=\"{avg_c}\">{st['avg']:+.3f}%</td>"
+            f"<td>{st['med']:+.3f}%</td>"
+            f"<td class=\"neg\">{st['worst']:+.2f}%</td>"
+            f"<td>{st['dd']:.2f}</td>"
+            "</tr>"
+        )
 
     page = f"""<!DOCTYPE html>
 <html lang="zh-Hant">
@@ -464,6 +528,16 @@ code{{color:#e8d48b}}
       </table>
     </div>
     <p class="note">勝率 = 報酬 &gt; 0 的比例。最好、最差是該持有時間已結算的單筆。下面的交易清單與圖都以 4 小時出場為準。</p>
+  </div>
+  <div class="card">
+    <h2>每 30 天（依訊號時間）</h2>
+    <div style="overflow:auto">
+      <table>
+        <thead><tr><th>區間</th><th>筆數</th><th>勝率</th><th>總報酬（百分點）</th><th>平均</th><th>中位</th><th>最大單筆虧損</th><th>最大回撤（百分點）</th></tr></thead>
+        <tbody>{''.join(month_trs)}</tbody>
+      </table>
+    </div>
+    <p class="note">每段各自依出場時間重算回撤，不是整段資金曲線切下來的那一段。</p>
   </div>
   <div class="card">
     <h2>逐筆交易（{len(trades)} 筆，依訊號時間）</h2>
