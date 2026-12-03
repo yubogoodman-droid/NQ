@@ -113,6 +113,8 @@ python3 examples/watch_tw_1h_reclaim.py --workers 1 --sleep 0.18
 
 最近一個月（2026-11-03～12-02，原規則、無濾網）：347 筆、勝率 51.0%、各筆相加 +337.9%、合計 +10.02R、平均 +0.97%、最大單筆虧損 −15.0%、依出場累加的最大回撤 −388.5 個百分點。https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-telegram-watcher-935b/docs/tw-1h-reclaim-20261103-1202/view.html
 
+最近三個月（2026-09-03～12-02，同一套原規則，宇宙改用 09-02 成交額）：809 筆、勝率 42.0%、各筆相加 −464.4%、合計 −98.63R、平均 −0.57%、最大單筆虧損 −15.0%、最大回撤 −1043.6 個百分點。虧在 10 月（−108R）。https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-telegram-watcher-935b/docs/tw-1h-reclaim-20260903-1202/view.html
+
 ```bash
 python3 examples/watch_tw_1h_reclaim.py --dry-run --once --market-filter daily-ma20
 ```
