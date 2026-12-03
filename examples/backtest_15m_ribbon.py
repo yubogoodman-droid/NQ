@@ -86,6 +86,8 @@ def get_json(path: str, params=None, retries: int = 6):
         except Exception as e:
             last = e
             time.sleep(0.45 * (i + 1))
+    if last is None:
+        raise RuntimeError(f"幣安請求被限流，沒有拿到資料：{path}")
     raise last
 
 
