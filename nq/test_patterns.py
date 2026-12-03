@@ -70,3 +70,10 @@ def test_strategy_enters_on_stack_close() -> None:
     sig = signals[0]
     assert sig.bar_idx == sig.pattern.entry_idx
     assert sig.stop_loss < sig.entry < sig.target
+
+
+def test_percent_stop_is_a_fraction_of_the_break_low() -> None:
+    df = _df(_break_then_stack_rows())
+    pct = 20 / 27000 * 3
+    sig = NQWBottomStrategy(stop_below_break_pct=pct, tick_size=0.01).generate_signals(df)[0]
+    assert abs(sig.stop_loss - round(sig.pattern.break_low * (1 - pct) / 0.01) * 0.01) < 1e-6

@@ -27,9 +27,15 @@ MA_COLORS = {
 }
 
 
+def _as_et(ts: pd.Timestamp) -> pd.Timestamp:
+    """有時區的時間改顯示美東；沒有時區則維持原鐘點（TQQQ 報告用台北）。"""
+    if getattr(ts, "tzinfo", None) is not None:
+        return ts.tz_convert("America/New_York")
+    return ts
+
+
 def _fmt_time(ts: pd.Timestamp) -> str:
-    t = ts.tz_convert("America/New_York") if ts.tzinfo else ts
-    return t.strftime("%m-%d %H:%M")
+    return _as_et(ts).strftime("%m-%d %H:%M")
 
 
 def _exit_tag(reason: str, pnl: float) -> tuple[str, str]:
@@ -91,9 +97,7 @@ def _img_data_uri(path: Path) -> str:
 
 
 def _trade_img_name(trade: TradeResult, trade_no: int) -> str:
-    ts = trade.signal.timestamp
-    if hasattr(ts, "tz_convert"):
-        ts = ts.tz_convert("America/New_York")
+    ts = _as_et(trade.signal.timestamp)
     return f"{_IMG_PREFIX}{trade_no:02d}_{ts.strftime('%m%d_%H%M')}.png"
 
 
@@ -447,11 +451,8 @@ def build_report_html(
 
 
 def _report_date_range(df: pd.DataFrame) -> str:
-    start = df.index[0]
-    end = df.index[-1]
-    if hasattr(start, "tz_convert"):
-        start = start.tz_convert("America/New_York")
-        end = end.tz_convert("America/New_York")
+    start = _as_et(df.index[0])
+    end = _as_et(df.index[-1])
     if start.date() == end.date():
         return start.strftime("%Y-%m-%d")
     return f"{start.strftime('%Y-%m-%d')} ~ {end.strftime('%Y-%m-%d')}"

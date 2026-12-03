@@ -38,7 +38,7 @@ class NQWBottomStrategy:
     """
     五分 K 跌破近 3 小時低點後，1 小時內（12 根）
     收盤站上 MA60，且 MA5 > MA20 > MA60，做多。
-    停損：破底低點下方 20 點
+    停損：破底低點下方 20 點；若設定 stop_below_break_pct 則改為破底低點的百分比
     停利：2R
     """
 
@@ -48,6 +48,7 @@ class NQWBottomStrategy:
     ma20_period: int = 20
     ma60_period: int = 60
     stop_below_break_points: float = 20.0
+    stop_below_break_pct: float | None = None
     reward_risk: float = 2.0
     tick_size: float = 0.25
     point_value: float = 20.0
@@ -65,7 +66,10 @@ class NQWBottomStrategy:
         for pattern in patterns:
             idx = pattern.entry_idx
             entry = self._round_tick(float(df["close"].iloc[idx]))
-            stop = self._round_tick(pattern.break_low - self.stop_below_break_points)
+            if self.stop_below_break_pct is not None:
+                stop = self._round_tick(pattern.break_low * (1.0 - self.stop_below_break_pct))
+            else:
+                stop = self._round_tick(pattern.break_low - self.stop_below_break_points)
             if entry <= stop:
                 continue
             risk = entry - stop
