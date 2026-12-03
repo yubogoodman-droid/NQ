@@ -9,6 +9,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import sys
 import time
@@ -40,10 +41,10 @@ from watch_tw_1h_ma60 import (  # noqa: E402
 from scan_tw_ma_reclaim import fetch_top_turnover  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
-OUT = REPO / "docs" / "tw-1h-ma60" / "backtest-20261103-20261202.html"
-START = date(2026, 11, 3)
+OUT = REPO / "docs" / "tw-1h-ma60" / "backtest-20260903-20261202.html"
+START = date(2026, 9, 3)
 END = date(2026, 12, 2)
-WARMUP = date(2026, 8, 3)
+WARMUP = date(2026, 7, 15)
 LIMIT = 200
 POOL = 400
 MAX_PRICE = 700.0
@@ -351,7 +352,7 @@ def main() -> int:
     catalog: dict[str, dict] = {}
     prevs = [d for d in sessions if d < signal_days[0]]
     if not prevs:
-        print("沒有 11/03 之前的成交額名單，無法建標的池", file=sys.stderr)
+        print("沒有區間開始前的成交額名單，無法建標的池", file=sys.stderr)
         return 1
     for d in signal_days:
         prev = max(p for p in sessions if p < d)
@@ -465,11 +466,25 @@ def main() -> int:
             for t in trades
         ],
     }
-    summary_path = OUT.with_suffix(".json")
+    summary_path = Path("/tmp") / f"tw-1h-ma60-{START.strftime('%Y%m%d')}-{END.strftime('%Y%m%d')}.json"
     summary_path.write_text(json.dumps(summary, ensure_ascii=False), encoding="utf-8")
     print(f"html={OUT} bytes={OUT.stat().st_size}", flush=True)
+    print(f"json={summary_path}", flush=True)
     return 0
 
 
+def _configure(argv: list[str] | None) -> None:
+    global START, END, WARMUP, OUT
+    p = argparse.ArgumentParser(description="回測一小時站上 60MA，不下單")
+    p.add_argument("--start", default="2026-09-03")
+    p.add_argument("--end", default="2026-12-02")
+    args = p.parse_args(argv)
+    START = date.fromisoformat(args.start)
+    END = date.fromisoformat(args.end)
+    WARMUP = START - timedelta(days=50)
+    OUT = REPO / "docs" / "tw-1h-ma60" / f"backtest-{START.strftime('%Y%m%d')}-{END.strftime('%Y%m%d')}.html"
+
+
 if __name__ == "__main__":
+    _configure(None)
     raise SystemExit(main())
