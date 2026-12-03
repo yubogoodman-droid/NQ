@@ -2,6 +2,7 @@
 """幣安 5m 多頭排列：指定區間自包含 HTML 回測報告（圖內嵌、繁中）。"""
 from __future__ import annotations
 
+import argparse
 import base64
 import io
 import sys
@@ -63,6 +64,37 @@ def png_b64(sym: str, d5: dict, i: int) -> str:
     return ""
 
 
+def exit_bar(h: dict, bars: int = 12) -> tuple[float | None, int | None]:
+    """固定時間出場：進場後 bars 根 5m 的收盤。預設 12 根＝60 分鐘。"""
+    j = int(h["i"]) + bars
+    d5 = h["d5"]
+    if j >= len(d5["c"]):
+        return None, None
+    return float(d5["c"][j]), int(d5["t"][j])
+
+
+def curve_stats(hits: list[dict], key: str = "60m") -> dict:
+    """各筆報酬依時間相加。重疊訊號各自獨立，不是單一帳戶權重。沒有停損，不能換算 R。"""
+    vals = [float(h[key]) for h in hits if h.get(key) is not None]
+    if not vals:
+        return {"n": 0, "sum": 0.0, "avg": 0.0, "max_loss": 0.0, "max_dd": 0.0, "peak": 0.0}
+    eq = 0.0
+    peak = 0.0
+    max_dd = 0.0
+    for v in vals:
+        eq += v
+        peak = max(peak, eq)
+        max_dd = max(max_dd, peak - eq)
+    return {
+        "n": len(vals),
+        "sum": eq,
+        "avg": float(np.mean(vals)),
+        "max_loss": float(min(vals)),
+        "max_dd": max_dd,
+        "peak": peak,
+    }
+
+
 def _ext_stats(hits: list[dict], key: str) -> dict:
     rows = [(h, float(h[key])) for h in hits if h.get(key) is not None]
     if not rows:
@@ -87,6 +119,7 @@ def _ext_stats(hits: list[dict], key: str) -> dict:
 
 def write_embedded(path: Path, hits: list[dict], stats: dict, funnel: dict, period: str) -> Path:
     s60 = _ext_stats(hits, "60m")
+    curve = curve_stats(hits, "60m")
     cards = []
     for n, h in enumerate(hits, 1):
         b64 = png_b64(h["symbol"], h["d5"], h["i"])
@@ -97,6 +130,8 @@ def write_embedded(path: Path, hits: list[dict], stats: dict, funnel: dict, peri
             else "<p class='muted'>圖未產出</p>"
         )
         ext = (h["close"] / h["m200"] - 1) * 100
+        px_out, t_out = exit_bar(h)
+        out_txt = "尚未走出 60 分鐘" if px_out is None else f"出場 {hm(t_out)} 收盤 {px_out:g}"
         cards.append(
             "<article class='trade-card'>"
             "<header class='card-header'>"
@@ -105,7 +140,8 @@ def write_embedded(path: Path, hits: list[dict], stats: dict, funnel: dict, peri
             f"<div class='card-pnl {_pnl_cls(h.get('60m'))}'>60m {_fmt(h.get('60m'))}</div>"
             "</header>"
             "<div class='tags'>"
-            f"<span class='tag'>進場收盤 {h['close']:g}</span>"
+            f"<span class='tag'>多 · 進場 {h['close']:g}</span>"
+            f"<span class='tag'>{escape(out_txt)}</span>"
             f"<span class='tag'>15m {_fmt(h.get('15m'))}</span>"
             f"<span class='tag'>30m {_fmt(h.get('30m'))}</span>"
             f"<span class='tag'>120m {_fmt(h.get('120m'))}</span></div>"
@@ -130,13 +166,16 @@ def write_embedded(path: Path, hits: list[dict], stats: dict, funnel: dict, peri
 
     rows = []
     for i, h in enumerate(hits, 1):
+        px_out, t_out = exit_bar(h)
         rows.append(
             "<tr>"
-            f"<td>{i}</td><td>{escape(h['symbol'])}</td><td>{escape(hm(h['t']))}</td>"
+            f"<td>{i}</td><td>{escape(hm(h['t']))}</td><td>{escape(h['symbol'])}</td>"
+            "<td>多</td>"
             f"<td>{h['close']:g}</td>"
-            f"<td class='{_pnl_cls(h.get('15m'))}'>{_fmt(h.get('15m'))}</td>"
-            f"<td class='{_pnl_cls(h.get('30m'))}'>{_fmt(h.get('30m'))}</td>"
+            f"<td>{escape(hm(t_out)) if t_out else '—'}</td>"
+            f"<td>{f'{px_out:g}' if px_out is not None else '—'}</td>"
             f"<td class='{_pnl_cls(h.get('60m'))}'>{_fmt(h.get('60m'))}</td>"
+            f"<td class='{_pnl_cls(h.get('15m'))}'>{_fmt(h.get('15m'))}</td>"
             f"<td class='{_pnl_cls(h.get('120m'))}'>{_fmt(h.get('120m'))}</td>"
             "</tr>"
         )
@@ -188,7 +227,11 @@ code{{background:#0d1117;padding:1px 5px;border-radius:4px}}
 <div class="card">60m 勝率<b>{s60['win_rate']:.1f}%</b></div>
 <div class="card">60m 平均<b class="{_pnl_cls(s60['avg'])}">{_fmt(s60['avg'])}</b></div>
 <div class="card">60m 中位<b class="{_pnl_cls(s60['med'])}">{_fmt(s60['med'])}</b></div>
+<div class="card">60m 總報酬<b class="{_pnl_cls(curve['sum'])}">{_fmt(curve['sum'])}</b></div>
+<div class="card">最大單筆虧<b class="{_pnl_cls(curve['max_loss'])}">{_fmt(curve['max_loss'])}</b></div>
+<div class="card">最大回撤<b class="pnl-loss">{curve['max_dd']:.2f} 百分點</b></div>
 </div>
+<p class="muted">總報酬是各筆 60 分鐘報酬相加，不是複利、也不是同時持倉的帳戶權益。重疊訊號各自獨立計算。程式沒有停損距離，無法換算總 R。最大回撤是這條加總曲線從高點回落的百分點。未扣手續費與資金費。</p>
 <p class="muted">漏斗：5m 從下站上且多排 {funnel.get('five_new', 0)} → 15m 也從下站上 {funnel.get('fifteen', 0)} → 小時過濾 {funnel.get('hits', 0)} · 讀檔失敗 {funnel.get('errors', 0)}</p>
 <p class="muted">{escape(line('15m', stats['15m']))}<br/>
 {escape(line('30m', stats['30m']))}<br/>
@@ -202,9 +245,9 @@ code{{background:#0d1117;padding:1px 5px;border-radius:4px}}
 <section class="summary">
 <h2>全部訊號表</h2>
 <table>
-<thead><tr><th>#</th><th>標的</th><th>進場時間</th><th>進場價</th><th>15m</th><th>30m</th><th>60m</th><th>120m</th></tr></thead>
+<thead><tr><th>#</th><th>進場時間</th><th>標的</th><th>方向</th><th>進場價</th><th>出場時間</th><th>出場價</th><th>60m 損益</th><th>15m</th><th>120m</th></tr></thead>
 <tbody>
-{''.join(rows) or "<tr><td colspan='8'>無</td></tr>"}
+{''.join(rows) or "<tr><td colspan='10'>無</td></tr>"}
 </tbody>
 </table>
 </section>
@@ -216,23 +259,35 @@ code{{background:#0d1117;padding:1px 5px;border-radius:4px}}
 
 
 def main() -> int:
-    start = "2026-10-17"
-    end = "2026-10-30"
+    p = argparse.ArgumentParser(description="幣安 5m 多頭排列自包含 HTML 回測")
+    p.add_argument("--start", default="2026-10-17")
+    p.add_argument("--end", default="2026-10-30")
+    p.add_argument("--out", default="")
+    args = p.parse_args()
+    start, end = args.start, args.end
     start_ms = parse_day_ms(start)
     now_ms = int(datetime.now(TZ).timestamp() * 1000)
-    end_ms = min(parse_day_ms(end, end_of_day=True), now_ms)
-    period = f"{start} → {end}"
+    end_cap = parse_day_ms(end, end_of_day=True)
+    end_ms = min(end_cap, now_ms)
+    if end_ms < end_cap:
+        used_end = datetime.fromtimestamp(end_ms / 1000, TZ).strftime("%Y-%m-%d %H:%M")
+        print(f"結束日尚未走完，實際收到 {used_end}", flush=True)
+    period = f"{start} → {datetime.fromtimestamp(end_ms / 1000, TZ).strftime('%Y-%m-%d %H:%M')}"
+    out_path = Path(args.out) if args.out else OUT
     print("載入標的…", flush=True)
     symbols = universe(UNIVERSE_LIMIT)
     print(f"回測成交額前 {len(symbols)} 檔 · {period}", flush=True)
     hits, funnel = backtest_all(symbols, start_ms, end_ms)
     stats = summarize_hits(hits)
+    curve = curve_stats(hits, "60m")
     print(
         f"訊號 {stats['count']} / {stats['symbols']} 檔　"
-        f"60m 勝率 {stats['60m']['win_rate']:.1f}% 均 {stats['60m']['avg']:+.2f}% 中位 {stats['60m']['med']:+.2f}%",
+        f"60m 勝率 {stats['60m']['win_rate']:.1f}% 均 {stats['60m']['avg']:+.2f}% 中位 {stats['60m']['med']:+.2f}%　"
+        f"總報酬 {curve['sum']:+.2f}% 最大單筆虧 {curve['max_loss']:+.2f}% 最大回撤 {curve['max_dd']:.2f} 百分點　"
+        f"讀檔失敗 {funnel.get('errors', 0)}",
         flush=True,
     )
-    out = write_embedded(OUT, hits, stats, funnel, period)
+    out = write_embedded(out_path, hits, stats, funnel, period)
     print(f"報告 {out}", flush=True)
     return 0
 
