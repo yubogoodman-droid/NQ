@@ -28,6 +28,7 @@ from nq_ma200_stand import (  # noqa: E402
     overlay_5m_all_spread,
     overlay_5m_ribbon,
     parse_period_days,
+    price_points,
     resample_5m,
     resample_15m,
     resample_1h,
@@ -740,6 +741,24 @@ def test_reentry_requires_close_above_ma60() -> None:
     assert allowed.entry_price > allowed.ma60
 
 
+def test_price_points_nq_base() -> None:
+    # 70 點 / 27000 ≈ 0.259%
+    assert abs(price_points(100.0, 70.0, point_base=27000.0, leverage=1.0) - 100.0 * 70.0 / 27000.0) < 1e-9
+    assert abs(price_points(70.0, 100.0, point_base=27000.0, leverage=3.0) - 70.0 * 100.0 / 27000.0 * 3.0) < 1e-9
+    assert price_points(70.0, 30.0) == 30.0
+
+
+def test_pct_mode_scales_stop_and_target() -> None:
+    df = _make_setup_bars()
+    sigs = detect_signals(df, min_5m_ribbon=0.0, point_base=27000.0, leverage=3.0)
+    assert sigs, "percent mode should still find the synthetic stand"
+    sig = sigs[0]
+    px = sig.entry_price
+    assert abs(sig.stop_price - (sig.ma200 - px * 10.0 / 27000.0 * 3.0)) < 1e-6
+    assert abs(sig.target_price - (px + px * 100.0 / 27000.0 * 3.0)) < 1e-6
+    assert 0 < sig.dist_ma200 <= px * 30.0 / 27000.0 * 3.0 + 1e-6
+
+
 def test_summarize() -> None:
     class T:
         def __init__(self, pnl: float):
@@ -779,6 +798,8 @@ def main() -> int:
     test_no_reentry_when_below_15m()
     test_no_reentry_if_reclaim_too_late()
     test_reentry_requires_close_above_ma60()
+    test_price_points_nq_base()
+    test_pct_mode_scales_stop_and_target()
     test_summarize()
     print("ok")
     return 0

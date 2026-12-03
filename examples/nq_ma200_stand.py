@@ -58,6 +58,18 @@ HTF_SLOPE_BARS = 4
 BREAKEVEN_AFTER = 60.0
 REENTRY_MINUTES = 30
 ALL_5M_PERIODS = (5, 10, 20, 30, 60, 200)
+# TQQQ 等非 NQ 報價：點數門檻 ÷ 這個基準價，再乘槓桿，變成該價格的距離。0 表示仍用絕對點數。
+NQ_POINT_BASE = 27000.0
+
+
+def price_points(price: float, nq_points: float, *, point_base: float = 0.0, leverage: float = 1.0) -> float:
+    """NQ 點數換成這根價格上的距離。point_base<=0 時原樣回傳點數。"""
+    pts = float(nq_points)
+    if point_base <= 0:
+        return pts
+    if not np.isfinite(price) or price <= 0 or not np.isfinite(pts):
+        return float("nan")
+    return float(price) * (pts / float(point_base)) * float(leverage)
 
 
 # ---------------------------------------------------------------------------
@@ -287,6 +299,8 @@ def detect_signals(
     min_15m_ma20_drop: float = MIN_15M_MA20_DROP,
     df_15m: Optional[pd.DataFrame] = None,
     funnel: Optional[Dict[str, int]] = None,
+    point_base: float = 0.0,
+    leverage: float = 1.0,
 ) -> List[Signal]:
     close = df["Close"].to_numpy(float)
     high = df["High"].to_numpy(float)
@@ -340,8 +354,10 @@ def detect_signals(
             if not above_ma200_streak(close, ma200, j, above_streak):
                 bump("skip_above3")
                 continue
-            dist = float(close[j] - ma200[j])
-            if dist <= 0 or dist > max_dist_ma200:
+            px = float(close[j])
+            dist = px - float(ma200[j])
+            max_dist = price_points(px, max_dist_ma200, point_base=point_base, leverage=leverage)
+            if dist <= 0 or dist > max_dist:
                 bump("skip_dist")
                 continue
             streak = max_under_streak(close, ma200, j, under_lookback)
@@ -351,31 +367,38 @@ def detect_signals(
             if in_open_skip(df.index[j]):
                 bump("skip_open")
                 continue
-            if is_red_long_upper(float(opn[j]), float(high[j]), float(low[j]), float(close[j]), min_upper_wick):
+            wick_min = price_points(px, min_upper_wick, point_base=point_base, leverage=leverage)
+            if is_red_long_upper(float(opn[j]), float(high[j]), float(low[j]), px, wick_min):
                 bump("skip_wick")
                 continue
             ribbon = float(m5_ribbon[j])
             all_spread = float(m5_all[j])
             ribbon_1m = float(ma5[j] - ma60[j])
             m15_200 = float(ma200_15m[j])
-            dist_15 = float("nan") if np.isnan(m15_200) else float(close[j] - m15_200)
-            if min_5m_ribbon > 0 and (np.isnan(ribbon) or ribbon < min_5m_ribbon):
+            dist_15 = float("nan") if np.isnan(m15_200) else px - m15_200
+            ribbon_min = price_points(px, min_5m_ribbon, point_base=point_base, leverage=leverage)
+            all_min = price_points(px, min_5m_all, point_base=point_base, leverage=leverage)
+            if min_5m_ribbon > 0 and (np.isnan(ribbon) or ribbon < ribbon_min):
                 bump("skip_5m_ribbon")
                 continue
-            if min_5m_all > 0 and not np.isnan(all_spread) and all_spread < min_5m_all:
+            if min_5m_all > 0 and not np.isnan(all_spread) and all_spread < all_min:
                 bump("skip_5m_tangle")
                 continue
+            near_lim = price_points(px, near_15m_ma20, point_base=point_base, leverage=leverage)
+            drop_lim = price_points(px, min_15m_ma20_drop, point_base=point_base, leverage=leverage)
             if near_falling_15m_ma20(
-                float(close[j]),
+                px,
                 float(ma20_15m[j]),
                 float(ma20_15m_slope[j]),
-                near=near_15m_ma20,
-                min_drop=min_15m_ma20_drop,
+                near=near_lim,
+                min_drop=drop_lim,
             ):
                 bump("skip_15m_down")
                 break
-            entry = float(close[j])
-            stop = float(ma200[j]) - stop_below_ma200
+            entry = px
+            stop_pad = price_points(px, stop_below_ma200, point_base=point_base, leverage=leverage)
+            target_pad = price_points(px, take_profit, point_base=point_base, leverage=leverage)
+            stop = float(ma200[j]) - stop_pad
             if entry <= stop:
                 bump("skip_bad_stop")
                 continue
@@ -386,7 +409,7 @@ def detect_signals(
                     entry_idx=j,
                     entry_price=entry,
                     stop_price=stop,
-                    target_price=entry + take_profit,
+                    target_price=entry + target_pad,
                     break_low=break_low,
                     two_hr_low=support,
                     ma5=float(ma5[j]),
@@ -442,6 +465,8 @@ def make_reclaim_reentry(
     take_profit: float = TAKE_PROFIT,
     window_minutes: int = REENTRY_MINUTES,
     parent_exit_price: float = float("nan"),
+    point_base: float = 0.0,
+    leverage: float = 1.0,
 ) -> Optional[Signal]:
     """停損後 window_minutes 內，收盤站回原進場價則再進一次。
 
@@ -466,29 +491,36 @@ def make_reclaim_reentry(
             continue
         entry = float(close[j])
         dist = entry - float(ma200[j])
-        if dist <= 0 or dist > max_dist_ma200:
+        max_dist = price_points(entry, max_dist_ma200, point_base=point_base, leverage=leverage)
+        if dist <= 0 or dist > max_dist:
             continue
-        stop = float(ma200[j]) - stop_below_ma200
+        stop_pad = price_points(entry, stop_below_ma200, point_base=point_base, leverage=leverage)
+        target_pad = price_points(entry, take_profit, point_base=point_base, leverage=leverage)
+        stop = float(ma200[j]) - stop_pad
         if entry <= stop:
             continue
         ribbon = float(m5_ribbon[j])
         all_spread = float(m5_all[j]) if m5_all is not None else float("nan")
-        if min_5m_all > 0 and not np.isnan(all_spread) and all_spread < min_5m_all:
+        all_min = price_points(entry, min_5m_all, point_base=point_base, leverage=leverage)
+        ribbon_min = price_points(entry, min_5m_reentry_ribbon, point_base=point_base, leverage=leverage)
+        if min_5m_all > 0 and not np.isnan(all_spread) and all_spread < all_min:
             return None
         if (
             min_5m_reentry_ribbon > 0
             and not np.isnan(ribbon)
-            and ribbon < min_5m_reentry_ribbon
+            and ribbon < ribbon_min
         ):
             return None
         m20_15 = float(ma20_15m[j]) if ma20_15m is not None else float("nan")
         m20_15_slope = float(ma20_15m_slope[j]) if ma20_15m_slope is not None else float("nan")
+        near_lim = price_points(entry, near_15m_ma20, point_base=point_base, leverage=leverage)
+        drop_lim = price_points(entry, min_15m_ma20_drop, point_base=point_base, leverage=leverage)
         if near_falling_15m_ma20(
             entry,
             m20_15,
             m20_15_slope,
-            near=near_15m_ma20,
-            min_drop=min_15m_ma20_drop,
+            near=near_lim,
+            min_drop=drop_lim,
         ):
             return None
         ribbon_1m = float(ma5[j] - ma60[j])
@@ -499,7 +531,7 @@ def make_reclaim_reentry(
             entry_idx=j,
             entry_price=entry,
             stop_price=stop,
-            target_price=entry + take_profit,
+            target_price=entry + target_pad,
             break_low=parent.break_low,
             two_hr_low=parent.two_hr_low,
             ma5=float(ma5[j]),
@@ -534,6 +566,8 @@ def _simulate_one(
     opn: np.ndarray,
     close: np.ndarray,
     breakeven_after: float,
+    point_base: float = 0.0,
+    leverage: float = 1.0,
 ) -> Optional[TradeResult]:
     n = len(close)
     if sig.entry_idx >= n - 1:
@@ -554,7 +588,8 @@ def _simulate_one(
         if o >= target:
             exit_idx, exit_price, exit_reason = k, o, "target"
             break
-        if (not armed) and breakeven_after > 0 and h >= entry + breakeven_after:
+        be_dist = price_points(entry, breakeven_after, point_base=point_base, leverage=leverage)
+        if (not armed) and be_dist > 0 and h >= entry + be_dist:
             armed = True
             stop = max(stop, entry)
         hit_hard = l <= hard_stop
@@ -600,6 +635,9 @@ def simulate(
     min_15m_ma20_drop: float = MIN_15M_MA20_DROP,
     df_15m: Optional[pd.DataFrame] = None,
     funnel: Optional[Dict[str, int]] = None,
+    max_dist_ma200: float = MAX_DIST_MA200,
+    point_base: float = 0.0,
+    leverage: float = 1.0,
 ) -> List[TradeResult]:
     high = df["High"].to_numpy(float)
     low = df["Low"].to_numpy(float)
@@ -626,7 +664,15 @@ def simulate(
         if sig.entry_idx <= busy_until:
             continue
         trade = _simulate_one(
-            df, sig, high=high, low=low, opn=opn, close=close, breakeven_after=breakeven_after
+            df,
+            sig,
+            high=high,
+            low=low,
+            opn=opn,
+            close=close,
+            breakeven_after=breakeven_after,
+            point_base=point_base,
+            leverage=leverage,
         )
         if trade is None:
             continue
@@ -659,8 +705,11 @@ def simulate(
                 min_15m_ma20_drop=min_15m_ma20_drop,
                 stop_below_ma200=stop_below_ma200,
                 take_profit=take_profit,
+                max_dist_ma200=max_dist_ma200,
                 window_minutes=reentry_minutes,
                 parent_exit_price=trade.exit_price,
+                point_base=point_base,
+                leverage=leverage,
             )
             if retry is not None:
                 if funnel is not None:
@@ -1345,6 +1394,8 @@ def write_html_report(
     period: str,
     funnel: Optional[Dict[str, int]] = None,
     df_15m: Optional[pd.DataFrame] = None,
+    rules_note: Optional[str] = None,
+    extra_note: str = "",
 ) -> Path:
     stats = summarize_trades(trades)
     pnls = [t.pnl_points for t in trades]
@@ -1410,6 +1461,7 @@ def write_html_report(
                 "style='width:100%;display:block;border-radius:10px'/></div>"
             )
         risk = t.entry_price - t.signal.stop_price
+        pad = t.signal.ma200 - t.signal.stop_price
         cards.append(
             "<article class='trade-card'>"
             "<header class='card-header'>"
@@ -1426,7 +1478,7 @@ def write_html_report(
             "<span class='tag tag-info'>1h 對照</span>"
             f"<span class='tag tag-info'>距MA200 {t.signal.dist_ma200:.1f}</span>"
             f"<span class='tag tag-info'>距15mMA200 {_fmt_signed(t.signal.dist_15m_ma200)}</span>"
-            f"<span class='tag tag-info'>停損 MA200−10</span>"
+            f"<span class='tag tag-info'>停損 MA200−{pad:.2f}</span>"
             f"<span class='tag tag-info'>收&gt;MA60</span>"
             f"<span class='tag tag-info'>5m帶寬 {t.signal.m5_ribbon:.1f}</span>"
             f"<span class='tag tag-info'>5m全均 {_fmt_spread(t.signal.m5_all)}</span>"
@@ -1436,10 +1488,10 @@ def write_html_report(
             f"進場距 15m MA200  {_fmt_signed(t.signal.dist_15m_ma200)} pts"
             f"（15m MA200 {_fmt_price(t.signal.ma200_15m)}）\n"
             f"entry {t.entry_price:.2f}\n"
-            f"stop  {t.signal.stop_price:.2f}  (−{risk:.1f} pts, "
-            f"MA200−10；浮盈+60改保本"
+            f"stop  {t.signal.stop_price:.2f}  (−{risk:.2f}, "
+            f"MA200−{pad:.2f}；浮盈達到停利距離的 60% 改保本"
             f"{'；15mMA200上停損後站回進場點再進' if retry else ''}）\n"
-            f"target {t.target_price:.2f}  (+100)\n"
+            f"target {t.target_price:.2f}  (+{t.target_price - t.entry_price:.2f})\n"
             f"exit  {t.exit_price:.2f}  {t.exit_reason}\n"
             f"破底 {t.signal.break_low:.2f} / 2h低 {t.signal.two_hr_low:.2f}\n"
             f"MA5 {t.signal.ma5:.1f} > MA10 {t.signal.ma10:.1f} > MA20 {t.signal.ma20:.1f} "
@@ -1467,6 +1519,19 @@ def write_html_report(
     start = df.index[0].strftime("%Y-%m-%d %H:%M")
     end = df.index[-1].strftime("%Y-%m-%d %H:%M")
     total_cls = "pnl-win" if stats["total_points"] >= 0 else "pnl-loss"
+    if rules_note:
+        rules_html = escape(rules_note)
+        baseline_html = ""
+    else:
+        rules_html = (
+            "MA5&gt;10&gt;20&gt;30&gt;60且收在MA60上 · 站上MA200連3且距≤30 · 破2h低後1小時 · "
+            "先前連15根在MA200下 · 9:30–10:00不進 · 紅K長上影跳過 · SL=MA200−10 / TP=+100 · "
+            "浮盈+60改保本 · 15mMA200上被停損後30分內站回進場點再進一次（再進也距MA200≤30） · "
+            "五分全均&lt;28或再進短均帶&lt;20不進 · 15分MA20明顯下彎且收在其下≤15不進 · "
+            "5m / 15m / 1h 圖只對照（含成交量、MACD 12/26/9）"
+        )
+        baseline_html = '<p class="muted">基準對照：一個月 55 筆 / 約 +1301（視 Yahoo 1m 窗口而定）</p>'
+    extra_html = f'<p class="muted">{escape(extra_note)}</p>' if extra_note else ""
     html = f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"/>
@@ -1508,14 +1573,15 @@ h2.section{{font-size:15px;margin:18px 0 10px;color:#e6edf3}}
 <section class="summary">
 <h1>{escape(symbol)} 破底站上 MA200</h1>
 <p class="muted">{escape(period)} · {escape(start)} → {escape(end)} ET · bars={len(df)}</p>
-<p class="muted">MA5&gt;10&gt;20&gt;30&gt;60且收在MA60上 · 站上MA200連3且距≤30 · 破2h低後1小時 · 先前連15根在MA200下 · 9:30–10:00不進 · 紅K長上影跳過 · SL=MA200−10 / TP=+100 · 浮盈+60改保本 · 15mMA200上被停損後30分內站回進場點再進一次（再進也距MA200≤30） · 五分全均&lt;28或再進短均帶&lt;20不進 · 15分MA20明顯下彎且收在其下≤15不進 · 5m / 15m / 1h 圖只對照（含成交量、MACD 12/26/9）</p>
+<p class="muted">{rules_html}</p>
 <div class="cards">
 <div class="card">筆數<b>{stats['count']}</b></div>
 <div class="card">勝率<b>{stats['win_rate']:.1f}%</b></div>
 <div class="card">總點數<b class="{total_cls}">{stats['total_points']:+.1f}</b></div>
 <div class="card">勝/負<b>{stats['wins']}/{stats['count']-stats['wins']}</b></div>
 </div>
-<p class="muted">基準對照：一個月 55 筆 / 約 +1301（視 Yahoo 1m 窗口而定）</p>
+{baseline_html}
+{extra_html}
 {funnel_line}
 <div class="equity">{_equity_svg(pnls)}</div>
 </section>

@@ -50,6 +50,8 @@ python3 examples/nq_ma200_stand.py backtest --period 8d --html output/nq_ma200_s
 
 2026-09-03 → 12-02（台北）同一套規則：1 分 K 仍只有 **2026-11-04 08:00 → 12-02 23:59 台北**（9/3–11/4 早上沒有）。**42 筆 / 勝率 11.9% / −347 點 / −14.9R**。圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-ma200-stand-1bd0/docs/nq-ma200-stand/2026-09/view.html
 
+同一段改用 BingX TQQQ 永續（`NCSKTQQQ2USD-USDT`）的完整一分 K。門檻＝NQ 點數 / 27000 × 3。**160 筆 / 勝率 13.8% / 各筆報酬相加 −5.71% / −34.2R**。圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-ma200-stand-1bd0/docs/nq-ma200-stand/tqqq-2026-09/view.html
+
 Pine / Telegram Alert 之後再掛。
 
 ## NQ 一分 K 破底翻 MA Reclaim
