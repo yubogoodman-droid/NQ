@@ -1,0 +1,1061 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>TQQQ永續 線性空</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif}
+.page{max-width:560px;margin:0 auto;padding:14px 12px 32px}
+h1{font-size:18px;margin:0 0 6px}
+.muted{color:#8b949e;font-size:13px;line-height:1.5}
+.summary{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.card{background:#0d1117;padding:10px 12px;border-radius:10px;min-width:96px;border:1px solid #21262d}
+.card b{display:block;font-size:20px;margin-top:4px}
+.equity{margin:10px 0 4px}
+.trade-card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 14px 10px;margin-bottom:14px;overflow:hidden}
+.card-header{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.trade-no{font-size:15px;font-weight:700}
+.trade-time{font-size:12px;color:#8b949e}
+.card-pnl{font-size:16px;font-weight:700;white-space:nowrap}
+.pnl-win{color:#00c805} .pnl-loss{color:#ff5252} .pnl-flat{color:#8b949e}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid transparent}
+.tag-tp{background:rgba(0,200,5,0.15);color:#3ddc68;border-color:rgba(0,200,5,0.35)}
+.tag-sl{background:rgba(255,82,82,0.15);color:#ff7b72;border-color:rgba(255,82,82,0.35)}
+.tag-time{background:rgba(255,193,7,0.12);color:#f0c14b;border-color:rgba(255,193,7,0.3)}
+.tag-info{background:rgba(88,166,255,0.12);color:#79c0ff;border-color:rgba(88,166,255,0.28)}
+.trade-detail{margin:0 0 10px;padding:10px 12px;background:#0d1117;border-radius:10px;border:1px solid #21262d;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.55;color:#c9d1d9;white-space:pre-wrap}
+.chart-label{margin:12px 0 6px;font-size:13px;font-weight:700;color:#e6edf3}
+.chart-block{margin:0 -6px 10px}
+.mini-chart{margin:0 -6px -4px;border-radius:10px;overflow:hidden}
+.empty{text-align:center;color:#8b949e;padding:40px 16px;background:#161b22;border-radius:14px;border:1px solid #30363d}
+</style></head><body>
+<div class="page">
+<section class="summary">
+<h1>TQQQ永續 線性空</h1>
+<p class='muted'>每筆兩張圖，時間是台北。紅虛線進場，黃虛線出場。一小時K由這份一分K重採樣、整點對齊。永續全日無休，含週末。</p>
+<p class="muted">BingX NCSKTQQQ2USD-USDT 一分K。績效 2026-09-03 00:00 → 2026-12-02 23:59 台北；暖機自 2026-08-27 · 2026-08-27 00:00 → 2026-12-02 23:59 台北 · bars=141120</p>
+<p class="muted">原始規則，門檻按 NQ 27000 點換成百分比後再乘 3（TQQQ 為 3 倍）。多頭排列創 240 根新高 → 回測 MA10、高點不再破峰 → 收盤跌破 MA20 做空。四小時高須比當時 MA200 至少高 1.111%（100 點 / 27000 × 3）。停損在四小時高。停利：低點碰到 MA200；或低點在 MA200 上方 0.167% 以內（15 點 / 27000 × 3）且長下影至少是收盤的 0.0333%（3 點 / 27000 × 3）。沒有時間出場，也沒有用後來加的不穿 MA30、摸 MA120 移保本。</p>
+<div class="cards">
+<div class="card">筆數<b>144</b></div>
+<div class="card">勝率<b>31.2%</b></div>
+<div class="card">總報酬<b class="pnl-loss">-10.73%</b></div>
+<div class="card">勝/負<b>45/99</b></div>
+</div>
+<p class="muted">ma200 25筆 +22.84% · stop 97筆 -44.26% · wick 22筆 +10.70% · 報酬是每筆 (進場−出場)/進場 的單利加總，未扣手續費</p>
+<p class='muted'>漏斗：創4H高 834 → 回測MA10 834 → 破MA20 491 → 進場訊號 153，其中 9 筆在 09-03 前暖機、績效只計 144 筆（距不夠 338 · 破排列取消 4 · 再創高取消 339）</p>
+<div class="equity"><svg viewBox="0 0 720 180" width="100%" style="background:#0f172a;border-radius:8px"><line x1="0" y1="34.0" x2="720" y2="34.0" stroke="#334155" stroke-dasharray="4 4"/><polyline fill="none" stroke="#dc2626" stroke-width="2" points="0.0,34.0 5.0,31.3 10.0,35.9 15.0,42.6 20.0,45.7 25.0,47.8 30.0,50.3 35.0,42.5 40.0,36.8 45.0,41.4 50.0,45.5 55.0,48.5 60.0,44.7 65.0,46.3 70.0,48.1 75.0,50.5 80.0,53.3 85.0,46.3 90.0,48.0 95.0,43.6 100.0,42.3 105.0,45.0 110.0,47.0 115.0,50.1 120.0,54.5 125.0,56.1 130.0,58.6 135.0,62.1 140.0,56.3 145.0,59.3 150.0,64.6 155.0,67.9 160.0,70.9 165.0,74.4 170.0,80.3 175.0,71.1 180.0,66.5 185.0,70.1 190.0,75.7 195.0,65.4 200.0,71.3 205.0,74.9 210.0,77.5 215.0,70.6 220.0,76.9 225.0,81.7 230.0,83.2 235.0,87.3 240.0,91.8 245.0,81.9 250.0,69.8 255.0,72.3 260.0,75.3 265.0,68.2 270.0,58.2 275.0,62.0 280.0,57.7 285.0,61.6 290.0,55.6 295.0,54.3 300.0,53.2 305.0,44.7 310.0,47.7 315.0,40.9 320.0,45.1 325.0,49.0 330.0,53.0 335.0,59.2 340.0,66.8 345.0,69.1 350.0,60.9 355.0,34.1 360.0,29.4 365.0,38.8 370.0,44.1 375.0,32.9 380.0,27.4 385.0,29.2 390.0,32.6 395.0,38.2 400.0,44.2 405.0,49.1 410.0,37.8 415.0,41.9 420.0,46.5 425.0,47.4 430.0,49.8 435.0,52.1 440.0,54.8 445.0,56.8 450.0,58.5 455.0,63.0 460.0,66.9 465.0,70.0 470.0,61.9 475.0,47.9 480.0,41.0 485.0,45.0 490.0,47.7 495.0,48.5 500.0,54.6 505.0,57.6 510.0,63.6 515.0,57.6 520.0,65.4 525.0,57.7 530.0,69.2 535.0,55.1 540.0,48.7 545.0,55.1 550.0,59.6 555.0,59.4 560.0,50.7 565.0,29.3 570.0,23.7 575.0,17.4 580.0,20.1 585.0,22.4 590.0,24.3 595.0,28.5 600.0,21.4 605.0,72.0 610.0,87.7 615.0,99.4 620.0,109.4 625.0,119.1 630.0,123.2 635.0,130.2 640.0,135.6 645.0,139.7 650.0,145.5 655.0,148.8 660.0,151.7 665.0,153.5 670.0,156.4 675.0,160.2 680.0,151.5 685.0,156.6 690.0,162.6 695.0,148.0 700.0,151.9 705.0,142.5 710.0,139.3 715.0,143.0 720.0,146.0"/></svg></div>
+</section>
+<article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#1 · 空</span><span class='trade-time'>2026-09-03 16:13 → 09-03 17:05</span></div><div class='card-pnl pnl-win'>+0.26%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.21%</span></div><pre class='trade-detail'>entry 70.09
+stop  70.46  （風險 0.53%）
+exit  69.91  wick
+4H高 70.46 @ 09-03 16:07  MA200當時 69.62
+回測MA10 @ 09-03 16:09
+進場 MA5 70.1 / MA10 70.2 / MA20 70.1
+MA60 69.9 / MA200 69.6
+1H 69.90  /  1H MA20 69.49</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t01_0903_1613_1m.png' alt='#1 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t01_0903_1613_1h.png' alt='#1 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#2 · 空</span><span class='trade-time'>2026-09-03 21:01 → 09-03 21:30</span></div><div class='card-pnl pnl-loss'>-0.44%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.11%</span></div><pre class='trade-detail'>entry 69.86
+stop  70.17  （風險 0.44%）
+exit  70.17  stop
+4H高 70.17 @ 09-03 20:55  MA200當時 69.40
+回測MA10 @ 09-03 21:00
+進場 MA5 70.0 / MA10 70.0 / MA20 69.9
+MA60 69.6 / MA200 69.4
+1H 70.13  /  1H MA20 69.59</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t02_0903_2101_1m.png' alt='#2 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t02_0903_2101_1h.png' alt='#2 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#3 · 空</span><span class='trade-time'>2026-09-03 21:56 → 09-03 23:00</span></div><div class='card-pnl pnl-loss'>-0.64%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.92%</span></div><pre class='trade-detail'>entry 70.51
+stop  70.96  （風險 0.64%）
+exit  70.96  stop
+4H高 70.96 @ 09-03 21:52  MA200當時 69.62
+回測MA10 @ 09-03 21:53
+進場 MA5 70.7 / MA10 70.8 / MA20 70.7
+MA60 70.2 / MA200 69.7
+1H 70.13  /  1H MA20 69.59</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t03_0903_2156_1m.png' alt='#3 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t03_0903_2156_1h.png' alt='#3 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#4 · 空</span><span class='trade-time'>2026-09-03 23:40 → 09-04 00:00</span></div><div class='card-pnl pnl-loss'>-0.29%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.44%</span></div><pre class='trade-detail'>entry 71.88
+stop  72.09  （風險 0.29%）
+exit  72.09  stop
+4H高 72.09 @ 09-03 23:31  MA200當時 70.37
+回測MA10 @ 09-03 23:33
+進場 MA5 71.9 / MA10 72.0 / MA20 71.9
+MA60 71.3 / MA200 70.5
+1H 70.86  /  1H MA20 69.73</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t04_0903_2340_1m.png' alt='#4 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t04_0903_2340_1h.png' alt='#4 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#5 · 空</span><span class='trade-time'>2026-09-04 00:15 → 09-04 00:57</span></div><div class='card-pnl pnl-loss'>-0.21%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.86%</span></div><pre class='trade-detail'>entry 71.94
+stop  72.09  （風險 0.21%）
+exit  72.09  stop
+4H高 72.09 @ 09-04 00:03  MA200當時 70.77
+回測MA10 @ 09-04 00:04
+進場 MA5 71.9 / MA10 71.9 / MA20 72.0
+MA60 71.9 / MA200 70.9
+1H 72.05  /  1H MA20 69.85</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t05_0904_0015_1m.png' alt='#5 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t05_0904_0015_1h.png' alt='#5 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#6 · 空</span><span class='trade-time'>2026-09-08 10:05 → 09-08 10:12</span></div><div class='card-pnl pnl-loss'>-0.23%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.11%</span></div><pre class='trade-detail'>entry 73.28
+stop  73.45  （風險 0.23%）
+exit  73.45  stop
+4H高 73.45 @ 09-08 10:01  MA200當時 72.64
+回測MA10 @ 09-08 10:03
+進場 MA5 73.4 / MA10 73.4 / MA20 73.3
+MA60 73.1 / MA200 72.7
+1H 73.38  /  1H MA20 72.48</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t06_0908_1005_1m.png' alt='#6 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t06_0908_1005_1h.png' alt='#6 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#7 · 空</span><span class='trade-time'>2026-09-09 22:11 → 09-09 23:08</span></div><div class='card-pnl pnl-win'>+0.75%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.75%</span></div><pre class='trade-detail'>entry 72.23
+stop  72.55  （風險 0.44%）
+exit  71.69  wick
+4H高 72.55 @ 09-09 22:05  MA200當時 71.30
+回測MA10 @ 09-09 22:09
+進場 MA5 72.4 / MA10 72.4 / MA20 72.3
+MA60 71.8 / MA200 71.3
+1H 72.36  /  1H MA20 72.13</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t07_0909_2211_1m.png' alt='#7 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t07_0909_2211_1h.png' alt='#7 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#8 · 空</span><span class='trade-time'>2026-09-11 21:09 → 09-11 21:40</span></div><div class='card-pnl pnl-win'>+0.55%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.68%</span></div><pre class='trade-detail'>entry 71.45
+stop  71.79  （風險 0.48%）
+exit  71.06  wick
+4H高 71.79 @ 09-11 21:00  MA200當時 70.61
+回測MA10 @ 09-11 21:04
+進場 MA5 71.5 / MA10 71.6 / MA20 71.5
+MA60 71.0 / MA200 70.7
+1H 71.58  /  1H MA20 69.71</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t08_0911_2109_1m.png' alt='#8 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t08_0911_2109_1h.png' alt='#8 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#9 · 空</span><span class='trade-time'>2026-09-14 23:51 → 09-15 00:17</span></div><div class='card-pnl pnl-loss'>-0.45%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.38%</span></div><pre class='trade-detail'>entry 69.41
+stop  69.72  （風險 0.45%）
+exit  69.72  stop
+4H高 69.72 @ 09-14 23:44  MA200當時 68.10
+回測MA10 @ 09-14 23:46
+進場 MA5 69.5 / MA10 69.5 / MA20 69.5
+MA60 68.8 / MA200 68.2
+1H 68.29  /  1H MA20 68.39</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t09_0914_2351_1m.png' alt='#9 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t09_0914_2351_1h.png' alt='#9 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#10 · 空</span><span class='trade-time'>2026-09-15 00:30 → 09-15 00:47</span></div><div class='card-pnl pnl-loss'>-0.39%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.95%</span></div><pre class='trade-detail'>entry 69.57
+stop  69.84  （風險 0.39%）
+exit  69.84  stop
+4H高 69.84 @ 09-15 00:24  MA200當時 68.51
+回測MA10 @ 09-15 00:25
+進場 MA5 69.6 / MA10 69.7 / MA20 69.6
+MA60 69.5 / MA200 68.6
+1H 69.47  /  1H MA20 68.39</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t10_0915_0030_1m.png' alt='#10 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t10_0915_0030_1h.png' alt='#10 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#11 · 空</span><span class='trade-time'>2026-09-15 01:03 → 09-15 01:29</span></div><div class='card-pnl pnl-loss'>-0.29%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.95%</span></div><pre class='trade-detail'>entry 69.97
+stop  70.17  （風險 0.29%）
+exit  70.17  stop
+4H高 70.17 @ 09-15 00:52  MA200當時 68.83
+回測MA10 @ 09-15 00:55
+進場 MA5 70.0 / MA10 70.0 / MA20 70.0
+MA60 69.7 / MA200 69.0
+1H 70.02  /  1H MA20 68.42</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t11_0915_0103_1m.png' alt='#11 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t11_0915_0103_1h.png' alt='#11 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#12 · 空</span><span class='trade-time'>2026-09-15 01:59 → 09-15 03:04</span></div><div class='card-pnl pnl-win'>+0.36%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.39%</span></div><pre class='trade-detail'>entry 70.26
+stop  70.38  （風險 0.17%）
+exit  70.01  wick
+4H高 70.38 @ 09-15 01:56  MA200當時 69.42
+回測MA10 @ 09-15 01:57
+進場 MA5 70.3 / MA10 70.3 / MA20 70.3
+MA60 70.1 / MA200 69.5
+1H 70.02  /  1H MA20 68.42</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t12_0915_0159_1m.png' alt='#12 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t12_0915_0159_1h.png' alt='#12 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#13 · 空</span><span class='trade-time'>2026-09-15 19:23 → 09-15 19:51</span></div><div class='card-pnl pnl-loss'>-0.14%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.13%</span></div><pre class='trade-detail'>entry 69.08
+stop  69.18  （風險 0.14%）
+exit  69.18  stop
+4H高 69.18 @ 09-15 19:11  MA200當時 68.40
+回測MA10 @ 09-15 19:15
+進場 MA5 69.1 / MA10 69.1 / MA20 69.1
+MA60 68.9 / MA200 68.5
+1H 68.97  /  1H MA20 69.23</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t13_0915_1923_1m.png' alt='#13 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t13_0915_1923_1h.png' alt='#13 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#14 · 空</span><span class='trade-time'>2026-09-17 07:37 → 09-17 07:40</span></div><div class='card-pnl pnl-loss'>-0.17%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.12%</span></div><pre class='trade-detail'>entry 68.97
+stop  69.09  （風險 0.17%）
+exit  69.09  stop
+4H高 69.09 @ 09-17 07:28  MA200當時 68.33
+回測MA10 @ 09-17 07:29
+進場 MA5 69.0 / MA10 69.0 / MA20 69.0
+MA60 68.8 / MA200 68.4
+1H 68.63  /  1H MA20 68.85</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t14_0917_0737_1m.png' alt='#14 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t14_0917_0737_1h.png' alt='#14 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#15 · 空</span><span class='trade-time'>2026-09-17 08:12 → 09-17 08:33</span></div><div class='card-pnl pnl-loss'>-0.23%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.26%</span></div><pre class='trade-detail'>entry 69.25
+stop  69.41  （風險 0.23%）
+exit  69.41  stop
+4H高 69.41 @ 09-17 08:07  MA200當時 68.54
+回測MA10 @ 09-17 08:08
+進場 MA5 69.3 / MA10 69.3 / MA20 69.3
+MA60 69.1 / MA200 68.6
+1H 69.30  /  1H MA20 68.89</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t15_0917_0812_1m.png' alt='#15 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t15_0917_0812_1h.png' alt='#15 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#16 · 空</span><span class='trade-time'>2026-09-17 15:38 → 09-17 17:00</span></div><div class='card-pnl pnl-loss'>-0.27%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.19%</span></div><pre class='trade-detail'>entry 69.95
+stop  70.14  （風險 0.27%）
+exit  70.14  stop
+4H高 70.14 @ 09-17 15:33  MA200當時 69.32
+回測MA10 @ 09-17 15:35
+進場 MA5 70.0 / MA10 70.0 / MA20 70.0
+MA60 69.7 / MA200 69.3
+1H 69.44  /  1H MA20 69.05</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t16_0917_1538_1m.png' alt='#16 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t16_0917_1538_1h.png' alt='#16 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#17 · 空</span><span class='trade-time'>2026-09-17 20:44 → 09-17 21:36</span></div><div class='card-pnl pnl-win'>+0.67%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.56%</span></div><pre class='trade-detail'>entry 71.21
+stop  71.44  （風險 0.32%）
+exit  70.73  ma200
+4H高 71.44 @ 09-17 20:34  MA200當時 70.34
+回測MA10 @ 09-17 20:37
+進場 MA5 71.3 / MA10 71.3 / MA20 71.3
+MA60 70.8 / MA200 70.4
+1H 70.53  /  1H MA20 69.24</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t17_0917_2044_1m.png' alt='#17 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t17_0917_2044_1h.png' alt='#17 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#18 · 空</span><span class='trade-time'>2026-09-18 14:44 → 09-18 14:57</span></div><div class='card-pnl pnl-loss'>-0.17%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.12%</span></div><pre class='trade-detail'>entry 72.58
+stop  72.70  （風險 0.17%）
+exit  72.70  stop
+4H高 72.70 @ 09-18 14:39  MA200當時 71.89
+回測MA10 @ 09-18 14:41
+進場 MA5 72.6 / MA10 72.6 / MA20 72.6
+MA60 72.4 / MA200 71.9
+1H 72.22  /  1H MA20 71.22</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t18_0918_1444_1m.png' alt='#18 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t18_0918_1444_1h.png' alt='#18 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#19 · 空</span><span class='trade-time'>2026-09-18 15:40 → 09-18 16:12</span></div><div class='card-pnl pnl-win'>+0.42%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.18%</span></div><pre class='trade-detail'>entry 72.95
+stop  73.08  （風險 0.18%）
+exit  72.64  wick
+4H高 73.08 @ 09-18 15:31  MA200當時 72.22
+回測MA10 @ 09-18 15:31
+進場 MA5 73.0 / MA10 73.0 / MA20 73.0
+MA60 72.8 / MA200 72.3
+1H 72.72  /  1H MA20 71.34</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t19_0918_1540_1m.png' alt='#19 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t19_0918_1540_1h.png' alt='#19 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#20 · 空</span><span class='trade-time'>2026-09-19 04:21 → 09-19 06:40</span></div><div class='card-pnl pnl-win'>+0.12%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.82%</span></div><pre class='trade-detail'>entry 72.94
+stop  73.14  （風險 0.27%）
+exit  72.85  wick
+4H高 73.14 @ 09-19 04:11  MA200當時 71.83
+回測MA10 @ 09-19 04:16
+進場 MA5 73.0 / MA10 73.0 / MA20 72.9
+MA60 72.5 / MA200 71.9
+1H 72.64  /  1H MA20 71.87</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t20_0919_0421_1m.png' alt='#20 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t20_0919_0421_1h.png' alt='#20 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#21 · 空</span><span class='trade-time'>2026-09-21 08:16 → 09-21 08:22</span></div><div class='card-pnl pnl-loss'>-0.26%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.16%</span></div><pre class='trade-detail'>entry 73.42
+stop  73.61  （風險 0.26%）
+exit  73.61  stop
+4H高 73.61 @ 09-21 08:05  MA200當時 72.77
+回測MA10 @ 09-21 08:08
+進場 MA5 73.5 / MA10 73.5 / MA20 73.4
+MA60 73.2 / MA200 72.8
+1H 73.12  /  1H MA20 72.26</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t21_0921_0816_1m.png' alt='#21 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t21_0921_0816_1h.png' alt='#21 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#22 · 空</span><span class='trade-time'>2026-09-21 08:41 → 09-21 08:59</span></div><div class='card-pnl pnl-loss'>-0.19%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.27%</span></div><pre class='trade-detail'>entry 73.73
+stop  73.87  （風險 0.19%）
+exit  73.87  stop
+4H高 73.87 @ 09-21 08:37  MA200當時 72.94
+回測MA10 @ 09-21 08:38
+進場 MA5 73.8 / MA10 73.8 / MA20 73.7
+MA60 73.4 / MA200 73.0
+1H 73.12  /  1H MA20 72.26</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t22_0921_0841_1m.png' alt='#22 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t22_0921_0841_1h.png' alt='#22 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#23 · 空</span><span class='trade-time'>2026-09-21 22:09 → 09-21 22:13</span></div><div class='card-pnl pnl-loss'>-0.30%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.75%</span></div><pre class='trade-detail'>entry 76.15
+stop  76.38  （風險 0.30%）
+exit  76.38  stop
+4H高 76.38 @ 09-21 22:01  MA200當時 75.07
+回測MA10 @ 09-21 22:02
+進場 MA5 76.2 / MA10 76.2 / MA20 76.2
+MA60 75.5 / MA200 75.1
+1H 76.27  /  1H MA20 73.92</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t23_0921_2209_1m.png' alt='#23 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t23_0921_2209_1h.png' alt='#23 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#24 · 空</span><span class='trade-time'>2026-09-21 22:40 → 09-21 23:03</span></div><div class='card-pnl pnl-loss'>-0.42%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.55%</span></div><pre class='trade-detail'>entry 76.97
+stop  77.29  （風險 0.42%）
+exit  77.29  stop
+4H高 77.29 @ 09-21 22:37  MA200當時 75.37
+回測MA10 @ 09-21 22:39
+進場 MA5 77.1 / MA10 77.1 / MA20 77.0
+MA60 76.4 / MA200 75.4
+1H 76.27  /  1H MA20 73.92</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t24_0921_2240_1m.png' alt='#24 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t24_0921_2240_1h.png' alt='#24 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#25 · 空</span><span class='trade-time'>2026-09-21 23:22 → 09-21 23:30</span></div><div class='card-pnl pnl-loss'>-0.16%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.10%</span></div><pre class='trade-detail'>entry 77.30
+stop  77.42  （風險 0.16%）
+exit  77.42  stop
+4H高 77.42 @ 09-21 23:19  MA200當時 75.83
+回測MA10 @ 09-21 23:21
+進場 MA5 77.4 / MA10 77.3 / MA20 77.3
+MA60 77.1 / MA200 75.9
+1H 77.16  /  1H MA20 74.16</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t25_0921_2322_1m.png' alt='#25 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t25_0921_2322_1h.png' alt='#25 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#26 · 空</span><span class='trade-time'>2026-09-21 23:54 → 09-22 00:07</span></div><div class='card-pnl pnl-loss'>-0.24%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.07%</span></div><pre class='trade-detail'>entry 77.60
+stop  77.79  （風險 0.24%）
+exit  77.79  stop
+4H高 77.79 @ 09-21 23:50  MA200當時 76.21
+回測MA10 @ 09-21 23:50
+進場 MA5 77.7 / MA10 77.7 / MA20 77.6
+MA60 77.4 / MA200 76.3
+1H 77.16  /  1H MA20 74.16</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t26_0921_2354_1m.png' alt='#26 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t26_0921_2354_1h.png' alt='#26 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#27 · 空</span><span class='trade-time'>2026-09-22 00:39 → 09-22 01:44</span></div><div class='card-pnl pnl-loss'>-0.33%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.87%</span></div><pre class='trade-detail'>entry 78.02
+stop  78.28  （風險 0.33%）
+exit  78.28  stop
+4H高 78.28 @ 09-22 00:33  MA200當時 76.84
+回測MA10 @ 09-22 00:37
+進場 MA5 78.1 / MA10 78.2 / MA20 78.1
+MA60 77.8 / MA200 76.9
+1H 77.58  /  1H MA20 74.41</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t27_0922_0039_1m.png' alt='#27 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t27_0922_0039_1h.png' alt='#27 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#28 · 空</span><span class='trade-time'>2026-09-22 03:46 → 09-22 04:04</span></div><div class='card-pnl pnl-win'>+0.56%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.25%</span></div><pre class='trade-detail'>entry 79.17
+stop  79.42  （風險 0.32%）
+exit  78.73  wick
+4H高 79.42 @ 09-22 03:38  MA200當時 78.44
+回測MA10 @ 09-22 03:40
+進場 MA5 79.2 / MA10 79.3 / MA20 79.2
+MA60 79.0 / MA200 78.5
+1H 78.93  /  1H MA20 75.28</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t28_0922_0346_1m.png' alt='#28 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t28_0922_0346_1h.png' alt='#28 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#29 · 空</span><span class='trade-time'>2026-09-22 22:24 → 09-22 22:32</span></div><div class='card-pnl pnl-loss'>-0.29%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.59%</span></div><pre class='trade-detail'>entry 80.17
+stop  80.40  （風險 0.29%）
+exit  80.40  stop
+4H高 80.40 @ 09-22 22:13  MA200當時 79.14
+回測MA10 @ 09-22 22:18
+進場 MA5 80.2 / MA10 80.2 / MA20 80.2
+MA60 79.9 / MA200 79.2
+1H 80.11  /  1H MA20 79.20</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t29_0922_2224_1m.png' alt='#29 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t29_0922_2224_1h.png' alt='#29 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#30 · 空</span><span class='trade-time'>2026-09-24 21:51 → 09-24 22:27</span></div><div class='card-pnl pnl-loss'>-0.51%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.36%</span></div><pre class='trade-detail'>entry 77.20
+stop  77.59  （風險 0.51%）
+exit  77.59  stop
+4H高 77.59 @ 09-24 21:47  MA200當時 76.55
+回測MA10 @ 09-24 21:48
+進場 MA5 77.3 / MA10 77.3 / MA20 77.2
+MA60 76.9 / MA200 76.6
+1H 76.55  /  1H MA20 77.81</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t30_0924_2151_1m.png' alt='#30 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t30_0924_2151_1h.png' alt='#30 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#31 · 空</span><span class='trade-time'>2026-09-28 20:25 → 09-28 20:54</span></div><div class='card-pnl pnl-loss'>-0.32%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.36%</span></div><pre class='trade-detail'>entry 78.28
+stop  78.53  （風險 0.32%）
+exit  78.53  stop
+4H高 78.53 @ 09-28 20:20  MA200當時 77.48
+回測MA10 @ 09-28 20:22
+進場 MA5 78.3 / MA10 78.3 / MA20 78.3
+MA60 77.9 / MA200 77.5
+1H 77.78  /  1H MA20 78.49</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t31_0928_2025_1m.png' alt='#31 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t31_0928_2025_1h.png' alt='#31 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#32 · 空</span><span class='trade-time'>2026-09-28 21:00 → 09-28 21:32</span></div><div class='card-pnl pnl-loss'>-0.28%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.15%</span></div><pre class='trade-detail'>entry 78.36
+stop  78.58  （風險 0.28%）
+exit  78.58  stop
+4H高 78.58 @ 09-28 20:57  MA200當時 77.69
+回測MA10 @ 09-28 20:58
+進場 MA5 78.5 / MA10 78.5 / MA20 78.4
+MA60 78.3 / MA200 77.7
+1H 78.51  /  1H MA20 78.43</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t32_0928_2100_1m.png' alt='#32 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t32_0928_2100_1h.png' alt='#32 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#33 · 空</span><span class='trade-time'>2026-09-29 15:44 → 09-29 16:21</span></div><div class='card-pnl pnl-loss'>-0.34%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.40%</span></div><pre class='trade-detail'>entry 77.32
+stop  77.58  （風險 0.34%）
+exit  77.58  stop
+4H高 77.58 @ 09-29 15:39  MA200當時 76.51
+回測MA10 @ 09-29 15:40
+進場 MA5 77.4 / MA10 77.5 / MA20 77.4
+MA60 77.2 / MA200 76.5
+1H 77.02  /  1H MA20 77.00</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t33_0929_1544_1m.png' alt='#33 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t33_0929_1544_1h.png' alt='#33 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#34 · 空</span><span class='trade-time'>2026-09-30 22:11 → 09-30 23:49</span></div><div class='card-pnl pnl-loss'>-0.57%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.17%</span></div><pre class='trade-detail'>entry 79.10
+stop  79.55  （風險 0.57%）
+exit  79.55  stop
+4H高 79.55 @ 09-30 22:06  MA200當時 77.86
+回測MA10 @ 09-30 22:07
+進場 MA5 79.3 / MA10 79.3 / MA20 79.1
+MA60 78.7 / MA200 77.9
+1H 79.22  /  1H MA20 77.78</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t34_0930_2211_1m.png' alt='#34 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t34_0930_2211_1h.png' alt='#34 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#35 · 空</span><span class='trade-time'>2026-10-01 14:18 → 10-01 15:03</span></div><div class='card-pnl pnl-win'>+0.88%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.86%</span></div><pre class='trade-detail'>entry 81.45
+stop  81.69  （風險 0.29%）
+exit  80.73  ma200
+4H高 81.69 @ 10-01 14:11  MA200當時 80.19
+回測MA10 @ 10-01 14:13
+進場 MA5 81.5 / MA10 81.5 / MA20 81.5
+MA60 81.1 / MA200 80.3
+1H 81.22  /  1H MA20 78.99</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t35_1001_1418_1m.png' alt='#35 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t35_1001_1418_1h.png' alt='#35 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#36 · 空</span><span class='trade-time'>2026-10-02 01:50 → 10-02 03:59</span></div><div class='card-pnl pnl-win'>+0.44%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.18%</span></div><pre class='trade-detail'>entry 79.17
+stop  79.57  （風險 0.51%）
+exit  78.82  ma200
+4H高 79.57 @ 10-02 01:47  MA200當時 77.87
+回測MA10 @ 10-02 01:49
+進場 MA5 79.4 / MA10 79.3 / MA20 79.3
+MA60 78.4 / MA200 77.9
+1H 77.51  /  1H MA20 79.18</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t36_1002_0150_1m.png' alt='#36 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t36_1002_0150_1h.png' alt='#36 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#37 · 空</span><span class='trade-time'>2026-10-02 16:19 → 10-02 16:56</span></div><div class='card-pnl pnl-loss'>-0.35%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.19%</span></div><pre class='trade-detail'>entry 80.39
+stop  80.67  （風險 0.35%）
+exit  80.67  stop
+4H高 80.67 @ 10-02 16:12  MA200當時 79.72
+回測MA10 @ 10-02 16:14
+進場 MA5 80.4 / MA10 80.5 / MA20 80.4
+MA60 80.0 / MA200 79.7
+1H 80.22  /  1H MA20 79.03</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t37_1002_1619_1m.png' alt='#37 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t37_1002_1619_1h.png' alt='#37 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#38 · 空</span><span class='trade-time'>2026-10-02 21:11 → 10-02 22:02</span></div><div class='card-pnl pnl-loss'>-0.54%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.12%</span></div><pre class='trade-detail'>entry 81.74
+stop  82.18  （風險 0.54%）
+exit  82.18  stop
+4H高 82.18 @ 10-02 21:05  MA200當時 80.48
+回測MA10 @ 10-02 21:07
+進場 MA5 81.8 / MA10 81.9 / MA20 81.8
+MA60 81.1 / MA200 80.5
+1H 81.79  /  1H MA20 79.67</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t38_1002_2111_1m.png' alt='#38 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t38_1002_2111_1h.png' alt='#38 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#39 · 空</span><span class='trade-time'>2026-10-02 22:43 → 10-02 23:06</span></div><div class='card-pnl pnl-win'>+0.98%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.03%</span></div><pre class='trade-detail'>entry 82.31
+stop  82.72  （風險 0.50%）
+exit  81.50  ma200
+4H高 82.72 @ 10-02 22:25  MA200當時 81.08
+回測MA10 @ 10-02 22:30
+進場 MA5 82.4 / MA10 82.4 / MA20 82.5
+MA60 82.2 / MA200 81.3
+1H 81.91  /  1H MA20 79.82</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t39_1002_2243_1m.png' alt='#39 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t39_1002_2243_1h.png' alt='#39 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#40 · 空</span><span class='trade-time'>2026-10-05 21:52 → 10-05 22:21</span></div><div class='card-pnl pnl-loss'>-0.56%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.96%</span></div><pre class='trade-detail'>entry 81.86
+stop  82.32  （風險 0.56%）
+exit  82.32  stop
+4H高 82.32 @ 10-05 21:45  MA200當時 80.74
+回測MA10 @ 10-05 21:46
+進場 MA5 81.9 / MA10 82.0 / MA20 81.9
+MA60 81.1 / MA200 80.8
+1H 80.54  /  1H MA20 81.28</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t40_1005_2152_1m.png' alt='#40 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t40_1005_2152_1h.png' alt='#40 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#41 · 空</span><span class='trade-time'>2026-10-05 22:31 → 10-05 22:57</span></div><div class='card-pnl pnl-loss'>-0.34%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.80%</span></div><pre class='trade-detail'>entry 82.21
+stop  82.49  （風險 0.34%）
+exit  82.49  stop
+4H高 82.49 @ 10-05 22:26  MA200當時 81.03
+回測MA10 @ 10-05 22:28
+進場 MA5 82.3 / MA10 82.3 / MA20 82.2
+MA60 82.0 / MA200 81.1
+1H 81.82  /  1H MA20 81.29</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t41_1005_2231_1m.png' alt='#41 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t41_1005_2231_1h.png' alt='#41 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#42 · 空</span><span class='trade-time'>2026-10-07 23:55 → 10-08 01:03</span></div><div class='card-pnl pnl-loss'>-0.25%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.13%</span></div><pre class='trade-detail'>entry 83.29
+stop  83.50  （風險 0.25%）
+exit  83.50  stop
+4H高 83.50 @ 10-07 23:52  MA200當時 82.57
+回測MA10 @ 10-07 23:53
+進場 MA5 83.4 / MA10 83.4 / MA20 83.3
+MA60 82.9 / MA200 82.6
+1H 82.60  /  1H MA20 83.81</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t42_1007_2355_1m.png' alt='#42 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t42_1007_2355_1h.png' alt='#42 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#43 · 空</span><span class='trade-time'>2026-10-08 22:39 → 10-08 23:07</span></div><div class='card-pnl pnl-win'>+0.66%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.57%</span></div><pre class='trade-detail'>entry 83.10
+stop  83.54  （風險 0.53%）
+exit  82.55  wick
+4H高 83.54 @ 10-08 22:29  MA200當時 82.25
+回測MA10 @ 10-08 22:32
+進場 MA5 83.2 / MA10 83.2 / MA20 83.2
+MA60 82.7 / MA200 82.3
+1H 82.13  /  1H MA20 83.11</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t43_1008_2239_1m.png' alt='#43 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t43_1008_2239_1h.png' alt='#43 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#44 · 空</span><span class='trade-time'>2026-10-15 23:23 → 10-16 01:41</span></div><div class='card-pnl pnl-loss'>-0.60%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.45%</span></div><pre class='trade-detail'>entry 72.93
+stop  73.37  （風險 0.60%）
+exit  73.37  stop
+4H高 73.37 @ 10-15 23:15  MA200當時 71.62
+回測MA10 @ 10-15 23:18
+進場 MA5 73.0 / MA10 73.1 / MA20 73.0
+MA60 72.3 / MA200 71.7
+1H 72.63  /  1H MA20 72.24</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t44_1015_2323_1m.png' alt='#44 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t44_1015_2323_1h.png' alt='#44 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#45 · 空</span><span class='trade-time'>2026-10-16 12:08 → 10-16 12:58</span></div><div class='card-pnl pnl-loss'>-0.46%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.35%</span></div><pre class='trade-detail'>entry 74.19
+stop  74.53  （風險 0.46%）
+exit  74.53  stop
+4H高 74.53 @ 10-16 11:51  MA200當時 73.54
+回測MA10 @ 10-16 12:00
+進場 MA5 74.3 / MA10 74.4 / MA20 74.4
+MA60 74.0 / MA200 73.7
+1H 74.40  /  1H MA20 72.78</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t45_1016_1208_1m.png' alt='#45 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t45_1016_1208_1h.png' alt='#45 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#46 · 空</span><span class='trade-time'>2026-10-19 06:36 → 10-19 06:40</span></div><div class='card-pnl pnl-loss'>-0.15%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.40%</span></div><pre class='trade-detail'>entry 68.76
+stop  68.86  （風險 0.15%）
+exit  68.86  stop
+4H高 68.86 @ 10-19 06:28  MA200當時 67.24
+回測MA10 @ 10-19 06:31
+進場 MA5 68.8 / MA10 68.8 / MA20 68.8
+MA60 68.0 / MA200 67.3
+1H 67.41  /  1H MA20 67.58</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t46_1019_0636_1m.png' alt='#46 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t46_1019_0636_1h.png' alt='#46 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#47 · 空</span><span class='trade-time'>2026-10-19 07:05 → 10-19 07:30</span></div><div class='card-pnl pnl-loss'>-0.39%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.47%</span></div><pre class='trade-detail'>entry 68.90
+stop  69.17  （風險 0.39%）
+exit  69.17  stop
+4H高 69.17 @ 10-19 06:57  MA200當時 67.50
+回測MA10 @ 10-19 07:00
+進場 MA5 69.0 / MA10 69.1 / MA20 69.0
+MA60 68.8 / MA200 67.6
+1H 69.11  /  1H MA20 67.67</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t47_1019_0705_1m.png' alt='#47 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t47_1019_0705_1h.png' alt='#47 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#48 · 空</span><span class='trade-time'>2026-10-19 08:15 → 10-19 09:05</span></div><div class='card-pnl pnl-loss'>-0.43%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.81%</span></div><pre class='trade-detail'>entry 69.97
+stop  70.27  （風險 0.43%）
+exit  70.27  stop
+4H高 70.27 @ 10-19 08:11  MA200當時 68.35
+回測MA10 @ 10-19 08:13
+進場 MA5 70.2 / MA10 70.2 / MA20 70.0
+MA60 69.4 / MA200 68.4
+1H 69.42  /  1H MA20 67.76</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t48_1019_0815_1m.png' alt='#48 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t48_1019_0815_1h.png' alt='#48 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#49 · 空</span><span class='trade-time'>2026-10-19 23:46 → 10-20 00:27</span></div><div class='card-pnl pnl-win'>+0.94%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.75%</span></div><pre class='trade-detail'>entry 72.33
+stop  72.52  （風險 0.26%）
+exit  71.65  wick
+4H高 72.52 @ 10-19 23:37  MA200當時 71.27
+回測MA10 @ 10-19 23:40
+進場 MA5 72.4 / MA10 72.4 / MA20 72.4
+MA60 72.0 / MA200 71.3
+1H 71.56  /  1H MA20 70.13</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t49_1019_2346_1m.png' alt='#49 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t49_1019_2346_1h.png' alt='#49 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#50 · 空</span><span class='trade-time'>2026-10-20 22:47 → 10-21 00:18</span></div><div class='card-pnl pnl-win'>+1.16%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 3.25%</span></div><pre class='trade-detail'>entry 71.55
+stop  72.02  （風險 0.66%）
+exit  70.72  ma200
+4H高 72.02 @ 10-20 22:30  MA200當時 69.75
+回測MA10 @ 10-20 22:33
+進場 MA5 71.7 / MA10 71.6 / MA20 71.7
+MA60 70.8 / MA200 69.9
+1H 70.10  /  1H MA20 70.45</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t50_1020_2247_1m.png' alt='#50 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t50_1020_2247_1h.png' alt='#50 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#51 · 空</span><span class='trade-time'>2026-10-21 06:19 → 10-21 06:25</span></div><div class='card-pnl pnl-loss'>-0.24%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.81%</span></div><pre class='trade-detail'>entry 72.29
+stop  72.46  （風險 0.24%）
+exit  72.46  stop
+4H高 72.46 @ 10-21 06:05  MA200當時 71.17
+回測MA10 @ 10-21 06:06
+進場 MA5 72.3 / MA10 72.3 / MA20 72.3
+MA60 72.0 / MA200 71.3
+1H 71.99  /  1H MA20 70.60</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t51_1021_0619_1m.png' alt='#51 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t51_1021_0619_1h.png' alt='#51 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#52 · 空</span><span class='trade-time'>2026-10-22 00:00 → 10-22 00:39</span></div><div class='card-pnl pnl-loss'>-0.29%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.54%</span></div><pre class='trade-detail'>entry 72.89
+stop  73.10  （風險 0.29%）
+exit  73.10  stop
+4H高 73.10 @ 10-21 23:50  MA200當時 71.99
+回測MA10 @ 10-21 23:53
+進場 MA5 73.0 / MA10 73.0 / MA20 73.0
+MA60 72.6 / MA200 72.1
+1H 73.02  /  1H MA20 71.97</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t52_1022_0000_1m.png' alt='#52 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t52_1022_0000_1h.png' alt='#52 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#53 · 空</span><span class='trade-time'>2026-10-23 23:00 → 10-24 00:52</span></div><div class='card-pnl pnl-win'>+0.68%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.14%</span></div><pre class='trade-detail'>entry 67.39
+stop  67.72  （風險 0.49%）
+exit  66.93  ma200
+4H高 67.72 @ 10-23 22:53  MA200當時 66.30
+回測MA10 @ 10-23 22:55
+進場 MA5 67.5 / MA10 67.5 / MA20 67.4
+MA60 66.8 / MA200 66.3
+1H 67.50  /  1H MA20 66.61</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t53_1023_2300_1m.png' alt='#53 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t53_1023_2300_1h.png' alt='#53 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#54 · 空</span><span class='trade-time'>2026-10-26 23:09 → 10-27 00:45</span></div><div class='card-pnl pnl-win'>+0.96%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.62%</span></div><pre class='trade-detail'>entry 69.06
+stop  69.41  （風險 0.51%）
+exit  68.40  ma200
+4H高 69.41 @ 10-26 23:02  MA200當時 67.64
+回測MA10 @ 10-26 23:04
+進場 MA5 69.2 / MA10 69.2 / MA20 69.1
+MA60 68.4 / MA200 67.7
+1H 69.12  /  1H MA20 66.82</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t54_1026_2309_1m.png' alt='#54 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t54_1026_2309_1h.png' alt='#54 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#55 · 空</span><span class='trade-time'>2026-10-27 17:14 → 10-27 17:21</span></div><div class='card-pnl pnl-loss'>-0.36%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.16%</span></div><pre class='trade-detail'>entry 68.52
+stop  68.77  （風險 0.36%）
+exit  68.77  stop
+4H高 68.77 @ 10-27 17:10  MA200當時 67.98
+回測MA10 @ 10-27 17:12
+進場 MA5 68.7 / MA10 68.7 / MA20 68.6
+MA60 68.3 / MA200 68.0
+1H 68.51  /  1H MA20 68.58</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t55_1027_1714_1m.png' alt='#55 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t55_1027_1714_1h.png' alt='#55 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#56 · 空</span><span class='trade-time'>2026-10-27 17:27 → 10-27 18:36</span></div><div class='card-pnl pnl-win'>+0.41%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.18%</span></div><pre class='trade-detail'>entry 68.66
+stop  68.82  （風險 0.23%）
+exit  68.38  wick
+4H高 68.82 @ 10-27 17:24  MA200當時 68.02
+回測MA10 @ 10-27 17:26
+進場 MA5 68.7 / MA10 68.7 / MA20 68.7
+MA60 68.4 / MA200 68.0
+1H 68.51  /  1H MA20 68.58</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t56_1027_1727_1m.png' alt='#56 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t56_1027_1727_1h.png' alt='#56 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#57 · 空</span><span class='trade-time'>2026-10-27 19:14 → 10-27 20:24</span></div><div class='card-pnl pnl-loss'>-0.37%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.03%</span></div><pre class='trade-detail'>entry 69.47
+stop  69.73  （風險 0.37%）
+exit  69.73  stop
+4H高 69.73 @ 10-27 18:47  MA200當時 68.34
+回測MA10 @ 10-27 18:49
+進場 MA5 69.6 / MA10 69.6 / MA20 69.5
+MA60 69.0 / MA200 68.6
+1H 69.21  /  1H MA20 68.67</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t57_1027_1914_1m.png' alt='#57 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t57_1027_1914_1h.png' alt='#57 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#58 · 空</span><span class='trade-time'>2026-10-28 00:10 → 10-28 01:56</span></div><div class='card-pnl pnl-win'>+0.57%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.15%</span></div><pre class='trade-detail'>entry 71.32
+stop  71.52  （風險 0.28%）
+exit  70.91  ma200
+4H高 71.52 @ 10-28 00:00  MA200當時 70.01
+回測MA10 @ 10-28 00:07
+進場 MA5 71.4 / MA10 71.4 / MA20 71.3
+MA60 71.0 / MA200 70.1
+1H 71.29  /  1H MA20 68.99</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t58_1028_0010_1m.png' alt='#58 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t58_1028_0010_1h.png' alt='#58 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#59 · 空</span><span class='trade-time'>2026-10-29 02:45 → 10-29 02:53</span></div><div class='card-pnl pnl-win'>+0.13%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.53%</span></div><pre class='trade-detail'>entry 71.81
+stop  72.54  （風險 1.02%）
+exit  71.72  wick
+4H高 72.54 @ 10-29 02:43  MA200當時 71.45
+回測MA10 @ 10-29 02:44
+進場 MA5 72.2 / MA10 72.2 / MA20 71.8
+MA60 71.5 / MA200 71.5
+1H 71.49  /  1H MA20 71.73</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t59_1029_0245_1m.png' alt='#59 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t59_1029_0245_1h.png' alt='#59 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#60 · 空</span><span class='trade-time'>2026-10-29 05:10 → 10-29 05:11</span></div><div class='card-pnl pnl-win'>+0.11%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.80%</span></div><pre class='trade-detail'>entry 70.56
+stop  73.61  （風險 4.32%）
+exit  70.48  ma200
+4H高 73.61 @ 10-29 04:01  MA200當時 71.60
+回測MA10 @ 10-29 04:05
+進場 MA5 70.6 / MA10 70.6 / MA20 70.6
+MA60 70.9 / MA200 71.5
+1H 70.72  /  1H MA20 71.77</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t60_1029_0510_1m.png' alt='#60 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t60_1029_0510_1h.png' alt='#60 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#61 · 空</span><span class='trade-time'>2026-10-29 13:26 → 10-29 14:33</span></div><div class='card-pnl pnl-win'>+0.81%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.96%</span></div><pre class='trade-detail'>entry 70.53
+stop  70.79  （風險 0.37%）
+exit  69.96  wick
+4H高 70.79 @ 10-29 13:19  MA200當時 69.43
+回測MA10 @ 10-29 13:20
+進場 MA5 70.6 / MA10 70.6 / MA20 70.6
+MA60 70.0 / MA200 69.5
+1H 69.93  /  1H MA20 71.00</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t61_1029_1326_1m.png' alt='#61 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t61_1029_1326_1h.png' alt='#61 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#62 · 空</span><span class='trade-time'>2026-10-30 12:57 → 10-30 13:07</span></div><div class='card-pnl pnl-loss'>-0.29%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.35%</span></div><pre class='trade-detail'>entry 65.66
+stop  65.85  （風險 0.29%）
+exit  65.85  stop
+4H高 65.85 @ 10-30 12:52  MA200當時 64.98
+回測MA10 @ 10-30 12:53
+進場 MA5 65.7 / MA10 65.7 / MA20 65.7
+MA60 65.5 / MA200 65.0
+1H 65.23  /  1H MA20 68.03</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t62_1030_1257_1m.png' alt='#62 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t62_1030_1257_1h.png' alt='#62 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#63 · 空</span><span class='trade-time'>2026-11-04 00:10 → 11-04 00:22</span></div><div class='card-pnl pnl-win'>+0.65%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.32%</span></div><pre class='trade-detail'>entry 61.16
+stop  61.47  （風險 0.51%）
+exit  60.76  ma200
+4H高 61.47 @ 11-04 00:03  MA200當時 60.67
+回測MA10 @ 11-04 00:06
+進場 MA5 61.3 / MA10 61.4 / MA20 61.3
+MA60 61.0 / MA200 60.7
+1H 61.34  /  1H MA20 60.05</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t63_1104_0010_1m.png' alt='#63 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t63_1104_0010_1h.png' alt='#63 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#64 · 空</span><span class='trade-time'>2026-11-04 07:21 → 11-04 07:35</span></div><div class='card-pnl pnl-loss'>-0.41%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.28%</span></div><pre class='trade-detail'>entry 61.64
+stop  61.89  （風險 0.41%）
+exit  61.89  stop
+4H高 61.89 @ 11-04 07:16  MA200當時 61.11
+回測MA10 @ 11-04 07:20
+進場 MA5 61.8 / MA10 61.7 / MA20 61.6
+MA60 61.5 / MA200 61.1
+1H 61.51  /  1H MA20 60.40</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t64_1104_0721_1m.png' alt='#64 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t64_1104_0721_1h.png' alt='#64 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#65 · 空</span><span class='trade-time'>2026-11-04 13:58 → 11-04 14:05</span></div><div class='card-pnl pnl-loss'>-0.37%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 4.09%</span></div><pre class='trade-detail'>entry 59.79
+stop  60.01  （風險 0.37%）
+exit  60.01  stop
+4H高 60.01 @ 11-04 13:54  MA200當時 57.65
+回測MA10 @ 11-04 13:55
+進場 MA5 59.9 / MA10 59.9 / MA20 59.8
+MA60 59.4 / MA200 57.7
+1H 58.27  /  1H MA20 60.06</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t65_1104_1358_1m.png' alt='#65 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t65_1104_1358_1h.png' alt='#65 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#66 · 空</span><span class='trade-time'>2026-11-04 14:44 → 11-04 14:53</span></div><div class='card-pnl pnl-loss'>-0.38%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 3.97%</span></div><pre class='trade-detail'>entry 59.95
+stop  60.18  （風險 0.38%）
+exit  60.18  stop
+4H高 60.18 @ 11-04 14:10  MA200當時 57.88
+回測MA10 @ 11-04 14:13
+進場 MA5 60.0 / MA10 60.0 / MA20 60.0
+MA60 59.9 / MA200 58.4
+1H 59.79  /  1H MA20 60.03</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t66_1104_1444_1m.png' alt='#66 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t66_1104_1444_1h.png' alt='#66 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#67 · 空</span><span class='trade-time'>2026-11-04 15:18 → 11-04 15:52</span></div><div class='card-pnl pnl-loss'>-0.60%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.71%</span></div><pre class='trade-detail'>entry 60.12
+stop  60.48  （風險 0.60%）
+exit  60.48  stop
+4H高 60.48 @ 11-04 15:14  MA200當時 58.89
+回測MA10 @ 11-04 15:16
+進場 MA5 60.2 / MA10 60.3 / MA20 60.2
+MA60 60.0 / MA200 58.9
+1H 60.14  /  1H MA20 60.03</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t67_1104_1518_1m.png' alt='#67 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t67_1104_1518_1h.png' alt='#67 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#68 · 空</span><span class='trade-time'>2026-11-04 16:25 → 11-04 17:31</span></div><div class='card-pnl pnl-loss'>-0.72%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.51%</span></div><pre class='trade-detail'>entry 60.99
+stop  61.43  （風險 0.72%）
+exit  61.43  stop
+4H高 61.43 @ 11-04 16:16  MA200當時 59.93
+回測MA10 @ 11-04 16:20
+進場 MA5 61.1 / MA10 61.2 / MA20 61.1
+MA60 60.6 / MA200 60.0
+1H 60.44  /  1H MA20 60.06</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t68_1104_1625_1m.png' alt='#68 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t68_1104_1625_1h.png' alt='#68 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#69 · 空</span><span class='trade-time'>2026-11-04 18:01 → 11-04 18:06</span></div><div class='card-pnl pnl-loss'>-0.23%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.81%</span></div><pre class='trade-detail'>entry 61.71
+stop  61.85  （風險 0.23%）
+exit  61.85  stop
+4H高 61.85 @ 11-04 17:54  MA200當時 60.75
+回測MA10 @ 11-04 17:56
+進場 MA5 61.8 / MA10 61.8 / MA20 61.7
+MA60 61.4 / MA200 60.8
+1H 61.77  /  1H MA20 60.15</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t69_1104_1801_1m.png' alt='#69 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t69_1104_1801_1h.png' alt='#69 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#70 · 空</span><span class='trade-time'>2026-11-04 18:37 → 11-04 20:04</span></div><div class='card-pnl pnl-win'>+0.79%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.94%</span></div><pre class='trade-detail'>entry 62.42
+stop  62.97  （風險 0.88%）
+exit  61.93  ma200
+4H高 62.97 @ 11-04 18:34  MA200當時 61.17
+回測MA10 @ 11-04 18:36
+進場 MA5 62.7 / MA10 62.6 / MA20 62.5
+MA60 62.0 / MA200 61.2
+1H 61.77  /  1H MA20 60.15</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t70_1104_1837_1m.png' alt='#70 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t70_1104_1837_1h.png' alt='#70 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#71 · 空</span><span class='trade-time'>2026-11-04 23:40 → 11-05 00:05</span></div><div class='card-pnl pnl-win'>+2.58%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 4.94%</span></div><pre class='trade-detail'>entry 63.68
+stop  64.85  （風險 1.84%）
+exit  62.04  ma200
+4H高 64.85 @ 11-04 23:15  MA200當時 61.80
+回測MA10 @ 11-04 23:19
+進場 MA5 63.8 / MA10 63.7 / MA20 63.7
+MA60 63.9 / MA200 62.1
+1H 63.92  /  1H MA20 60.42</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t71_1104_2340_1m.png' alt='#71 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t71_1104_2340_1h.png' alt='#71 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#72 · 空</span><span class='trade-time'>2026-11-05 17:01 → 11-05 17:11</span></div><div class='card-pnl pnl-win'>+0.44%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.35%</span></div><pre class='trade-detail'>entry 60.84
+stop  61.19  （風險 0.58%）
+exit  60.57  wick
+4H高 61.19 @ 11-05 16:36  MA200當時 60.38
+回測MA10 @ 11-05 16:38
+進場 MA5 61.0 / MA10 60.9 / MA20 60.9
+MA60 60.9 / MA200 60.5
+1H 61.02  /  1H MA20 61.84</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t72_1105_1701_1m.png' alt='#72 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t72_1105_1701_1h.png' alt='#72 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#73 · 空</span><span class='trade-time'>2026-11-06 08:45 → 11-06 09:54</span></div><div class='card-pnl pnl-loss'>-0.89%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 3.73%</span></div><pre class='trade-detail'>entry 51.42
+stop  51.88  （風險 0.89%）
+exit  51.88  stop
+4H高 51.88 @ 11-06 08:39  MA200當時 50.01
+回測MA10 @ 11-06 08:42
+進場 MA5 51.7 / MA10 51.7 / MA20 51.6
+MA60 50.7 / MA200 50.1
+1H 49.80  /  1H MA20 56.25</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t73_1106_0845_1m.png' alt='#73 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t73_1106_0845_1h.png' alt='#73 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#74 · 空</span><span class='trade-time'>2026-11-06 10:34 → 11-06 10:38</span></div><div class='card-pnl pnl-loss'>-0.52%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 3.31%</span></div><pre class='trade-detail'>entry 52.42
+stop  52.69  （風險 0.52%）
+exit  52.69  stop
+4H高 52.69 @ 11-06 10:31  MA200當時 51.00
+回測MA10 @ 11-06 10:32
+進場 MA5 52.5 / MA10 52.5 / MA20 52.4
+MA60 52.0 / MA200 51.0
+1H 51.78  /  1H MA20 55.40</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t74_1106_1034_1m.png' alt='#74 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t74_1106_1034_1h.png' alt='#74 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#75 · 空</span><span class='trade-time'>2026-11-06 17:41 → 11-06 18:55</span></div><div class='card-pnl pnl-win'>+1.08%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.69%</span></div><pre class='trade-detail'>entry 53.00
+stop  53.31  （風險 0.58%）
+exit  52.43  wick
+4H高 53.31 @ 11-06 17:36  MA200當時 51.91
+回測MA10 @ 11-06 17:38
+進場 MA5 53.1 / MA10 53.2 / MA20 53.1
+MA60 52.7 / MA200 52.0
+1H 52.14  /  1H MA20 52.24</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t75_1106_1741_1m.png' alt='#75 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t75_1106_1741_1h.png' alt='#75 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#76 · 空</span><span class='trade-time'>2026-11-09 10:37 → 11-09 12:42</span></div><div class='card-pnl pnl-win'>+0.52%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.91%</span></div><pre class='trade-detail'>entry 53.39
+stop  53.70  （風險 0.58%）
+exit  53.11  wick
+4H高 53.70 @ 11-09 10:33  MA200當時 52.18
+回測MA10 @ 11-09 10:35
+進場 MA5 53.5 / MA10 53.6 / MA20 53.4
+MA60 52.9 / MA200 52.2
+1H 52.53  /  1H MA20 52.28</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t76_1109_1037_1m.png' alt='#76 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t76_1109_1037_1h.png' alt='#76 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#77 · 空</span><span class='trade-time'>2026-11-09 18:12 → 11-09 18:15</span></div><div class='card-pnl pnl-loss'>-0.17%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.46%</span></div><pre class='trade-detail'>entry 52.64
+stop  52.73  （風險 0.17%）
+exit  52.73  stop
+4H高 52.73 @ 11-09 18:04  MA200當時 51.97
+回測MA10 @ 11-09 18:05
+進場 MA5 52.7 / MA10 52.7 / MA20 52.6
+MA60 52.4 / MA200 52.0
+1H 52.62  /  1H MA20 52.30</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t77_1109_1812_1m.png' alt='#77 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t77_1109_1812_1h.png' alt='#77 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#78 · 空</span><span class='trade-time'>2026-11-09 18:36 → 11-09 19:17</span></div><div class='card-pnl pnl-loss'>-0.32%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.95%</span></div><pre class='trade-detail'>entry 52.87
+stop  53.04  （風險 0.32%）
+exit  53.04  stop
+4H高 53.04 @ 11-09 18:26  MA200當時 52.02
+回測MA10 @ 11-09 18:30
+進場 MA5 52.9 / MA10 52.9 / MA20 52.9
+MA60 52.6 / MA200 52.1
+1H 52.62  /  1H MA20 52.30</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t78_1109_1836_1m.png' alt='#78 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t78_1109_1836_1h.png' alt='#78 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#79 · 空</span><span class='trade-time'>2026-11-09 21:06 → 11-09 22:32</span></div><div class='card-pnl pnl-loss'>-0.54%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.32%</span></div><pre class='trade-detail'>entry 53.83
+stop  54.12  （風險 0.54%）
+exit  54.12  stop
+4H高 54.12 @ 11-09 20:50  MA200當時 52.89
+回測MA10 @ 11-09 20:55
+進場 MA5 53.9 / MA10 53.9 / MA20 53.8
+MA60 53.4 / MA200 53.0
+1H 53.89  /  1H MA20 52.43</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t79_1109_2106_1m.png' alt='#79 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t79_1109_2106_1h.png' alt='#79 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#80 · 空</span><span class='trade-time'>2026-11-09 23:05 → 11-09 23:10</span></div><div class='card-pnl pnl-loss'>-0.57%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 4.91%</span></div><pre class='trade-detail'>entry 56.11
+stop  56.43  （風險 0.57%）
+exit  56.43  stop
+4H高 56.43 @ 11-09 22:59  MA200當時 53.79
+回測MA10 @ 11-09 23:00
+進場 MA5 56.2 / MA10 56.3 / MA20 56.2
+MA60 54.9 / MA200 53.9
+1H 56.43  /  1H MA20 52.68</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t80_1109_2305_1m.png' alt='#80 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t80_1109_2305_1h.png' alt='#80 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#81 · 空</span><span class='trade-time'>2026-11-09 23:39 → 11-09 23:46</span></div><div class='card-pnl pnl-loss'>-0.48%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 4.77%</span></div><pre class='trade-detail'>entry 56.66
+stop  56.93  （風險 0.48%）
+exit  56.93  stop
+4H高 56.93 @ 11-09 23:31  MA200當時 54.34
+回測MA10 @ 11-09 23:35
+進場 MA5 56.7 / MA10 56.8 / MA20 56.7
+MA60 56.4 / MA200 54.5
+1H 56.43  /  1H MA20 52.68</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t81_1109_2339_1m.png' alt='#81 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t81_1109_2339_1h.png' alt='#81 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#82 · 空</span><span class='trade-time'>2026-11-10 04:31 → 11-10 05:00</span></div><div class='card-pnl pnl-win'>+1.08%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.52%</span></div><pre class='trade-detail'>entry 58.19
+stop  58.38  （風險 0.33%）
+exit  57.56  ma200
+4H高 58.38 @ 11-10 04:28  MA200當時 57.51
+回測MA10 @ 11-10 04:30
+進場 MA5 58.3 / MA10 58.3 / MA20 58.2
+MA60 57.9 / MA200 57.5
+1H 57.77  /  1H MA20 54.09</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t82_1110_0431_1m.png' alt='#82 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t82_1110_0431_1h.png' alt='#82 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#83 · 空</span><span class='trade-time'>2026-11-11 04:37 → 11-11 04:49</span></div><div class='card-pnl pnl-loss'>-0.39%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.63%</span></div><pre class='trade-detail'>entry 56.33
+stop  56.55  （風險 0.39%）
+exit  56.55  stop
+4H高 56.55 @ 11-11 04:28  MA200當時 55.64
+回測MA10 @ 11-11 04:30
+進場 MA5 56.4 / MA10 56.4 / MA20 56.4
+MA60 56.1 / MA200 55.7
+1H 56.05  /  1H MA20 56.97</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t83_1111_0437_1m.png' alt='#83 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t83_1111_0437_1h.png' alt='#83 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#84 · 空</span><span class='trade-time'>2026-11-11 05:10 → 11-11 05:43</span></div><div class='card-pnl pnl-loss'>-0.44%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.06%</span></div><pre class='trade-detail'>entry 56.77
+stop  57.02  （風險 0.44%）
+exit  57.02  stop
+4H高 57.02 @ 11-11 05:06  MA200當時 55.87
+回測MA10 @ 11-11 05:09
+進場 MA5 56.9 / MA10 56.8 / MA20 56.8
+MA60 56.5 / MA200 55.9
+1H 56.65  /  1H MA20 56.92</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t84_1111_0510_1m.png' alt='#84 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t84_1111_0510_1h.png' alt='#84 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#85 · 空</span><span class='trade-time'>2026-11-11 05:59 → 11-11 06:04</span></div><div class='card-pnl pnl-loss'>-0.09%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.45%</span></div><pre class='trade-detail'>entry 57.00
+stop  57.05  （風險 0.09%）
+exit  57.05  stop
+4H高 57.05 @ 11-11 05:50  MA200當時 56.23
+回測MA10 @ 11-11 05:52
+進場 MA5 57.0 / MA10 57.0 / MA20 57.0
+MA60 56.9 / MA200 56.3
+1H 56.65  /  1H MA20 56.92</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t85_1111_0559_1m.png' alt='#85 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t85_1111_0559_1h.png' alt='#85 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#86 · 空</span><span class='trade-time'>2026-11-11 07:49 → 11-11 08:28</span></div><div class='card-pnl pnl-loss'>-0.23%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.16%</span></div><pre class='trade-detail'>entry 57.38
+stop  57.51  （風險 0.23%）
+exit  57.51  stop
+4H高 57.51 @ 11-11 07:40  MA200當時 56.85
+回測MA10 @ 11-11 07:43
+進場 MA5 57.4 / MA10 57.4 / MA20 57.4
+MA60 57.1 / MA200 56.9
+1H 56.90  /  1H MA20 56.85</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t86_1111_0749_1m.png' alt='#86 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t86_1111_0749_1h.png' alt='#86 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#87 · 空</span><span class='trade-time'>2026-11-11 09:53 → 11-11 10:29</span></div><div class='card-pnl pnl-loss'>-0.22%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.84%</span></div><pre class='trade-detail'>entry 58.27
+stop  58.40  （風險 0.22%）
+exit  58.40  stop
+4H高 58.40 @ 11-11 09:41  MA200當時 57.35
+回測MA10 @ 11-11 09:44
+進場 MA5 58.3 / MA10 58.3 / MA20 58.3
+MA60 57.9 / MA200 57.4
+1H 57.74  /  1H MA20 56.88</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t87_1111_0953_1m.png' alt='#87 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t87_1111_0953_1h.png' alt='#87 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#88 · 空</span><span class='trade-time'>2026-11-11 10:53 → 11-11 11:06</span></div><div class='card-pnl pnl-loss'>-0.26%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.19%</span></div><pre class='trade-detail'>entry 58.32
+stop  58.47  （風險 0.26%）
+exit  58.47  stop
+4H高 58.47 @ 11-11 10:48  MA200當時 57.78
+回測MA10 @ 11-11 10:49
+進場 MA5 58.4 / MA10 58.4 / MA20 58.4
+MA60 58.2 / MA200 57.8
+1H 58.11  /  1H MA20 56.89</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t88_1111_1053_1m.png' alt='#88 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t88_1111_1053_1h.png' alt='#88 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#89 · 空</span><span class='trade-time'>2026-11-11 11:28 → 11-11 11:51</span></div><div class='card-pnl pnl-loss'>-0.19%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.50%</span></div><pre class='trade-detail'>entry 58.70
+stop  58.81  （風險 0.19%）
+exit  58.81  stop
+4H高 58.81 @ 11-11 11:17  MA200當時 57.94
+回測MA10 @ 11-11 11:19
+進場 MA5 58.7 / MA10 58.7 / MA20 58.7
+MA60 58.5 / MA200 58.0
+1H 58.28  /  1H MA20 56.93</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t89_1111_1128_1m.png' alt='#89 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t89_1111_1128_1h.png' alt='#89 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#90 · 空</span><span class='trade-time'>2026-11-11 12:09 → 11-11 12:28</span></div><div class='card-pnl pnl-loss'>-0.17%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.25%</span></div><pre class='trade-detail'>entry 58.89
+stop  58.99  （風險 0.17%）
+exit  58.99  stop
+4H高 58.99 @ 11-11 12:04  MA200當時 58.26
+回測MA10 @ 11-11 12:05
+進場 MA5 58.9 / MA10 58.9 / MA20 58.9
+MA60 58.8 / MA200 58.3
+1H 58.97  /  1H MA20 57.00</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t90_1111_1209_1m.png' alt='#90 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t90_1111_1209_1h.png' alt='#90 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#91 · 空</span><span class='trade-time'>2026-11-12 00:35 → 11-12 00:43</span></div><div class='card-pnl pnl-loss'>-0.43%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.90%</span></div><pre class='trade-detail'>entry 60.81
+stop  61.07  （風險 0.43%）
+exit  61.07  stop
+4H高 61.07 @ 11-12 00:29  MA200當時 59.93
+回測MA10 @ 11-12 00:31
+進場 MA5 60.8 / MA10 60.9 / MA20 60.8
+MA60 60.6 / MA200 60.0
+1H 60.93  /  1H MA20 58.77</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t91_1112_0035_1m.png' alt='#91 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t91_1112_0035_1h.png' alt='#91 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#92 · 空</span><span class='trade-time'>2026-11-12 01:06 → 11-12 01:22</span></div><div class='card-pnl pnl-loss'>-0.38%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.12%</span></div><pre class='trade-detail'>entry 61.18
+stop  61.41  （風險 0.38%）
+exit  61.41  stop
+4H高 61.41 @ 11-12 01:03  MA200當時 60.13
+回測MA10 @ 11-12 01:05
+進場 MA5 61.3 / MA10 61.3 / MA20 61.2
+MA60 60.9 / MA200 60.2
+1H 61.30  /  1H MA20 59.01</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t92_1112_0106_1m.png' alt='#92 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t92_1112_0106_1h.png' alt='#92 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#93 · 空</span><span class='trade-time'>2026-11-12 01:44 → 11-12 02:22</span></div><div class='card-pnl pnl-loss'>-0.29%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.10%</span></div><pre class='trade-detail'>entry 61.48
+stop  61.66  （風險 0.29%）
+exit  61.66  stop
+4H高 61.66 @ 11-12 01:36  MA200當時 60.39
+回測MA10 @ 11-12 01:39
+進場 MA5 61.6 / MA10 61.6 / MA20 61.5
+MA60 61.3 / MA200 60.5
+1H 61.30  /  1H MA20 59.01</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t93_1112_0144_1m.png' alt='#93 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t93_1112_0144_1h.png' alt='#93 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#94 · 空</span><span class='trade-time'>2026-11-12 02:52 → 11-12 03:07</span></div><div class='card-pnl pnl-win'>+0.78%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.22%</span></div><pre class='trade-detail'>entry 61.71
+stop  61.85  （風險 0.23%）
+exit  61.23  ma200
+4H高 61.85 @ 11-12 02:45  MA200當時 61.10
+回測MA10 @ 11-12 02:47
+進場 MA5 61.7 / MA10 61.8 / MA20 61.7
+MA60 61.6 / MA200 61.2
+1H 61.45  /  1H MA20 59.23</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t94_1112_0252_1m.png' alt='#94 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t94_1112_0252_1h.png' alt='#94 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#95 · 空</span><span class='trade-time'>2026-11-13 00:25 → 11-13 02:10</span></div><div class='card-pnl pnl-win'>+1.34%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 4.32%</span></div><pre class='trade-detail'>entry 61.17
+stop  61.59  （風險 0.69%）
+exit  60.35  ma200
+4H高 61.59 @ 11-13 00:20  MA200當時 59.04
+回測MA10 @ 11-13 00:24
+進場 MA5 61.4 / MA10 61.4 / MA20 61.3
+MA60 60.4 / MA200 59.1
+1H 60.86  /  1H MA20 59.18</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t95_1113_0025_1m.png' alt='#95 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t95_1113_0025_1h.png' alt='#95 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#96 · 空</span><span class='trade-time'>2026-11-13 07:48 → 11-13 08:36</span></div><div class='card-pnl pnl-win'>+0.66%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.02%</span></div><pre class='trade-detail'>entry 60.92
+stop  61.33  （風險 0.67%）
+exit  60.52  wick
+4H高 61.33 @ 11-13 07:43  MA200當時 60.12
+回測MA10 @ 11-13 07:46
+進場 MA5 61.0 / MA10 61.1 / MA20 60.9
+MA60 60.6 / MA200 60.1
+1H 60.09  /  1H MA20 59.46</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t96_1113_0748_1m.png' alt='#96 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t96_1113_0748_1h.png' alt='#96 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#97 · 空</span><span class='trade-time'>2026-11-14 03:12 → 11-14 03:17</span></div><div class='card-pnl pnl-loss'>-0.38%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.68%</span></div><pre class='trade-detail'>entry 57.51
+stop  57.73  （風險 0.38%）
+exit  57.73  stop
+4H高 57.73 @ 11-14 03:10  MA200當時 56.77
+回測MA10 @ 11-14 03:11
+進場 MA5 57.6 / MA10 57.6 / MA20 57.5
+MA60 57.3 / MA200 56.8
+1H 57.53  /  1H MA20 59.32</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t97_1114_0312_1m.png' alt='#97 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t97_1114_0312_1h.png' alt='#97 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#98 · 空</span><span class='trade-time'>2026-11-14 03:24 → 11-14 03:58</span></div><div class='card-pnl pnl-loss'>-0.26%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.64%</span></div><pre class='trade-detail'>entry 57.62
+stop  57.77  （風險 0.26%）
+exit  57.77  stop
+4H高 57.77 @ 11-14 03:20  MA200當時 56.84
+回測MA10 @ 11-14 03:23
+進場 MA5 57.7 / MA10 57.7 / MA20 57.6
+MA60 57.4 / MA200 56.9
+1H 57.53  /  1H MA20 59.32</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t98_1114_0324_1m.png' alt='#98 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t98_1114_0324_1h.png' alt='#98 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#99 · 空</span><span class='trade-time'>2026-11-16 04:55 → 11-16 06:42</span></div><div class='card-pnl pnl-loss'>-0.07%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.33%</span></div><pre class='trade-detail'>entry 56.38
+stop  56.69  （風險 0.55%）
+exit  56.42  wick
+4H高 56.69 @ 11-16 04:50  MA200當時 55.94
+回測MA10 @ 11-16 04:51
+進場 MA5 56.4 / MA10 56.5 / MA20 56.4
+MA60 56.2 / MA200 56.0
+1H 56.14  /  1H MA20 55.60</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t99_1116_0455_1m.png' alt='#99 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t99_1116_0455_1h.png' alt='#99 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#100 · 空</span><span class='trade-time'>2026-11-16 07:20 → 11-16 07:27</span></div><div class='card-pnl pnl-loss'>-0.59%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 3.46%</span></div><pre class='trade-detail'>entry 58.10
+stop  58.44  （風險 0.59%）
+exit  58.44  stop
+4H高 58.44 @ 11-16 07:13  MA200當時 56.48
+回測MA10 @ 11-16 07:15
+進場 MA5 58.1 / MA10 58.2 / MA20 58.1
+MA60 57.0 / MA200 56.6
+1H 56.59  /  1H MA20 55.79</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t100_1116_0720_1m.png' alt='#100 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t100_1116_0720_1h.png' alt='#100 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#101 · 空</span><span class='trade-time'>2026-11-16 07:53 → 11-16 08:00</span></div><div class='card-pnl pnl-loss'>-0.29%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 3.38%</span></div><pre class='trade-detail'>entry 58.66
+stop  58.83  （風險 0.29%）
+exit  58.83  stop
+4H高 58.83 @ 11-16 07:49  MA200當時 56.91
+回測MA10 @ 11-16 07:50
+進場 MA5 58.7 / MA10 58.8 / MA20 58.7
+MA60 58.2 / MA200 57.0
+1H 56.59  /  1H MA20 55.79</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t101_1116_0753_1m.png' alt='#101 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t101_1116_0753_1h.png' alt='#101 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#102 · 空</span><span class='trade-time'>2026-11-17 09:46 → 11-17 11:12</span></div><div class='card-pnl pnl-loss'>-0.58%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.34%</span></div><pre class='trade-detail'>entry 53.65
+stop  53.96  （風險 0.58%）
+exit  53.96  stop
+4H高 53.96 @ 11-17 09:43  MA200當時 53.25
+回測MA10 @ 11-17 09:43
+進場 MA5 53.8 / MA10 53.8 / MA20 53.7
+MA60 53.4 / MA200 53.3
+1H 53.28  /  1H MA20 54.73</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t102_1117_0946_1m.png' alt='#102 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t102_1117_0946_1h.png' alt='#102 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#103 · 空</span><span class='trade-time'>2026-11-17 11:40 → 11-17 11:58</span></div><div class='card-pnl pnl-win'>+0.57%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.29%</span></div><pre class='trade-detail'>entry 54.03
+stop  54.27  （風險 0.44%）
+exit  53.72  wick
+4H高 54.27 @ 11-17 11:35  MA200當時 53.58
+回測MA10 @ 11-17 11:38
+進場 MA5 54.1 / MA10 54.1 / MA20 54.0
+MA60 53.9 / MA200 53.6
+1H 53.70  /  1H MA20 54.52</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t103_1117_1140_1m.png' alt='#103 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t103_1117_1140_1h.png' alt='#103 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#104 · 空</span><span class='trade-time'>2026-11-17 19:50 → 11-17 19:57</span></div><div class='card-pnl pnl-loss'>-0.75%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.59%</span></div><pre class='trade-detail'>entry 53.68
+stop  54.08  （風險 0.75%）
+exit  54.08  stop
+4H高 54.08 @ 11-17 19:44  MA200當時 52.71
+回測MA10 @ 11-17 19:45
+進場 MA5 53.8 / MA10 53.9 / MA20 53.8
+MA60 53.2 / MA200 52.7
+1H 52.59  /  1H MA20 53.48</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t104_1117_1950_1m.png' alt='#104 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t104_1117_1950_1h.png' alt='#104 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#105 · 空</span><span class='trade-time'>2026-11-17 20:32 → 11-17 21:38</span></div><div class='card-pnl pnl-win'>+0.74%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.50%</span></div><pre class='trade-detail'>entry 53.78
+stop  54.09  （風險 0.58%）
+exit  53.38  ma200
+4H高 54.09 @ 11-17 20:00  MA200當時 52.77
+回測MA10 @ 11-17 20:01
+進場 MA5 53.8 / MA10 53.8 / MA20 53.8
+MA60 53.8 / MA200 52.9
+1H 53.96  /  1H MA20 53.44</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t105_1117_2032_1m.png' alt='#105 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t105_1117_2032_1h.png' alt='#105 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#106 · 空</span><span class='trade-time'>2026-11-18 05:39 → 11-18 06:34</span></div><div class='card-pnl pnl-loss'>-1.10%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 3.35%</span></div><pre class='trade-detail'>entry 52.55
+stop  53.13  （風險 1.10%）
+exit  53.13  stop
+4H高 53.13 @ 11-18 05:31  MA200當時 51.41
+回測MA10 @ 11-18 05:35
+進場 MA5 52.7 / MA10 52.9 / MA20 52.6
+MA60 52.0 / MA200 51.5
+1H 51.85  /  1H MA20 52.74</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t106_1118_0539_1m.png' alt='#106 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t106_1118_0539_1h.png' alt='#106 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#107 · 空</span><span class='trade-time'>2026-11-18 07:18 → 11-18 09:04</span></div><div class='card-pnl pnl-win'>+1.34%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 5.09%</span></div><pre class='trade-detail'>entry 54.32
+stop  54.89  （風險 1.05%）
+exit  53.59  ma200
+4H高 54.89 @ 11-18 07:12  MA200當時 52.23
+回測MA10 @ 11-18 07:15
+進場 MA5 54.5 / MA10 54.6 / MA20 54.4
+MA60 53.6 / MA200 52.3
+1H 53.84  /  1H MA20 52.67</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t107_1118_0718_1m.png' alt='#107 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t107_1118_0718_1h.png' alt='#107 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#108 · 空</span><span class='trade-time'>2026-11-18 16:03 → 11-18 16:13</span></div><div class='card-pnl pnl-win'>+0.62%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.68%</span></div><pre class='trade-detail'>entry 53.34
+stop  53.69  （風險 0.66%）
+exit  53.01  wick
+4H高 53.69 @ 11-18 15:59  MA200當時 52.81
+回測MA10 @ 11-18 16:00
+進場 MA5 53.5 / MA10 53.5 / MA20 53.4
+MA60 53.1 / MA200 52.8
+1H 53.66  /  1H MA20 52.56</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t108_1118_1603_1m.png' alt='#108 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t108_1118_1603_1h.png' alt='#108 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#109 · 空</span><span class='trade-time'>2026-11-18 17:10 → 11-18 17:25</span></div><div class='card-pnl pnl-loss'>-0.62%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.23%</span></div><pre class='trade-detail'>entry 53.37
+stop  53.70  （風險 0.62%）
+exit  53.70  stop
+4H高 53.70 @ 11-18 17:07  MA200當時 53.05
+回測MA10 @ 11-18 17:08
+進場 MA5 53.5 / MA10 53.5 / MA20 53.4
+MA60 53.4 / MA200 53.1
+1H 53.38  /  1H MA20 52.54</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t109_1118_1710_1m.png' alt='#109 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t109_1118_1710_1h.png' alt='#109 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#110 · 空</span><span class='trade-time'>2026-11-19 07:49 → 11-19 08:28</span></div><div class='card-pnl pnl-loss'>-0.43%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.65%</span></div><pre class='trade-detail'>entry 53.90
+stop  54.13  （風險 0.43%）
+exit  54.13  stop
+4H高 54.13 @ 11-19 07:43  MA200當時 52.73
+回測MA10 @ 11-19 07:45
+進場 MA5 54.0 / MA10 54.0 / MA20 53.9
+MA60 53.4 / MA200 52.8
+1H 52.44  /  1H MA20 52.81</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t110_1119_0749_1m.png' alt='#110 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t110_1119_0749_1h.png' alt='#110 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#111 · 空</span><span class='trade-time'>2026-11-19 15:11 → 11-19 17:22</span></div><div class='card-pnl pnl-win'>+0.02%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.32%</span></div><pre class='trade-detail'>entry 55.39
+stop  55.72  （風險 0.60%）
+exit  55.38  wick
+4H高 55.72 @ 11-19 15:04  MA200當時 54.46
+回測MA10 @ 11-19 15:07
+進場 MA5 55.5 / MA10 55.6 / MA20 55.4
+MA60 55.0 / MA200 54.5
+1H 55.43  /  1H MA20 53.28</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t111_1119_1511_1m.png' alt='#111 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t111_1119_1511_1h.png' alt='#111 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#112 · 空</span><span class='trade-time'>2026-11-20 16:25 → 11-20 17:00</span></div><div class='card-pnl pnl-win'>+0.83%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.41%</span></div><pre class='trade-detail'>entry 48.07
+stop  48.30  （風險 0.48%）
+exit  47.67  ma200
+4H高 48.30 @ 11-20 16:22  MA200當時 47.63
+回測MA10 @ 11-20 16:23
+進場 MA5 48.1 / MA10 48.1 / MA20 48.1
+MA60 47.8 / MA200 47.6
+1H 47.96  /  1H MA20 50.07</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t112_1120_1625_1m.png' alt='#112 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t112_1120_1625_1h.png' alt='#112 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#113 · 空</span><span class='trade-time'>2026-11-20 23:06 → 11-20 23:16</span></div><div class='card-pnl pnl-win'>+2.05%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 3.86%</span></div><pre class='trade-detail'>entry 47.75
+stop  48.56  （風險 1.70%）
+exit  46.77  ma200
+4H高 48.56 @ 11-20 23:00  MA200當時 46.76
+回測MA10 @ 11-20 23:02
+進場 MA5 47.9 / MA10 48.0 / MA20 47.8
+MA60 47.4 / MA200 46.8
+1H 48.30  /  1H MA20 48.01</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t113_1120_2306_1m.png' alt='#113 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t113_1120_2306_1h.png' alt='#113 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#114 · 空</span><span class='trade-time'>2026-11-21 07:35 → 11-21 09:30</span></div><div class='card-pnl pnl-win'>+0.54%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.51%</span></div><pre class='trade-detail'>entry 42.89
+stop  43.00  （風險 0.26%）
+exit  42.66  ma200
+4H高 43.00 @ 11-21 07:25  MA200當時 41.95
+回測MA10 @ 11-21 07:29
+進場 MA5 42.9 / MA10 42.9 / MA20 42.9
+MA60 42.7 / MA200 42.0
+1H 42.56  /  1H MA20 45.75</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t114_1121_0735_1m.png' alt='#114 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t114_1121_0735_1h.png' alt='#114 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#115 · 空</span><span class='trade-time'>2026-11-21 21:55 → 11-21 23:39</span></div><div class='card-pnl pnl-win'>+0.60%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.83%</span></div><pre class='trade-detail'>entry 43.37
+stop  43.70  （風險 0.76%）
+exit  43.11  wick
+4H高 43.70 @ 11-21 21:39  MA200當時 42.50
+回測MA10 @ 11-21 21:44
+進場 MA5 43.4 / MA10 43.4 / MA20 43.4
+MA60 43.0 / MA200 42.6
+1H 42.48  /  1H MA20 42.36</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t115_1121_2155_1m.png' alt='#115 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t115_1121_2155_1h.png' alt='#115 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#116 · 空</span><span class='trade-time'>2026-11-22 16:52 → 11-22 16:55</span></div><div class='card-pnl pnl-loss'>-0.25%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.51%</span></div><pre class='trade-detail'>entry 43.57
+stop  43.68  （風險 0.25%）
+exit  43.68  stop
+4H高 43.68 @ 11-22 16:41  MA200當時 43.03
+回測MA10 @ 11-22 16:43
+進場 MA5 43.6 / MA10 43.6 / MA20 43.6
+MA60 43.3 / MA200 43.1
+1H 42.99  /  1H MA20 43.26</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t116_1122_1652_1m.png' alt='#116 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t116_1122_1652_1h.png' alt='#116 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#117 · 空</span><span class='trade-time'>2026-11-22 18:30 → 11-22 18:51</span></div><div class='card-pnl pnl-loss'>-0.23%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.75%</span></div><pre class='trade-detail'>entry 44.09
+stop  44.19  （風險 0.23%）
+exit  44.19  stop
+4H高 44.19 @ 11-22 18:26  MA200當時 43.43
+回測MA10 @ 11-22 18:28
+進場 MA5 44.1 / MA10 44.1 / MA20 44.1
+MA60 43.9 / MA200 43.5
+1H 43.97  /  1H MA20 43.34</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t117_1122_1830_1m.png' alt='#117 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t117_1122_1830_1h.png' alt='#117 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#118 · 空</span><span class='trade-time'>2026-11-22 19:28 → 11-22 19:32</span></div><div class='card-pnl pnl-loss'>-0.18%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.39%</span></div><pre class='trade-detail'>entry 44.30
+stop  44.38  （風險 0.18%）
+exit  44.38  stop
+4H高 44.38 @ 11-22 19:22  MA200當時 43.77
+回測MA10 @ 11-22 19:24
+進場 MA5 44.3 / MA10 44.3 / MA20 44.3
+MA60 44.2 / MA200 43.8
+1H 44.22  /  1H MA20 43.39</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t118_1122_1928_1m.png' alt='#118 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t118_1122_1928_1h.png' alt='#118 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#119 · 空</span><span class='trade-time'>2026-11-23 13:48 → 11-23 14:00</span></div><div class='card-pnl pnl-loss'>-0.40%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.21%</span></div><pre class='trade-detail'>entry 44.68
+stop  44.86  （風險 0.40%）
+exit  44.86  stop
+4H高 44.86 @ 11-23 13:45  MA200當時 44.32
+回測MA10 @ 11-23 13:46
+進場 MA5 44.8 / MA10 44.8 / MA20 44.7
+MA60 44.6 / MA200 44.3
+1H 44.41  /  1H MA20 44.17</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t119_1123_1348_1m.png' alt='#119 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t119_1123_1348_1h.png' alt='#119 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#120 · 空</span><span class='trade-time'>2026-11-23 17:23 → 11-23 19:24</span></div><div class='card-pnl pnl-win'>+0.68%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.36%</span></div><pre class='trade-detail'>entry 45.40
+stop  45.74  （風險 0.75%）
+exit  45.09  ma200
+4H高 45.74 @ 11-23 17:16  MA200當時 44.68
+回測MA10 @ 11-23 17:20
+進場 MA5 45.6 / MA10 45.6 / MA20 45.5
+MA60 45.1 / MA200 44.7
+1H 45.07  /  1H MA20 44.29</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t120_1123_1723_1m.png' alt='#120 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t120_1123_1723_1h.png' alt='#120 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#121 · 空</span><span class='trade-time'>2026-11-23 22:51 → 11-23 23:25</span></div><div class='card-pnl pnl-loss'>-4.84%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 9.99%</span></div><pre class='trade-detail'>entry 47.92
+stop  50.24  （風險 4.84%）
+exit  50.24  stop
+4H高 50.24 @ 11-23 22:29  MA200當時 45.68
+回測MA10 @ 11-23 22:30
+進場 MA5 48.2 / MA10 48.2 / MA20 48.4
+MA60 48.6 / MA200 46.0
+1H 48.50  /  1H MA20 44.71</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t121_1123_2251_1m.png' alt='#121 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t121_1123_2251_1h.png' alt='#121 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#122 · 空</span><span class='trade-time'>2026-11-26 01:59 → 11-26 02:16</span></div><div class='card-pnl pnl-loss'>-1.51%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 6.55%</span></div><pre class='trade-detail'>entry 43.14
+stop  43.79  （風險 1.51%）
+exit  43.79  stop
+4H高 43.79 @ 11-26 01:55  MA200當時 41.10
+回測MA10 @ 11-26 01:58
+進場 MA5 43.4 / MA10 43.4 / MA20 43.2
+MA60 42.6 / MA200 41.2
+1H 41.01  /  1H MA20 43.72</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t122_1126_0159_1m.png' alt='#122 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t122_1126_0159_1h.png' alt='#122 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#123 · 空</span><span class='trade-time'>2026-11-26 02:32 → 11-26 02:36</span></div><div class='card-pnl pnl-loss'>-1.12%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 6.70%</span></div><pre class='trade-detail'>entry 43.85
+stop  44.34  （風險 1.12%）
+exit  44.34  stop
+4H高 44.34 @ 11-26 02:28  MA200當時 41.56
+回測MA10 @ 11-26 02:30
+進場 MA5 44.1 / MA10 44.2 / MA20 44.0
+MA60 43.5 / MA200 41.6
+1H 43.14  /  1H MA20 43.57</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t123_1126_0232_1m.png' alt='#123 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t123_1126_0232_1h.png' alt='#123 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#124 · 空</span><span class='trade-time'>2026-11-26 02:58 → 11-26 03:05</span></div><div class='card-pnl pnl-loss'>-0.96%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 7.54%</span></div><pre class='trade-detail'>entry 44.75
+stop  45.18  （風險 0.96%）
+exit  45.18  stop
+4H高 45.18 @ 11-26 02:52  MA200當時 42.01
+回測MA10 @ 11-26 02:53
+進場 MA5 44.9 / MA10 44.9 / MA20 44.8
+MA60 44.1 / MA200 42.1
+1H 43.14  /  1H MA20 43.57</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t124_1126_0258_1m.png' alt='#124 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t124_1126_0258_1h.png' alt='#124 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#125 · 空</span><span class='trade-time'>2026-11-26 03:13 → 11-26 03:22</span></div><div class='card-pnl pnl-loss'>-0.93%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 6.99%</span></div><pre class='trade-detail'>entry 44.99
+stop  45.41  （風險 0.93%）
+exit  45.41  stop
+4H高 45.41 @ 11-26 03:11  MA200當時 42.44
+回測MA10 @ 11-26 03:12
+進場 MA5 45.2 / MA10 45.2 / MA20 45.0
+MA60 44.6 / MA200 42.5
+1H 44.62  /  1H MA20 43.48</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t125_1126_0313_1m.png' alt='#125 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t125_1126_0313_1h.png' alt='#125 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#126 · 空</span><span class='trade-time'>2026-11-26 08:41 → 11-26 09:14</span></div><div class='card-pnl pnl-loss'>-0.39%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.04%</span></div><pre class='trade-detail'>entry 46.02
+stop  46.20  （風險 0.39%）
+exit  46.20  stop
+4H高 46.20 @ 11-26 08:38  MA200當時 45.28
+回測MA10 @ 11-26 08:40
+進場 MA5 46.1 / MA10 46.1 / MA20 46.1
+MA60 45.7 / MA200 45.3
+1H 45.47  /  1H MA20 43.47</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t126_1126_0841_1m.png' alt='#126 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t126_1126_0841_1h.png' alt='#126 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#127 · 空</span><span class='trade-time'>2026-11-26 09:30 → 11-26 10:41</span></div><div class='card-pnl pnl-loss'>-0.67%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.18%</span></div><pre class='trade-detail'>entry 46.20
+stop  46.51  （風險 0.67%）
+exit  46.51  stop
+4H高 46.51 @ 11-26 09:25  MA200當時 45.52
+回測MA10 @ 11-26 09:28
+進場 MA5 46.3 / MA10 46.4 / MA20 46.3
+MA60 46.1 / MA200 45.6
+1H 46.00  /  1H MA20 43.54</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t127_1126_0930_1m.png' alt='#127 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t127_1126_0930_1h.png' alt='#127 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#128 · 空</span><span class='trade-time'>2026-11-27 09:51 → 11-27 10:00</span></div><div class='card-pnl pnl-loss'>-0.51%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.51%</span></div><pre class='trade-detail'>entry 47.04
+stop  47.28  （風險 0.51%）
+exit  47.28  stop
+4H高 47.28 @ 11-27 09:34  MA200當時 46.12
+回測MA10 @ 11-27 09:38
+進場 MA5 47.2 / MA10 47.2 / MA20 47.2
+MA60 46.8 / MA200 46.2
+1H 46.22  /  1H MA20 45.92</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t128_1127_0951_1m.png' alt='#128 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t128_1127_0951_1h.png' alt='#128 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#129 · 空</span><span class='trade-time'>2026-11-27 10:45 → 11-27 10:48</span></div><div class='card-pnl pnl-loss'>-0.40%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 3.50%</span></div><pre class='trade-detail'>entry 48.06
+stop  48.25  （風險 0.40%）
+exit  48.25  stop
+4H高 48.25 @ 11-27 10:39  MA200當時 46.62
+回測MA10 @ 11-27 10:40
+進場 MA5 48.1 / MA10 48.1 / MA20 48.1
+MA60 47.7 / MA200 46.7
+1H 47.22  /  1H MA20 45.98</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t129_1127_1045_1m.png' alt='#129 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t129_1127_1045_1h.png' alt='#129 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#130 · 空</span><span class='trade-time'>2026-11-27 11:02 → 11-27 11:24</span></div><div class='card-pnl pnl-loss'>-0.56%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 3.70%</span></div><pre class='trade-detail'>entry 48.24
+stop  48.51  （風險 0.56%）
+exit  48.51  stop
+4H高 48.51 @ 11-27 10:52  MA200當時 46.78
+回測MA10 @ 11-27 10:55
+進場 MA5 48.3 / MA10 48.3 / MA20 48.3
+MA60 48.0 / MA200 46.9
+1H 48.30  /  1H MA20 46.11</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t130_1127_1102_1m.png' alt='#130 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t130_1127_1102_1h.png' alt='#130 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#131 · 空</span><span class='trade-time'>2026-11-27 12:43 → 11-27 12:49</span></div><div class='card-pnl pnl-loss'>-0.31%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.73%</span></div><pre class='trade-detail'>entry 48.69
+stop  48.84  （風險 0.31%）
+exit  48.84  stop
+4H高 48.84 @ 11-27 12:35  MA200當時 48.01
+回測MA10 @ 11-27 12:41
+進場 MA5 48.7 / MA10 48.8 / MA20 48.7
+MA60 48.6 / MA200 48.1
+1H 48.62  /  1H MA20 46.25</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t131_1127_1243_1m.png' alt='#131 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t131_1127_1243_1h.png' alt='#131 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#132 · 空</span><span class='trade-time'>2026-11-27 13:31 → 11-27 13:35</span></div><div class='card-pnl pnl-loss'>-0.29%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.69%</span></div><pre class='trade-detail'>entry 49.10
+stop  49.24  （風險 0.29%）
+exit  49.24  stop
+4H高 49.24 @ 11-27 13:21  MA200當時 48.42
+回測MA10 @ 11-27 13:25
+進場 MA5 49.1 / MA10 49.1 / MA20 49.1
+MA60 48.9 / MA200 48.5
+1H 48.67  /  1H MA20 46.38</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t132_1127_1331_1m.png' alt='#132 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t132_1127_1331_1h.png' alt='#132 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#133 · 空</span><span class='trade-time'>2026-11-28 02:14 → 11-28 05:32</span></div><div class='card-pnl pnl-loss'>-0.16%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 3.09%</span></div><pre class='trade-detail'>entry 48.67
+stop  49.08  （風險 0.84%）
+exit  48.75  ma200
+4H高 49.08 @ 11-28 02:06  MA200當時 47.61
+回測MA10 @ 11-28 02:08
+進場 MA5 48.8 / MA10 48.8 / MA20 48.7
+MA60 48.3 / MA200 47.7
+1H 48.69  /  1H MA20 47.98</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t133_1128_0214_1m.png' alt='#133 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t133_1128_0214_1h.png' alt='#133 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#134 · 空</span><span class='trade-time'>2026-11-29 20:59 → 11-29 21:23</span></div><div class='card-pnl pnl-loss'>-0.28%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.28%</span></div><pre class='trade-detail'>entry 49.16
+stop  49.30  （風險 0.28%）
+exit  49.30  stop
+4H高 49.30 @ 11-29 20:56  MA200當時 48.68
+回測MA10 @ 11-29 20:57
+進場 MA5 49.2 / MA10 49.2 / MA20 49.2
+MA60 49.1 / MA200 48.7
+1H 48.97  /  1H MA20 48.41</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t134_1129_2059_1m.png' alt='#134 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t134_1129_2059_1h.png' alt='#134 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#135 · 空</span><span class='trade-time'>2026-11-29 22:51 → 11-30 00:53</span></div><div class='card-pnl pnl-loss'>-0.36%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.64%</span></div><pre class='trade-detail'>entry 49.95
+stop  50.13  （風險 0.36%）
+exit  50.13  stop
+4H高 50.13 @ 11-29 22:47  MA200當時 49.32
+回測MA10 @ 11-29 22:49
+進場 MA5 50.0 / MA10 50.0 / MA20 50.0
+MA60 49.9 / MA200 49.4
+1H 49.93  /  1H MA20 48.57</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t135_1129_2251_1m.png' alt='#135 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t135_1129_2251_1h.png' alt='#135 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#136 · 空</span><span class='trade-time'>2026-11-30 09:22 → 11-30 09:37</span></div><div class='card-pnl pnl-win'>+0.84%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.59%</span></div><pre class='trade-detail'>entry 50.26
+stop  50.50  （風險 0.48%）
+exit  49.84  ma200
+4H高 50.50 @ 11-30 09:10  MA200當時 49.71
+回測MA10 @ 11-30 09:11
+進場 MA5 50.4 / MA10 50.4 / MA20 50.4
+MA60 50.2 / MA200 49.8
+1H 50.33  /  1H MA20 49.50</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t136_1130_0922_1m.png' alt='#136 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t136_1130_0922_1h.png' alt='#136 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#137 · 空</span><span class='trade-time'>2026-11-30 13:15 → 11-30 13:50</span></div><div class='card-pnl pnl-loss'>-0.50%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.18%</span></div><pre class='trade-detail'>entry 50.43
+stop  50.68  （風險 0.50%）
+exit  50.68  stop
+4H高 50.68 @ 11-30 13:09  MA200當時 50.09
+回測MA10 @ 11-30 13:12
+進場 MA5 50.5 / MA10 50.6 / MA20 50.5
+MA60 50.4 / MA200 50.1
+1H 50.26  /  1H MA20 49.75</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t137_1130_1315_1m.png' alt='#137 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t137_1130_1315_1h.png' alt='#137 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#138 · 空</span><span class='trade-time'>2026-12-01 02:11 → 12-01 02:19</span></div><div class='card-pnl pnl-loss'>-0.57%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.94%</span></div><pre class='trade-detail'>entry 50.99
+stop  51.28  （風險 0.57%）
+exit  51.28  stop
+4H高 51.28 @ 12-01 01:59  MA200當時 50.30
+回測MA10 @ 12-01 02:02
+進場 MA5 51.1 / MA10 51.1 / MA20 51.1
+MA60 50.8 / MA200 50.4
+1H 51.12  /  1H MA20 50.21</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t138_1201_0211_1m.png' alt='#138 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t138_1201_0211_1h.png' alt='#138 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#139 · 空</span><span class='trade-time'>2026-12-01 11:13 → 12-01 11:36</span></div><div class='card-pnl pnl-win'>+1.39%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.01%</span></div><pre class='trade-detail'>entry 51.68
+stop  51.87  （風險 0.37%）
+exit  50.96  ma200
+4H高 51.87 @ 12-01 11:05  MA200當時 50.85
+回測MA10 @ 12-01 11:08
+進場 MA5 51.7 / MA10 51.8 / MA20 51.7
+MA60 51.3 / MA200 50.9
+1H 51.70  /  1H MA20 50.47</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t139_1201_1113_1m.png' alt='#139 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t139_1201_1113_1h.png' alt='#139 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#140 · 空</span><span class='trade-time'>2026-12-01 19:22 → 12-01 19:30</span></div><div class='card-pnl pnl-loss'>-0.37%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.93%</span></div><pre class='trade-detail'>entry 51.94
+stop  52.13  （風險 0.37%）
+exit  52.13  stop
+4H高 52.13 @ 12-01 19:11  MA200當時 51.15
+回測MA10 @ 12-01 19:13
+進場 MA5 52.0 / MA10 52.0 / MA20 52.0
+MA60 51.7 / MA200 51.2
+1H 51.73  /  1H MA20 50.84</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t140_1201_1922_1m.png' alt='#140 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t140_1201_1922_1h.png' alt='#140 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#141 · 空</span><span class='trade-time'>2026-12-01 19:49 → 12-01 21:05</span></div><div class='card-pnl pnl-win'>+0.90%</div></header><div class='tags'><span class='tag tag-tp'>ma200</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 2.12%</span></div><pre class='trade-detail'>entry 52.25
+stop  52.42  （風險 0.33%）
+exit  51.78  ma200
+4H高 52.42 @ 12-01 19:41  MA200當時 51.33
+回測MA10 @ 12-01 19:47
+進場 MA5 52.3 / MA10 52.3 / MA20 52.3
+MA60 52.0 / MA200 51.4
+1H 51.73  /  1H MA20 50.84</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t141_1201_1949_1m.png' alt='#141 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t141_1201_1949_1h.png' alt='#141 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#142 · 空</span><span class='trade-time'>2026-12-02 01:56 → 12-02 02:41</span></div><div class='card-pnl pnl-win'>+0.30%</div></header><div class='tags'><span class='tag tag-tp'>wick</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.40%</span></div><pre class='trade-detail'>entry 52.75
+stop  52.94  （風險 0.36%）
+exit  52.59  wick
+4H高 52.94 @ 12-02 01:52  MA200當時 52.21
+回測MA10 @ 12-02 01:52
+進場 MA5 52.8 / MA10 52.8 / MA20 52.8
+MA60 52.6 / MA200 52.2
+1H 52.46  /  1H MA20 51.30</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t142_1202_0156_1m.png' alt='#142 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t142_1202_0156_1h.png' alt='#142 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#143 · 空</span><span class='trade-time'>2026-12-02 04:06 → 12-02 04:25</span></div><div class='card-pnl pnl-loss'>-0.36%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.15%</span></div><pre class='trade-detail'>entry 53.19
+stop  53.38  （風險 0.36%）
+exit  53.38  stop
+4H高 53.38 @ 12-02 03:55  MA200當時 52.77
+回測MA10 @ 12-02 03:58
+進場 MA5 53.3 / MA10 53.3 / MA20 53.3
+MA60 53.1 / MA200 52.8
+1H 53.20  /  1H MA20 51.62</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t143_1202_0406_1m.png' alt='#143 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t143_1202_0406_1h.png' alt='#143 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#144 · 空</span><span class='trade-time'>2026-12-02 20:47 → 12-02 21:23</span></div><div class='card-pnl pnl-loss'>-0.29%</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>1h</span><span class='tag tag-info'>峰距 1.52%</span></div><pre class='trade-detail'>entry 52.35
+stop  52.50  （風險 0.29%）
+exit  52.50  stop
+4H高 52.50 @ 12-02 20:21  MA200當時 51.71
+回測MA10 @ 12-02 20:26
+進場 MA5 52.4 / MA10 52.4 / MA20 52.4
+MA60 52.2 / MA200 51.8
+1H 52.12  /  1H MA20 52.29</pre><div class='mini-chart'><div class='chart-block'><p class='chart-label'>一分K</p><img src='img/t144_1202_2047_1m.png' alt='#144 一分K' style='width:100%;display:block;border-radius:10px'/></div><div class='chart-block'><p class='chart-label'>一小時K（整點對齊，完整小時棒）</p><img src='img/t144_1202_2047_1h.png' alt='#144 一小時K' style='width:100%;display:block;border-radius:10px'/></div></div></article>
+</div>
+</body></html>
