@@ -29,7 +29,7 @@ import urllib.error
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import date, datetime, timedelta
 from html import escape
 from pathlib import Path
 from typing import Any, Iterable
@@ -280,6 +280,49 @@ def detect_stand_above(
             continue
         hits.append(i)
     return hits
+
+
+def pair_stand_trades(
+    df: pd.DataFrame,
+    start: date,
+    end: date,
+    *,
+    ma_n: int = 60,
+) -> list[tuple[int, int, str]]:
+    """站上做多，收盤跌回 MA 平倉。沒有停損、停利、時間出場。
+
+    進場是區間內的站上訊號，價用該根收盤。
+    出場是之後第一根收盤 ≤ MA；區間最後一根仍站上，就用那根收盤當期末平倉。
+    """
+    if df is None or len(df) < ma_n + 2:
+        return []
+    close = df["Close"].to_numpy(dtype=float)
+    ma = sma(close, ma_n)
+    dates = [pd.Timestamp(ts).date() for ts in df.index]
+    last_in = None
+    for i, d in enumerate(dates):
+        if start <= d <= end:
+            last_in = i
+    if last_in is None:
+        return []
+    entries = detect_stand_above(df, ma_n=ma_n, end=last_in + 1)
+    out: list[tuple[int, int, str]] = []
+    for i in entries:
+        if dates[i] < start or dates[i] > end:
+            continue
+        exit_i = None
+        reason = "收盤跌回60MA"
+        for j in range(i + 1, last_in + 1):
+            if np.isnan(ma[j]) or ma[j] <= 0:
+                continue
+            if close[j] <= ma[j]:
+                exit_i = j
+                break
+        if exit_i is None:
+            exit_i = last_in
+            reason = "期末當根進場" if exit_i == i else "期末平倉"
+        out.append((i, exit_i, reason))
+    return out
 
 
 def hit_from_row(df: pd.DataFrame, i: int, row: dict) -> StandHit:

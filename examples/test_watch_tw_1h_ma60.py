@@ -25,6 +25,7 @@ from watch_tw_1h_ma60 import (  # noqa: E402
     hour_bar_close,
     market_session,
     next_session_open,
+    pair_stand_trades,
     pin_keep,
     seconds_until_next_1h,
     seconds_until_next_scan,
@@ -200,6 +201,32 @@ def test_wait_helpers() -> None:
     assert wait2 > 3600
 
 
+def test_pair_stand_trades_round_trip_and_month_end() -> None:
+    close = np.full(90, 100.0)
+    close[70:75] = 110.0
+    close[75] = 90.0
+    idx = pd.bdate_range("2026-08-03", periods=90, tz=TPE)
+    df = pd.DataFrame(
+        {
+            "Open": close,
+            "High": close + 0.3,
+            "Low": close - 0.3,
+            "Close": close,
+            "Volume": np.full(90, 1000.0),
+        },
+        index=idx,
+    )
+    trips = pair_stand_trades(df, idx[0].date(), idx[-1].date())
+    assert len(trips) == 1, trips
+    assert trips[0][0] == 70
+    assert trips[0][1] == 75
+    assert trips[0][2] == "收盤跌回60MA"
+    cut = pair_stand_trades(df, idx[60].date(), idx[72].date())
+    assert cut == [(70, 72, "期末平倉")], cut
+    early = pair_stand_trades(df, idx[0].date(), idx[69].date())
+    assert early == []
+
+
 def test_filter_hits_days() -> None:
     close = np.full(80, 100.0)
     close[-1] = 102.0
@@ -264,6 +291,7 @@ def main() -> int:
     test_market_session_hours()
     test_next_session_skips_weekend()
     test_wait_helpers()
+    test_pair_stand_trades_round_trip_and_month_end()
     test_filter_hits_days()
     test_session_dates_back()
     test_write_html_report()
