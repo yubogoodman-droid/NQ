@@ -140,6 +140,7 @@ def fetch_top_turnover(date: str, limit: int) -> list[dict]:
         break
 
     roc = f"{int(date[:4]) - 1911}{date[4:]}"
+    tpex_n = 0
     try:
         tpex = _get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes")
         for rec in tpex:
@@ -152,8 +153,34 @@ def fetch_top_turnover(date: str, limit: int) -> list[dict]:
             amt = _num(rec.get("TransactionAmount") or 0)
             if amt > 0:
                 items.append((amt, code, name, "otc", _price(rec.get("Close"))))
+                tpex_n += 1
     except Exception as exc:  # noqa: BLE001
-        print(f"[tpex] skip: {exc}", file=sys.stderr)
+        print(f"[tpex] skip live: {exc}", file=sys.stderr)
+    # 即時檔只留當天。回測指定日若已過，改抓該日上櫃收盤行情，否則上櫃會整批消失。
+    if tpex_n == 0:
+        ymd = f"{date[:4]}/{date[4:6]}/{date[6:]}"
+        try:
+            payload = _get_json(
+                "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes"
+                f"?date={ymd}&id=&response=json"
+            )
+            if str(payload.get("date")) != date:
+                raise RuntimeError(f"tpex date={payload.get('date')}")
+            for table in payload.get("tables") or []:
+                for rec in table.get("data") or []:
+                    if not rec or len(rec) < 10:
+                        continue
+                    code, name = str(rec[0]).strip(), str(rec[1]).strip()
+                    if not _is_stock_code(code):
+                        continue
+                    amt = _num(rec[9])
+                    if amt > 0:
+                        items.append((amt, code, name, "otc", _price(rec[2])))
+                        tpex_n += 1
+                break
+        except Exception as exc:  # noqa: BLE001
+            print(f"[tpex] skip history: {exc}", file=sys.stderr)
+    print(f"tpex {date} rows={tpex_n}")
 
     best: dict[str, tuple[int, str, str, str, float | None]] = {}
     for amt, code, name, mkt, close in items:

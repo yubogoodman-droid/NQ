@@ -1,0 +1,782 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>台股 1h 破底翻 · 元晶型版 · 2026-09-03–2026-12-02</title>
+<style>
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,"Noto Sans TC",sans-serif}
+.page{max-width:720px;margin:0 auto;padding:14px 12px 32px}
+.summary{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+h1{font-size:18px;margin:0 0 6px} h2{font-size:15px;margin:16px 0 8px}
+.muted{color:#8b949e;font-size:13px;line-height:1.55}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.card{background:#0d1117;padding:10px 12px;border-radius:10px;min-width:96px;border:1px solid #21262d}
+.card b{display:block;font-size:18px;margin-top:4px}
+.trade-card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px;margin-bottom:14px}
+.card-header{display:flex;justify-content:space-between;gap:10px}
+.trade-no{font-weight:700} .trade-time{font-size:12px;color:#8b949e;display:block}
+.card-pnl{font-weight:700} .pnl-win{color:#00c805} .pnl-loss{color:#ff5252} .pnl-flat{color:#8b949e}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tag{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid #30363d;color:#79c0ff}
+.trade-detail{background:#0d1117;padding:10px;border-radius:10px;font-size:12px;white-space:pre-wrap}
+.empty{text-align:center;color:#8b949e;padding:40px 12px;border:1px solid #30363d;border-radius:14px}
+.rules{margin:0;padding-left:1.2em;color:#c9d1d9;font-size:13px;line-height:1.65}
+.rules li{margin-bottom:6px}
+code{font-size:12px;background:#0d1117;padding:1px 4px;border-radius:4px}
+.note{margin-top:8px;padding:8px 10px;background:#0d1117;border-radius:8px;color:#f0c14b;font-size:12px}
+</style></head><body>
+<div class="page">
+<section class="summary">
+<h1>台股 1h 破底翻 · 元晶型版 · 成交額前 100</h1>
+<p class="muted">2026-09-03～2026-12-02 · 成交額前100、收盤&gt;MA5/10/20/60、K棒收高≥65%、加權5根≥0、0.8R、停損最多5% · Yahoo 6mo 1h 截到 2026-12-02 · 股價&lt;1000 · 基準日 20261202 · 100 檔 · 成交額末名約 14.5 億</p>
+<h2>觸發規則（對齊 repo 程式，不是口頭版）</h2>
+
+<ol class="rules">
+<li><b>週期</b>：Yahoo Finance <code>interval=60m</code> 一小時 K；時區 Asia/Taipei。
+<code>_chart_payload_to_df</code> 再套 <code>session_mask</code>：只留 <code>09:00–13:30</code>（含）正規盤，
+<code>includePrePost=false</code>，試搓／盤前集合競價不進資料。</li>
+<li><b>回測窗</b>：進場日 2026-09-03 ～ 2026-12-02（含）。休市日 無 的 K 線先刪掉（不計波段根數），週末本來就沒盤。</li>
+<li><b>標的範圍</b>：上市（TWSE MI_INDEX ALLBUT0999）＋上櫃（TPEx 主板報價）四位數字普通股。
+基準日 20261202 先取成交額前 400，再套 收盤價與進場價均須 &lt; 1000，最後留成交額前 100。
+進場當根收盤 ≥ 股價上限者再剔除（<code>price_cap</code>）。</li>
+<li><b>均線</b>：收盤價簡單移動平均 MA5／MA10／MA20／MA60（<code>sma</code>）。熱身 <code>max(20, lookback=16)</code> 根後才開始找跌破。</li>
+<li><b>波段起點</b>：前一根 <code>close ≥ MA20</code> 且當根 <code>close &lt; MA20</code>。</li>
+<li><b>待在均線下</b>：從跌破根起，<code>close ≤ MA20</code> 計入 <code>bars_below</code>，須 <code>6 ≤ bars_below ≤ 36</code>。
+超過 36 根仍未成波 → timeout。搜尋跨度 <code>max_below + max_fakes = 36</code>。</li>
+<li><b>假站上</b>：<code>max_fakes=0</code>。未達成波條件就收盤站上 MA20，計一次假站；超過則失敗
+（太短／不夠深／非 16 根新低／假站過多）。</li>
+<li><b>成波確認</b>：之後第一根 <code>close &gt; MA20</code> 才算站回。同時要
+深度 <code>(過程最高 MA20 − 波谷低) / 過程最高 MA20 ≥ 3.5%</code>，
+且波谷低 &lt; 前 16 根最低價（16 根新低；波谷 index &lt; 16 直接否決）。</li>
+<li><b>破底與翻上不同根</b>：<code>separate_trough=True</code>，進場根不可等於波谷根（排除單根錘）。</li>
+<li><b>進場</b>：站回後、波谷起 36 根內（含站回根），第一根同時
+<code>close &gt; MA5</code> 且 <code>close &gt; MA10</code> 且 <code>close &gt; MA20</code> 且 <code>close &gt; MA60</code>（季線級生命線之上，排除空頭段死貓跳）。
+彈回 <code>close / 波谷低 − 1 ≥ 3.0%</code>。 且該根收盤位置 <code>(close − low) / (high − low) ≥ 65%</code>（上影線不超過 35%；若第一根留長上影倒貨則整波放棄不追）。
+本回測模式：元晶型預設（未加 --strict）；<code>require_stack=False</code>
+（True 才再要求 MA5&gt;MA10&gt;MA20）。</li>
+<li><b>大盤濾網</b>：進場那根要對上加權 <code>^TWII</code> 同一根 1h。
+過去 5 根報酬 <code>close / close.shift(5) − 1 ≥ 0</code> 才留。
+對不到同一根，或加權這段在跌，這筆不進。用的是同一根收盤，沒有看到之後的 K。</li>
+<li><b>進場價</b>：進場那根<strong>收盤價</strong>（<code>Signal.entry_price = close[e]</code>）。</li>
+<li><b>停損</b>：先放在波谷低 <code>wave.trough_low</code>。若進場價 − 停損 ≤ 0，改用進場價 × 0.99。
+若這樣離進場仍超過 5%，停損改收在進場價下方 5%（<code>stop_cap</code>）。
+進場後每一根先看 <code>low ≤ 停損</code>，打到則以停損價出場（<code>stop</code>）。</li>
+<li><b>停利</b>：<code>進場價 + 0.8 × (進場價 − 停損)</code>（0.8R）。同一根停損沒打到才看
+<code>high ≥ 停利</code>，打到則以停利價出場（<code>target</code>）。</li>
+<li><b>時間出場</b>：從進場根起最多再看 20 根。都沒打到停損／停利，出場價＝該根收盤（<code>time</code>）。
+若資料已到最後一根且尚未滿 20 根，以最後收盤標記未平（<code>open</code>）。</li>
+<li><b>報酬</b>：<code>pnl_pct = 出場價 / 進場價 − 1</code>。未扣手續費、交易稅、滑價。加總％是各筆相加，不是組合複利。</li>
+</ol>
+
+<p class="note">報酬未扣手續費與交易稅。總報酬 +208.56%（各筆相加，不是組合複利）、總 R +42.03、平均每筆 +1.21%／+0.24R。最大單筆虧損 −5.00%（−1.0R）。依出場時間把各筆 R 累加，高點到谷底最大回撤 16.69R，出現在 11-25 09:00。圖：橘圈「進」＝進場；綠圈「出」＝獲利出場、紅圈「出」＝虧損出場；粉點＝破底；黃／藍／粉／紫線＝MA5／MA10／MA20／MA60；紅點橫線＝停損；綠點橫線＝停利。</p>
+<h2>回測統計</h2>
+<p class="muted">漏斗：跌破 2663 → 成波 899 → 進場 521
+· 太短 1351 · 不夠深 141 · 非破底 135
+· 假站過多 0 · 逾時 137 · 沒站上均線 1
+· 同根錘 0 · 彈太弱 38 · 壓在 MA60 下 150 · 長上影 189 · 進場價過高 15
+· 大盤在跌 69 · 對不到加權 0
+<br/>出場：停利 112 · 停損 47 · 時間 8 · 未平 5
+· 收盤後 +1d -0.02% · +3d +1.21% · +5d -1.92%
+<br/>最好一筆：3363 上詮 2026-10-02 10:00 +4.00%
+<br/>最差一筆：3163 波若威 2026-09-04 12:00 -5.00%</p>
+<div class="cards">
+<div class="card">訊號數<b>172</b></div>
+<div class="card">勝率<b>69.2%</b></div>
+<div class="card">已平勝率<b>69.5%</b></div>
+<div class="card">平均<b class="pnl-win">+1.21%</b></div>
+<div class="card">中位數<b class="pnl-win">+4.00%</b></div>
+<div class="card">最好<b class="pnl-win">+4.00%</b></div>
+<div class="card">最差<b class="pnl-loss">-5.00%</b></div>
+<div class="card">標的<b>83</b></div>
+</div>
+</section>
+<article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#1 · 2492 華新科</span><span class='trade-time'>2026-09-04 09:00 → 09-07 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2492.TW</span><span class='tag'>target</span><span class='tag'>深度 10.1%</span><span class='tag'>下面 8 根</span><span class='tag'>彈 8.9%</span></div><pre class='trade-detail'>entry 294.00  stop 279.30 (−14.70)
+target 305.76  exit 305.76 target  +11.76
+破底 270.00 @ 09-03 13:00  站回 09-04 09:00
+MA5 280.80 / MA10 286.80 / MA20 292.05
+fwd +1d +1.53%  +3d +7.82%  +5d +12.93%</pre><div class='mini-chart'><img src='img/t001_2492_0904_0900.png' alt='2492 華新科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#2 · 6672 騰輝電子-KY</span><span class='trade-time'>2026-09-04 09:00 → 09-07 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6672.TW</span><span class='tag'>target</span><span class='tag'>深度 7.3%</span><span class='tag'>下面 18 根</span><span class='tag'>彈 10.5%</span></div><pre class='trade-detail'>entry 289.00  stop 274.55 (−14.45)
+target 300.56  exit 300.56 target  +11.56
+破底 261.50 @ 09-03 13:00  站回 09-04 09:00
+MA5 270.80 / MA10 271.60 / MA20 274.85
+fwd +1d +0.00%  +3d +1.21%  +5d +3.46%</pre><div class='mini-chart'><img src='img/t002_6672_0904_0900.png' alt='6672 騰輝電子-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#3 · 7717 萊德光電-KY</span><span class='trade-time'>2026-09-04 09:00 → 09-07 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>7717.TWO</span><span class='tag'>target</span><span class='tag'>深度 5.1%</span><span class='tag'>下面 11 根</span><span class='tag'>彈 9.6%</span></div><pre class='trade-detail'>entry 449.50  stop 427.02 (−22.48)
+target 467.48  exit 467.48 target  +17.98
+破底 410.00 @ 09-03 13:00  站回 09-04 09:00
+MA5 423.30 / MA10 423.15 / MA20 424.23
+fwd +1d +0.00%  +3d +3.89%  +5d +8.79%</pre><div class='mini-chart'><img src='img/t003_7717_0904_0900.png' alt='7717 萊德光電-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#4 · 2327 國巨*</span><span class='trade-time'>2026-09-04 10:00 → 09-07 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2327.TW</span><span class='tag'>target</span><span class='tag'>深度 9.2%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 9.0%</span></div><pre class='trade-detail'>entry 558.00  stop 530.10 (−27.90)
+target 580.32  exit 580.32 target  +22.32
+破底 512.00 @ 09-03 13:00  站回 09-04 09:00
+MA5 534.20 / MA10 534.50 / MA20 543.90
+fwd +1d +0.72%  +3d +1.61%  +5d +2.51%</pre><div class='mini-chart'><img src='img/t004_2327_0904_1000.png' alt='2327 國巨*' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#5 · 3167 大量</span><span class='trade-time'>2026-09-04 10:00 → 09-07 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3167.TW</span><span class='tag'>target</span><span class='tag'>深度 9.3%</span><span class='tag'>下面 8 根</span><span class='tag'>彈 11.0%</span></div><pre class='trade-detail'>entry 798.00  stop 758.10 (−39.90)
+target 829.92  exit 829.92 target  +31.92
+破底 719.00 @ 09-04 09:00  站回 09-04 10:00
+MA5 748.40 / MA10 756.60 / MA20 781.80
+fwd +1d +0.63%  +3d +17.04%  +5d +6.14%</pre><div class='mini-chart'><img src='img/t005_3167_0904_1000.png' alt='3167 大量' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#6 · 6278 台表科</span><span class='trade-time'>2026-09-04 10:00 → 09-08 09:00</span></div><div class='card-pnl pnl-loss'>-4.49%</div></header><div class='tags'><span class='tag tag-info'>6278.TW</span><span class='tag'>stop</span><span class='tag'>深度 5.2%</span><span class='tag'>下面 15 根</span><span class='tag'>彈 4.7%</span></div><pre class='trade-detail'>entry 200.50  stop 191.50 (−9.00)
+target 207.70  exit 191.50 stop  -9.00
+破底 191.50 @ 09-03 13:00  站回 09-04 10:00
+MA5 195.90 / MA10 197.15 / MA20 198.57
+fwd +1d -0.75%  +3d -5.99%  +5d -4.49%</pre><div class='mini-chart'><img src='img/t006_6278_0904_1000.png' alt='6278 台表科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#7 · 2049 上銀</span><span class='trade-time'>2026-09-04 12:00 → 09-07 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2049.TW</span><span class='tag'>target</span><span class='tag'>深度 3.7%</span><span class='tag'>下面 11 根</span><span class='tag'>彈 5.8%</span></div><pre class='trade-detail'>entry 362.00  stop 343.90 (−18.10)
+target 376.48  exit 376.48 target  +14.48
+破底 342.00 @ 09-04 09:00  站回 09-04 12:00
+MA5 349.10 / MA10 350.50 / MA20 354.48
+fwd +1d +0.41%  +3d -3.31%  +5d -0.14%</pre><div class='mini-chart'><img src='img/t007_2049_0904_1200.png' alt='2049 上銀' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#8 · 3163 波若威</span><span class='trade-time'>2026-09-04 12:00 → 09-08 11:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>3163.TWO</span><span class='tag'>stop</span><span class='tag'>深度 4.2%</span><span class='tag'>下面 7 根</span><span class='tag'>彈 6.7%</span></div><pre class='trade-detail'>entry 768.00  stop 729.60 (−38.40)
+target 798.72  exit 729.60 stop  -38.40
+破底 720.00 @ 09-03 13:00  站回 09-04 11:00
+MA5 741.80 / MA10 741.70 / MA20 748.90
+fwd +1d +0.78%  +3d -5.60%  +5d -7.68%</pre><div class='mini-chart'><img src='img/t008_3163_0904_1200.png' alt='3163 波若威' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#9 · 6182 合晶</span><span class='trade-time'>2026-09-04 13:00 → 09-08 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6182.TWO</span><span class='tag'>target</span><span class='tag'>深度 5.6%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 5.7%</span></div><pre class='trade-detail'>entry 110.50  stop 104.97 (−5.53)
+target 114.92  exit 114.92 target  +4.42
+破底 104.50 @ 09-03 13:00  站回 09-04 13:00
+MA5 108.50 / MA10 107.50 / MA20 110.05
+fwd +1d +0.90%  +3d +0.45%  +5d -4.98%</pre><div class='mini-chart'><img src='img/t009_6182_0904_1300.png' alt='6182 合晶' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#10 · 4958 臻鼎-KY</span><span class='trade-time'>2026-09-07 09:00 → 09-11 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>4958.TW</span><span class='tag'>stop</span><span class='tag'>深度 11.5%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 12.9%</span></div><pre class='trade-detail'>entry 504.00  stop 478.80 (−25.20)
+target 524.16  exit 478.80 stop  -25.20
+破底 446.50 @ 09-04 09:00  站回 09-07 09:00
+MA5 466.50 / MA10 467.65 / MA20 493.48
+fwd +1d -0.60%  +3d -0.20%  +5d -1.59%</pre><div class='mini-chart'><img src='img/t010_4958_0907_0900.png' alt='4958 臻鼎-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#11 · 1815 富喬</span><span class='trade-time'>2026-09-07 09:00 → 09-08 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>1815.TWO</span><span class='tag'>target</span><span class='tag'>深度 10.3%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 12.3%</span></div><pre class='trade-detail'>entry 121.90  stop 115.81 (−6.10)
+target 126.78  exit 126.78 target  +4.88
+破底 108.57 @ 09-04 09:00  站回 09-07 09:00
+MA5 114.00 / MA10 114.95 / MA20 118.81
+fwd +1d +1.56%  +3d +4.18%  +5d +4.18%</pre><div class='mini-chart'><img src='img/t011_1815_0907_0900.png' alt='1815 富喬' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#12 · 3026 禾伸堂</span><span class='trade-time'>2026-09-07 09:00 → 09-10 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>3026.TW</span><span class='tag'>stop</span><span class='tag'>深度 13.4%</span><span class='tag'>下面 14 根</span><span class='tag'>彈 22.0%</span></div><pre class='trade-detail'>entry 771.00  stop 732.45 (−38.55)
+target 801.84  exit 732.45 stop  -38.55
+破底 632.00 @ 09-03 13:00  站回 09-04 13:00
+MA5 715.00 / MA10 688.10 / MA20 701.35
+fwd +1d +0.00%  +3d -2.08%  +5d -3.50%</pre><div class='mini-chart'><img src='img/t012_3026_0907_0900.png' alt='3026 禾伸堂' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#13 · 8358 金居</span><span class='trade-time'>2026-09-07 09:00 → 09-09 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>8358.TWO</span><span class='tag'>target</span><span class='tag'>深度 11.3%</span><span class='tag'>下面 15 根</span><span class='tag'>彈 9.5%</span></div><pre class='trade-detail'>entry 514.00  stop 488.30 (−25.70)
+target 534.56  exit 534.56 target  +20.56
+破底 469.50 @ 09-04 09:00  站回 09-07 09:00
+MA5 499.60 / MA10 491.40 / MA20 504.25
+fwd +1d -0.19%  +3d +1.75%  +5d -5.93%</pre><div class='mini-chart'><img src='img/t013_8358_0907_0900.png' alt='8358 金居' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#14 · 6770 力積電</span><span class='trade-time'>2026-09-07 09:00 → 09-08 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6770.TW</span><span class='tag'>target</span><span class='tag'>深度 5.7%</span><span class='tag'>下面 14 根</span><span class='tag'>彈 7.2%</span></div><pre class='trade-detail'>entry 71.80  stop 68.21 (−3.59)
+target 74.67  exit 74.67 target  +2.87
+破底 67.00 @ 09-04 09:00  站回 09-07 09:00
+MA5 68.84 / MA10 68.83 / MA20 69.66
+fwd +1d +1.53%  +3d +0.97%  +5d -1.67%</pre><div class='mini-chart'><img src='img/t014_6770_0907_0900.png' alt='6770 力積電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#15 · 3264 欣銓</span><span class='trade-time'>2026-09-07 09:00 → 09-08 09:00</span></div><div class='card-pnl pnl-loss'>-3.44%</div></header><div class='tags'><span class='tag tag-info'>3264.TWO</span><span class='tag'>stop</span><span class='tag'>深度 3.6%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 3.6%</span></div><pre class='trade-detail'>entry 232.50  stop 224.50 (−8.00)
+target 238.90  exit 224.50 stop  -8.00
+破底 224.50 @ 09-04 09:00  站回 09-07 09:00
+MA5 228.60 / MA10 228.65 / MA20 231.82
+fwd +1d -2.37%  +3d +0.43%  +5d -1.08%</pre><div class='mini-chart'><img src='img/t015_3264_0907_0900.png' alt='3264 欣銓' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#16 · 8021 尖點</span><span class='trade-time'>2026-09-07 09:00 → 09-08 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>8021.TW</span><span class='tag'>stop</span><span class='tag'>深度 7.3%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 11.9%</span></div><pre class='trade-detail'>entry 462.00  stop 438.90 (−23.10)
+target 480.48  exit 438.90 stop  -23.10
+破底 413.00 @ 09-04 09:00  站回 09-07 09:00
+MA5 429.20 / MA10 422.75 / MA20 435.68
+fwd +1d +0.00%  +3d -4.33%  +5d -9.09%</pre><div class='mini-chart'><img src='img/t016_8021_0907_0900.png' alt='8021 尖點' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#17 · 3044 健鼎</span><span class='trade-time'>2026-09-07 09:00 → 09-11 09:00</span></div><div class='card-pnl pnl-win'>+1.00%</div></header><div class='tags'><span class='tag tag-info'>3044.TW</span><span class='tag'>time</span><span class='tag'>深度 4.9%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 5.1%</span></div><pre class='trade-detail'>entry 499.00  stop 475.00 (−24.00)
+target 518.20  exit 504.00 time  +5.00
+破底 475.00 @ 09-04 09:00  站回 09-07 09:00
+MA5 487.60 / MA10 488.85 / MA20 495.23
+fwd +1d -1.20%  +3d +2.20%  +5d +2.40%</pre><div class='mini-chart'><img src='img/t017_3044_0907_0900.png' alt='3044 健鼎' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#18 · 2466 冠西電</span><span class='trade-time'>2026-09-07 09:00 → 09-11 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2466.TW</span><span class='tag'>target</span><span class='tag'>深度 6.9%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 7.3%</span></div><pre class='trade-detail'>entry 102.00  stop 96.90 (−5.10)
+target 106.08  exit 106.08 target  +4.08
+破底 95.10 @ 09-04 09:00  站回 09-07 09:00
+MA5 98.04 / MA10 97.53 / MA20 99.83
+fwd +1d -0.98%  +3d +0.98%  +5d +4.41%</pre><div class='mini-chart'><img src='img/t018_2466_0907_0900.png' alt='2466 冠西電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#19 · 6531 愛普*</span><span class='trade-time'>2026-09-07 09:00 → 09-09 11:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6531.TW</span><span class='tag'>target</span><span class='tag'>深度 4.5%</span><span class='tag'>下面 7 根</span><span class='tag'>彈 5.8%</span></div><pre class='trade-detail'>entry 953.00  stop 905.35 (−47.65)
+target 991.12  exit 991.12 target  +38.12
+破底 901.00 @ 09-04 11:00  站回 09-07 09:00
+MA5 919.20 / MA10 925.80 / MA20 941.90
+fwd +1d +0.52%  +3d +4.30%  +5d +3.15%</pre><div class='mini-chart'><img src='img/t019_6531_0907_0900.png' alt='6531 愛普*' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#20 · 2408 南亞科</span><span class='trade-time'>2026-09-07 10:00 → 09-08 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2408.TW</span><span class='tag'>target</span><span class='tag'>深度 12.6%</span><span class='tag'>下面 20 根</span><span class='tag'>彈 10.4%</span></div><pre class='trade-detail'>entry 519.00  stop 493.05 (−25.95)
+target 539.76  exit 539.76 target  +20.76
+破底 470.00 @ 09-04 09:00  站回 09-07 09:00
+MA5 500.80 / MA10 492.10 / MA20 502.93
+fwd +1d -0.77%  +3d +0.77%  +5d -5.01%</pre><div class='mini-chart'><img src='img/t020_2408_0907_1000.png' alt='2408 南亞科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#21 · 3715 定穎投控</span><span class='trade-time'>2026-09-08 09:00 → 09-09 11:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3715.TW</span><span class='tag'>target</span><span class='tag'>深度 7.6%</span><span class='tag'>下面 17 根</span><span class='tag'>彈 12.1%</span></div><pre class='trade-detail'>entry 129.50  stop 123.02 (−6.48)
+target 134.68  exit 134.68 target  +5.18
+破底 115.50 @ 09-04 09:00  站回 09-08 09:00
+MA5 122.00 / MA10 120.10 / MA20 120.58
+fwd +1d -2.70%  +3d -1.93%  +5d -6.18%</pre><div class='mini-chart'><img src='img/t021_3715_0908_0900.png' alt='3715 定穎投控' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#22 · 2455 全新</span><span class='trade-time'>2026-09-08 09:00 → 09-11 11:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2455.TW</span><span class='tag'>stop</span><span class='tag'>深度 6.9%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 8.1%</span></div><pre class='trade-detail'>entry 531.00  stop 504.45 (−26.55)
+target 552.24  exit 504.45 stop  -26.55
+破底 491.00 @ 09-07 12:00  站回 09-08 09:00
+MA5 504.00 / MA10 509.60 / MA20 521.05
+fwd +1d -3.01%  +3d -0.19%  +5d +0.19%</pre><div class='mini-chart'><img src='img/t022_2455_0908_0900.png' alt='2455 全新' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#23 · 3264 欣銓</span><span class='trade-time'>2026-09-09 10:00 → 09-10 09:00</span></div><div class='card-pnl pnl-win'>+3.61%</div></header><div class='tags'><span class='tag tag-info'>3264.TWO</span><span class='tag'>target</span><span class='tag'>深度 3.9%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 4.7%</span></div><pre class='trade-detail'>entry 233.00  stop 222.50 (−10.50)
+target 241.40  exit 241.40 target  +8.40
+破底 222.50 @ 09-08 10:00  站回 09-09 10:00
+MA5 226.30 / MA10 226.70 / MA20 227.70
+fwd +1d +0.21%  +3d -1.29%  +5d -4.94%</pre><div class='mini-chart'><img src='img/t023_3264_0909_1000.png' alt='3264 欣銓' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#24 · 3189 景碩</span><span class='trade-time'>2026-09-16 11:00 → 09-21 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3189.TW</span><span class='tag'>target</span><span class='tag'>深度 3.6%</span><span class='tag'>下面 11 根</span><span class='tag'>彈 5.4%</span></div><pre class='trade-detail'>entry 826.00  stop 784.70 (−41.30)
+target 859.04  exit 859.04 target  +33.04
+破底 784.00 @ 09-14 09:00  站回 09-16 10:00
+MA5 807.40 / MA10 806.40 / MA20 809.90
+fwd +1d -0.61%  +3d -0.24%  +5d +10.05%</pre><div class='mini-chart'><img src='img/t024_3189_0916_1100.png' alt='3189 景碩' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#25 · 2409 友達</span><span class='trade-time'>2026-09-16 11:00 → 09-17 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2409.TW</span><span class='tag'>target</span><span class='tag'>深度 8.4%</span><span class='tag'>下面 13 根</span><span class='tag'>彈 6.1%</span></div><pre class='trade-detail'>entry 29.45  stop 27.98 (−1.47)
+target 30.63  exit 30.63 target  +1.18
+破底 27.75 @ 09-15 11:00  站回 09-16 11:00
+MA5 28.60 / MA10 28.43 / MA20 29.18
+fwd +1d -0.34%  +3d +2.89%  +5d +24.45%</pre><div class='mini-chart'><img src='img/t025_2409_0916_1100.png' alt='2409 友達' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#26 · 3044 健鼎</span><span class='trade-time'>2026-09-16 11:00 → 09-17 09:00</span></div><div class='card-pnl pnl-win'>+3.23%</div></header><div class='tags'><span class='tag tag-info'>3044.TW</span><span class='tag'>target</span><span class='tag'>深度 3.8%</span><span class='tag'>下面 7 根</span><span class='tag'>彈 4.2%</span></div><pre class='trade-detail'>entry 508.00  stop 487.50 (−20.50)
+target 524.40  exit 524.40 target  +16.40
+破底 487.50 @ 09-16 09:00  站回 09-16 11:00
+MA5 495.60 / MA10 499.85 / MA20 503.27
+fwd +1d -0.98%  +3d +1.38%  +5d +5.91%</pre><div class='mini-chart'><img src='img/t026_3044_0916_1100.png' alt='3044 健鼎' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#27 · 3026 禾伸堂</span><span class='trade-time'>2026-09-16 12:00 → 09-17 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3026.TW</span><span class='tag'>target</span><span class='tag'>深度 6.0%</span><span class='tag'>下面 14 根</span><span class='tag'>彈 7.8%</span></div><pre class='trade-detail'>entry 773.00  stop 734.35 (−38.65)
+target 803.92  exit 803.92 target  +30.92
+破底 717.00 @ 09-14 09:00  站回 09-16 12:00
+MA5 739.40 / MA10 737.70 / MA20 750.25
+fwd +1d +0.26%  +3d +3.10%  +5d -0.26%</pre><div class='mini-chart'><img src='img/t027_3026_0916_1200.png' alt='3026 禾伸堂' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#28 · 1303 南亞</span><span class='trade-time'>2026-09-17 09:00 → 09-18 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>1303.TW</span><span class='tag'>target</span><span class='tag'>深度 7.0%</span><span class='tag'>下面 17 根</span><span class='tag'>彈 6.6%</span></div><pre class='trade-detail'>entry 235.00  stop 223.25 (−11.75)
+target 244.40  exit 244.40 target  +9.40
+破底 220.50 @ 09-14 09:00  站回 09-17 09:00
+MA5 227.70 / MA10 226.00 / MA20 229.35
+fwd +1d +0.21%  +3d +2.34%  +5d -3.62%</pre><div class='mini-chart'><img src='img/t028_1303_0917_0900.png' alt='1303 南亞' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#29 · 2317 鴻海</span><span class='trade-time'>2026-09-17 09:00 → 09-23 09:00</span></div><div class='card-pnl pnl-win'>+1.39%</div></header><div class='tags'><span class='tag tag-info'>2317.TW</span><span class='tag'>time</span><span class='tag'>深度 4.0%</span><span class='tag'>下面 28 根</span><span class='tag'>彈 3.7%</span></div><pre class='trade-detail'>entry 252.50  stop 243.50 (−9.00)
+target 259.70  exit 256.00 time  +3.50
+破底 243.50 @ 09-14 09:00  站回 09-17 09:00
+MA5 248.30 / MA10 247.65 / MA20 247.93
+fwd +1d -0.79%  +3d -0.79%  +5d +1.39%</pre><div class='mini-chart'><img src='img/t029_2317_0917_0900.png' alt='2317 鴻海' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#30 · 3264 欣銓</span><span class='trade-time'>2026-09-17 09:00 → 09-18 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3264.TWO</span><span class='tag'>target</span><span class='tag'>深度 5.7%</span><span class='tag'>下面 20 根</span><span class='tag'>彈 11.4%</span></div><pre class='trade-detail'>entry 245.00  stop 232.75 (−12.25)
+target 254.80  exit 254.80 target  +9.80
+破底 220.00 @ 09-16 13:00  站回 09-17 09:00
+MA5 227.10 / MA10 224.90 / MA20 227.15
+fwd +1d -0.61%  +3d +14.90%  +5d +2.86%</pre><div class='mini-chart'><img src='img/t030_3264_0917_0900.png' alt='3264 欣銓' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#31 · 6257 矽格</span><span class='trade-time'>2026-09-17 09:00 → 09-18 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6257.TW</span><span class='tag'>target</span><span class='tag'>深度 4.7%</span><span class='tag'>下面 17 根</span><span class='tag'>彈 8.6%</span></div><pre class='trade-detail'>entry 221.50  stop 210.42 (−11.08)
+target 230.36  exit 230.36 target  +8.86
+破底 204.00 @ 09-14 09:00  站回 09-16 11:00
+MA5 213.00 / MA10 211.20 / MA20 211.10
+fwd +1d +0.45%  +3d +12.87%  +5d +11.29%</pre><div class='mini-chart'><img src='img/t031_6257_0917_0900.png' alt='6257 矽格' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#32 · 3231 緯創</span><span class='trade-time'>2026-09-17 10:00 → 09-23 10:00</span></div><div class='card-pnl pnl-loss'>-3.47%</div></header><div class='tags'><span class='tag tag-info'>3231.TW</span><span class='tag'>time</span><span class='tag'>深度 6.5%</span><span class='tag'>下面 32 根</span><span class='tag'>彈 4.5%</span></div><pre class='trade-detail'>entry 187.50  stop 179.50 (−8.00)
+target 193.90  exit 181.00 time  -6.50
+破底 179.50 @ 09-14 09:00  站回 09-16 11:00
+MA5 184.60 / MA10 183.30 / MA20 183.15
+fwd +1d -0.80%  +3d -0.53%  +5d -4.00%</pre><div class='mini-chart'><img src='img/t032_3231_0917_1000.png' alt='3231 緯創' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#33 · 2376 技嘉</span><span class='trade-time'>2026-09-17 10:00 → 09-18 09:00</span></div><div class='card-pnl pnl-win'>+2.94%</div></header><div class='tags'><span class='tag tag-info'>2376.TW</span><span class='tag'>target</span><span class='tag'>深度 5.3%</span><span class='tag'>下面 33 根</span><span class='tag'>彈 3.8%</span></div><pre class='trade-detail'>entry 354.00  stop 341.00 (−13.00)
+target 364.40  exit 364.40 target  +10.40
+破底 341.00 @ 09-16 10:00  站回 09-16 12:00
+MA5 349.20 / MA10 345.95 / MA20 345.93
+fwd +1d -0.14%  +3d +4.38%  +5d +3.25%</pre><div class='mini-chart'><img src='img/t033_2376_0917_1000.png' alt='2376 技嘉' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#34 · 2408 南亞科</span><span class='trade-time'>2026-09-18 09:00 → 09-22 13:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2408.TW</span><span class='tag'>stop</span><span class='tag'>深度 10.9%</span><span class='tag'>下面 22 根</span><span class='tag'>彈 12.4%</span></div><pre class='trade-detail'>entry 523.00  stop 496.85 (−26.15)
+target 543.92  exit 496.85 stop  -26.15
+破底 465.50 @ 09-15 13:00  站回 09-16 11:00
+MA5 499.60 / MA10 494.95 / MA20 484.12
+fwd +1d -0.57%  +3d -4.97%  +5d -4.02%</pre><div class='mini-chart'><img src='img/t034_2408_0918_0900.png' alt='2408 南亞科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#35 · 3167 大量</span><span class='trade-time'>2026-09-18 09:00 → 09-23 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3167.TW</span><span class='tag'>target</span><span class='tag'>深度 12.9%</span><span class='tag'>下面 21 根</span><span class='tag'>彈 7.0%</span></div><pre class='trade-detail'>entry 836.00  stop 794.20 (−41.80)
+target 869.44  exit 869.44 target  +33.44
+破底 781.00 @ 09-14 09:00  站回 09-16 10:00
+MA5 820.00 / MA10 819.00 / MA20 815.00
+fwd +1d -2.15%  +3d +2.99%  +5d +13.52%</pre><div class='mini-chart'><img src='img/t035_3167_0918_0900.png' alt='3167 大量' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#36 · 6531 愛普*</span><span class='trade-time'>2026-09-18 09:00 → 09-23 10:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6531.TW</span><span class='tag'>target</span><span class='tag'>深度 10.8%</span><span class='tag'>下面 18 根</span><span class='tag'>彈 7.7%</span></div><pre class='trade-detail'>entry 955.00  stop 907.25 (−47.75)
+target 993.20  exit 993.20 target  +38.20
+破底 887.00 @ 09-15 13:00  站回 09-18 09:00
+MA5 930.00 / MA10 934.40 / MA20 935.65
+fwd +1d +0.94%  +3d -2.09%  +5d +3.25%</pre><div class='mini-chart'><img src='img/t036_6531_0918_0900.png' alt='6531 愛普*' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#37 · 1815 富喬</span><span class='trade-time'>2026-09-18 10:00 → 09-22 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>1815.TWO</span><span class='tag'>target</span><span class='tag'>深度 13.5%</span><span class='tag'>下面 22 根</span><span class='tag'>彈 10.4%</span></div><pre class='trade-detail'>entry 122.50  stop 116.38 (−6.12)
+target 127.40  exit 127.40 target  +4.90
+破底 111.00 @ 09-17 11:00  站回 09-18 09:00
+MA5 115.60 / MA10 116.05 / MA20 116.92
+fwd +1d -2.04%  +3d -1.22%  +5d -5.31%</pre><div class='mini-chart'><img src='img/t037_1815_0918_1000.png' alt='1815 富喬' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#38 · 4991 環宇-KY</span><span class='trade-time'>2026-09-18 10:00 → 09-21 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>4991.TWO</span><span class='tag'>target</span><span class='tag'>深度 15.7%</span><span class='tag'>下面 22 根</span><span class='tag'>彈 13.7%</span></div><pre class='trade-detail'>entry 474.00  stop 450.30 (−23.70)
+target 492.96  exit 492.96 target  +18.96
+破底 417.00 @ 09-16 09:00  站回 09-17 09:00
+MA5 447.90 / MA10 439.70 / MA20 437.20
+fwd +1d +0.00%  +3d -0.53%  +5d -2.22%</pre><div class='mini-chart'><img src='img/t038_4991_0918_1000.png' alt='4991 環宇-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#39 · 6443 元晶</span><span class='trade-time'>2026-09-18 10:00 → 09-18 12:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6443.TW</span><span class='tag'>target</span><span class='tag'>深度 4.4%</span><span class='tag'>下面 9 根</span><span class='tag'>彈 6.4%</span></div><pre class='trade-detail'>entry 24.15  stop 22.94 (−1.21)
+target 25.12  exit 25.12 target  +0.97
+破底 22.70 @ 09-15 13:00  站回 09-16 09:00
+MA5 23.92 / MA10 23.93 / MA20 23.57
+fwd +1d +4.76%  +3d +16.77%  +5d +15.94%</pre><div class='mini-chart'><img src='img/t039_6443_0918_1000.png' alt='6443 元晶' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#40 · 6488 環球晶</span><span class='trade-time'>2026-09-18 11:00 → 09-22 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6488.TWO</span><span class='tag'>target</span><span class='tag'>深度 9.7%</span><span class='tag'>下面 24 根</span><span class='tag'>彈 9.5%</span></div><pre class='trade-detail'>entry 955.00  stop 907.25 (−47.75)
+target 993.20  exit 993.20 target  +38.20
+破底 872.00 @ 09-14 09:00  站回 09-15 09:00
+MA5 921.80 / MA10 922.40 / MA20 917.85
+fwd +1d -1.26%  +3d +2.09%  +5d -1.36%</pre><div class='mini-chart'><img src='img/t040_6488_0918_1100.png' alt='6488 環球晶' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#41 · 4576 大銀微系統</span><span class='trade-time'>2026-09-18 12:00 → 09-23 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>4576.TW</span><span class='tag'>stop</span><span class='tag'>深度 6.6%</span><span class='tag'>下面 15 根</span><span class='tag'>彈 6.7%</span></div><pre class='trade-detail'>entry 238.50  stop 226.57 (−11.93)
+target 248.04  exit 226.57 stop  -11.93
+破底 223.50 @ 09-15 09:00  站回 09-17 09:00
+MA5 235.30 / MA10 234.00 / MA20 232.95
+fwd +1d +0.63%  +3d -2.52%  +5d -5.66%</pre><div class='mini-chart'><img src='img/t041_4576_0918_1200.png' alt='4576 大銀微系統' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#42 · 6456 GIS-KY</span><span class='trade-time'>2026-09-21 09:00 → 09-22 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6456.TW</span><span class='tag'>target</span><span class='tag'>深度 11.5%</span><span class='tag'>下面 33 根</span><span class='tag'>彈 17.1%</span></div><pre class='trade-detail'>entry 71.90  stop 68.31 (−3.60)
+target 74.78  exit 74.78 target  +2.88
+破底 61.40 @ 09-15 13:00  站回 09-16 10:00
+MA5 66.40 / MA10 65.81 / MA20 64.65
+fwd +1d +0.00%  +3d +10.01%  +5d +24.34%</pre><div class='mini-chart'><img src='img/t042_6456_0921_0900.png' alt='6456 GIS-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#43 · 4958 臻鼎-KY</span><span class='trade-time'>2026-09-22 09:00 → 09-23 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>4958.TW</span><span class='tag'>stop</span><span class='tag'>深度 6.4%</span><span class='tag'>下面 21 根</span><span class='tag'>彈 6.2%</span></div><pre class='trade-detail'>entry 500.00  stop 475.00 (−25.00)
+target 520.00  exit 475.00 stop  -25.00
+破底 471.00 @ 09-16 09:00  站回 09-16 11:00
+MA5 474.40 / MA10 473.45 / MA20 478.73
+fwd +1d -2.00%  +3d -4.70%  +5d +1.60%</pre><div class='mini-chart'><img src='img/t043_4958_0922_0900.png' alt='4958 臻鼎-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#44 · 3715 定穎投控</span><span class='trade-time'>2026-09-22 09:00 → 09-22 10:00</span></div><div class='card-pnl pnl-win'>+3.23%</div></header><div class='tags'><span class='tag tag-info'>3715.TW</span><span class='tag'>target</span><span class='tag'>深度 6.5%</span><span class='tag'>下面 17 根</span><span class='tag'>彈 4.2%</span></div><pre class='trade-detail'>entry 124.00  stop 119.00 (−5.00)
+target 128.00  exit 128.00 target  +4.00
+破底 119.00 @ 09-14 09:00  站回 09-16 11:00
+MA5 120.30 / MA10 119.90 / MA20 120.40
+fwd +1d +4.03%  +3d -0.81%  +5d +2.82%</pre><div class='mini-chart'><img src='img/t044_3715_0922_0900.png' alt='3715 定穎投控' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#45 · 2303 聯電</span><span class='trade-time'>2026-09-30 09:00 → 10-02 12:00</span></div><div class='card-pnl pnl-win'>+3.05%</div></header><div class='tags'><span class='tag tag-info'>2303.TW</span><span class='tag'>target</span><span class='tag'>深度 4.5%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 4.0%</span></div><pre class='trade-detail'>entry 157.50  stop 151.50 (−6.00)
+target 162.30  exit 162.30 target  +4.80
+破底 151.50 @ 09-29 09:00  站回 09-30 09:00
+MA5 155.00 / MA10 154.45 / MA20 157.32
+fwd +1d -1.27%  +3d +2.22%  +5d -6.35%</pre><div class='mini-chart'><img src='img/t045_2303_0930_0900.png' alt='2303 聯電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#46 · 6257 矽格</span><span class='trade-time'>2026-09-30 09:00 → 10-05 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6257.TW</span><span class='tag'>target</span><span class='tag'>深度 5.1%</span><span class='tag'>下面 11 根</span><span class='tag'>彈 9.1%</span></div><pre class='trade-detail'>entry 256.50  stop 243.67 (−12.83)
+target 266.76  exit 266.76 target  +10.26
+破底 235.00 @ 09-29 11:00  站回 09-30 09:00
+MA5 240.10 / MA10 239.70 / MA20 244.10
+fwd +1d -0.78%  +3d +0.78%  +5d +11.50%</pre><div class='mini-chart'><img src='img/t046_6257_0930_0900.png' alt='6257 矽格' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#47 · 4979 華星光</span><span class='trade-time'>2026-10-02 09:00 → 10-05 09:00</span></div><div class='card-pnl pnl-win'>+3.64%</div></header><div class='tags'><span class='tag tag-info'>4979.TWO</span><span class='tag'>target</span><span class='tag'>深度 10.4%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 4.8%</span></div><pre class='trade-detail'>entry 571.00  stop 545.00 (−26.00)
+target 591.80  exit 591.80 target  +20.80
+破底 545.00 @ 10-01 13:00  站回 10-02 09:00
+MA5 555.80 / MA10 561.30 / MA20 563.75
+fwd +1d +2.45%  +3d -1.05%  +5d -0.88%</pre><div class='mini-chart'><img src='img/t047_4979_1002_0900.png' alt='4979 華星光' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#48 · 6531 愛普*</span><span class='trade-time'>2026-10-02 09:00 → 10-02 11:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6531.TW</span><span class='tag'>target</span><span class='tag'>深度 5.1%</span><span class='tag'>下面 15 根</span><span class='tag'>彈 7.1%</span></div><pre class='trade-detail'>entry 979.00  stop 930.05 (−48.95)
+target 1018.16  exit 1018.16 target  +39.16
+破底 914.00 @ 10-01 10:00  站回 10-02 09:00
+MA5 936.40 / MA10 932.90 / MA20 942.10
+fwd +1d +2.15%  +3d +6.23%  +5d +0.51%</pre><div class='mini-chart'><img src='img/t048_6531_1002_0900.png' alt='6531 愛普*' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#49 · 2468 華經</span><span class='trade-time'>2026-10-02 10:00 → 10-05 09:00</span></div><div class='card-pnl pnl-loss'>-3.49%</div></header><div class='tags'><span class='tag tag-info'>2468.TW</span><span class='tag'>stop</span><span class='tag'>深度 3.9%</span><span class='tag'>下面 12 根</span><span class='tag'>彈 3.6%</span></div><pre class='trade-detail'>entry 45.90  stop 44.30 (−1.60)
+target 47.18  exit 44.30 stop  -1.60
+破底 44.30 @ 10-01 10:00  站回 10-02 10:00
+MA5 44.86 / MA10 45.02 / MA20 45.49
+fwd +1d -0.44%  +3d -7.41%  +5d -11.55%</pre><div class='mini-chart'><img src='img/t049_2468_1002_1000.png' alt='2468 華經' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#50 · 3363 上詮</span><span class='trade-time'>2026-10-02 10:00 → 10-07 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3363.TWO</span><span class='tag'>target</span><span class='tag'>深度 6.2%</span><span class='tag'>下面 17 根</span><span class='tag'>彈 5.9%</span></div><pre class='trade-detail'>entry 666.00  stop 632.70 (−33.30)
+target 692.64  exit 692.64 target  +26.64
+破底 629.00 @ 09-24 09:00  站回 09-24 13:00
+MA5 650.80 / MA10 650.30 / MA20 651.45
+fwd +1d +0.90%  +3d -2.25%  +5d +0.15%</pre><div class='mini-chart'><img src='img/t050_3363_1002_1000.png' alt='3363 上詮' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#51 · 7717 萊德光電-KY</span><span class='trade-time'>2026-10-05 09:00 → 10-06 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>7717.TWO</span><span class='tag'>target</span><span class='tag'>深度 8.6%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 9.5%</span></div><pre class='trade-detail'>entry 599.00  stop 569.05 (−29.95)
+target 622.96  exit 622.96 target  +23.96
+破底 547.00 @ 10-01 10:00  站回 10-05 09:00
+MA5 568.80 / MA10 562.80 / MA20 579.80
+fwd +1d -1.00%  +3d +0.83%  +5d -8.01%</pre><div class='mini-chart'><img src='img/t051_7717_1005_0900.png' alt='7717 萊德光電-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#52 · 2449 京元電子</span><span class='trade-time'>2026-10-07 09:00 → 10-08 09:00</span></div><div class='card-pnl pnl-loss'>-2.99%</div></header><div class='tags'><span class='tag tag-info'>2449.TW</span><span class='tag'>stop</span><span class='tag'>深度 5.4%</span><span class='tag'>下面 20 根</span><span class='tag'>彈 3.1%</span></div><pre class='trade-detail'>entry 301.00  stop 292.00 (−9.00)
+target 308.20  exit 292.00 stop  -9.00
+破底 292.00 @ 10-01 09:00  站回 10-05 09:00
+MA5 298.80 / MA10 296.75 / MA20 296.18
+fwd +1d -0.17%  +3d -0.83%  +5d -1.50%</pre><div class='mini-chart'><img src='img/t052_2449_1007_0900.png' alt='2449 京元電子' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#53 · 3264 欣銓</span><span class='trade-time'>2026-10-07 10:00 → 10-12 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3264.TWO</span><span class='tag'>target</span><span class='tag'>深度 11.3%</span><span class='tag'>下面 24 根</span><span class='tag'>彈 6.1%</span></div><pre class='trade-detail'>entry 252.50  stop 239.88 (−12.62)
+target 262.60  exit 262.60 target  +10.10
+破底 238.00 @ 09-29 10:00  站回 10-01 13:00
+MA5 247.20 / MA10 244.80 / MA20 244.38
+fwd +1d -0.99%  +3d +7.92%  +5d +10.30%</pre><div class='mini-chart'><img src='img/t053_3264_1007_1000.png' alt='3264 欣銓' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#54 · 8039 台虹</span><span class='trade-time'>2026-10-14 09:00 → 10-15 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>8039.TW</span><span class='tag'>target</span><span class='tag'>深度 10.9%</span><span class='tag'>下面 8 根</span><span class='tag'>彈 12.8%</span></div><pre class='trade-detail'>entry 303.00  stop 287.85 (−15.15)
+target 315.12  exit 315.12 target  +12.12
+破底 268.50 @ 10-13 10:00  站回 10-14 09:00
+MA5 283.30 / MA10 288.85 / MA20 296.80
+fwd +1d +0.00%  +3d +2.81%  +5d -1.98%</pre><div class='mini-chart'><img src='img/t054_8039_1014_0900.png' alt='8039 台虹' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#55 · 3374 精材</span><span class='trade-time'>2026-10-14 10:00 → 10-15 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>3374.TWO</span><span class='tag'>stop</span><span class='tag'>深度 10.1%</span><span class='tag'>下面 11 根</span><span class='tag'>彈 12.0%</span></div><pre class='trade-detail'>entry 497.50  stop 472.62 (−24.88)
+target 517.40  exit 472.62 stop  -24.88
+破底 444.00 @ 10-13 10:00  站回 10-14 10:00
+MA5 476.20 / MA10 474.15 / MA20 483.95
+fwd +1d +0.30%  +3d -12.96%  +5d -14.97%</pre><div class='mini-chart'><img src='img/t055_3374_1014_1000.png' alt='3374 精材' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#56 · 2327 國巨*</span><span class='trade-time'>2026-10-14 11:00 → 10-15 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2327.TW</span><span class='tag'>stop</span><span class='tag'>深度 8.8%</span><span class='tag'>下面 8 根</span><span class='tag'>彈 8.1%</span></div><pre class='trade-detail'>entry 627.00  stop 595.65 (−31.35)
+target 652.08  exit 595.65 stop  -31.35
+破底 580.00 @ 10-13 10:00  站回 10-14 11:00
+MA5 615.20 / MA10 613.30 / MA20 625.00
+fwd +1d +0.16%  +3d -8.93%  +5d -16.75%</pre><div class='mini-chart'><img src='img/t056_2327_1014_1100.png' alt='2327 國巨*' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#57 · 2313 華通</span><span class='trade-time'>2026-10-14 12:00 → 10-15 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2313.TW</span><span class='tag'>stop</span><span class='tag'>深度 5.9%</span><span class='tag'>下面 8 根</span><span class='tag'>彈 6.8%</span></div><pre class='trade-detail'>entry 251.50  stop 238.92 (−12.58)
+target 261.56  exit 238.92 stop  -12.58
+破底 235.50 @ 10-13 10:00  站回 10-14 12:00
+MA5 246.40 / MA10 244.60 / MA20 247.88
+fwd +1d -0.20%  +3d -1.39%  +5d -2.78%</pre><div class='mini-chart'><img src='img/t057_2313_1014_1200.png' alt='2313 華通' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#58 · 6285 啟碁</span><span class='trade-time'>2026-10-14 12:00 → 10-15 11:00</span></div><div class='card-pnl pnl-loss'>-4.13%</div></header><div class='tags'><span class='tag tag-info'>6285.TW</span><span class='tag'>stop</span><span class='tag'>深度 4.9%</span><span class='tag'>下面 8 根</span><span class='tag'>彈 4.3%</span></div><pre class='trade-detail'>entry 254.50  stop 244.00 (−10.50)
+target 262.90  exit 244.00 stop  -10.50
+破底 244.00 @ 10-13 10:00  站回 10-14 12:00
+MA5 252.40 / MA10 251.20 / MA20 253.95
+fwd +1d -0.20%  +3d +0.39%  +5d -2.55%</pre><div class='mini-chart'><img src='img/t058_6285_1014_1200.png' alt='6285 啟碁' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#59 · 8021 尖點</span><span class='trade-time'>2026-10-14 13:00 → 10-15 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>8021.TW</span><span class='tag'>stop</span><span class='tag'>深度 10.6%</span><span class='tag'>下面 21 根</span><span class='tag'>彈 8.8%</span></div><pre class='trade-detail'>entry 545.00  stop 517.75 (−27.25)
+target 566.80  exit 517.75 stop  -27.25
+破底 501.00 @ 10-13 10:00  站回 10-14 13:00
+MA5 539.00 / MA10 533.10 / MA20 544.45
+fwd +1d -7.89%  +3d -4.77%  +5d -7.34%</pre><div class='mini-chart'><img src='img/t059_8021_1014_1300.png' alt='8021 尖點' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#60 · 4958 臻鼎-KY</span><span class='trade-time'>2026-10-16 09:00 → 10-21 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>4958.TW</span><span class='tag'>target</span><span class='tag'>深度 11.7%</span><span class='tag'>下面 20 根</span><span class='tag'>彈 8.3%</span></div><pre class='trade-detail'>entry 561.00  stop 532.95 (−28.05)
+target 583.44  exit 583.44 target  +22.44
+破底 518.00 @ 10-15 12:00  站回 10-16 09:00
+MA5 531.40 / MA10 544.10 / MA20 552.30
+fwd +1d -0.53%  +3d -2.67%  +5d +0.53%</pre><div class='mini-chart'><img src='img/t060_4958_1016_0900.png' alt='4958 臻鼎-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#61 · 3441 聯一光</span><span class='trade-time'>2026-10-16 09:00 → 10-19 10:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>3441.TWO</span><span class='tag'>stop</span><span class='tag'>深度 15.1%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 10.5%</span></div><pre class='trade-detail'>entry 236.00  stop 224.20 (−11.80)
+target 245.44  exit 224.20 stop  -11.80
+破底 213.50 @ 10-15 12:00  站回 10-16 09:00
+MA5 227.10 / MA10 228.70 / MA20 232.28
+fwd +1d +0.42%  +3d +13.56%  +5d -7.84%</pre><div class='mini-chart'><img src='img/t061_3441_1016_0900.png' alt='3441 聯一光' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#62 · 4916 事欣科</span><span class='trade-time'>2026-10-16 10:00 → 10-22 10:00</span></div><div class='card-pnl pnl-loss'>-1.46%</div></header><div class='tags'><span class='tag tag-info'>4916.TW</span><span class='tag'>time</span><span class='tag'>深度 4.8%</span><span class='tag'>下面 19 根</span><span class='tag'>彈 3.1%</span></div><pre class='trade-detail'>entry 103.00  stop 99.90 (−3.10)
+target 105.48  exit 101.50 time  -1.50
+破底 99.90 @ 10-13 10:00  站回 10-14 09:00
+MA5 99.18 / MA10 99.93 / MA20 100.77
+fwd +1d -0.49%  +3d -1.94%  +5d -3.01%</pre><div class='mini-chart'><img src='img/t062_4916_1016_1000.png' alt='4916 事欣科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#63 · 6672 騰輝電子-KY</span><span class='trade-time'>2026-10-20 10:00 → 10-21 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6672.TW</span><span class='tag'>target</span><span class='tag'>深度 6.9%</span><span class='tag'>下面 6 根</span><span class='tag'>彈 9.2%</span></div><pre class='trade-detail'>entry 581.00  stop 551.95 (−29.05)
+target 604.24  exit 604.24 target  +23.24
+破底 532.00 @ 10-19 09:00  站回 10-20 10:00
+MA5 568.60 / MA10 565.10 / MA20 570.70
+fwd +1d -2.24%  +3d -1.38%  +5d -3.61%</pre><div class='mini-chart'><img src='img/t063_6672_1020_1000.png' alt='6672 騰輝電子-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#64 · 6213 聯茂</span><span class='trade-time'>2026-10-21 09:00 → 10-22 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6213.TW</span><span class='tag'>target</span><span class='tag'>深度 10.8%</span><span class='tag'>下面 15 根</span><span class='tag'>彈 14.1%</span></div><pre class='trade-detail'>entry 823.00  stop 781.85 (−41.15)
+target 855.92  exit 855.92 target  +32.92
+破底 721.00 @ 10-19 10:00  站回 10-21 09:00
+MA5 776.40 / MA10 772.50 / MA20 779.20
+fwd +1d +0.00%  +3d -9.60%  +5d -9.60%</pre><div class='mini-chart'><img src='img/t064_6213_1021_0900.png' alt='6213 聯茂' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#65 · 1303 南亞</span><span class='trade-time'>2026-10-21 09:00 → 10-22 10:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>1303.TW</span><span class='tag'>stop</span><span class='tag'>深度 8.3%</span><span class='tag'>下面 20 根</span><span class='tag'>彈 9.5%</span></div><pre class='trade-detail'>entry 323.00  stop 306.85 (−16.15)
+target 335.92  exit 306.85 stop  -16.15
+破底 295.00 @ 10-20 13:00  站回 10-21 09:00
+MA5 307.30 / MA10 306.55 / MA20 308.95
+fwd +1d -0.93%  +3d -8.20%  +5d -3.25%</pre><div class='mini-chart'><img src='img/t065_1303_1021_0900.png' alt='1303 南亞' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#66 · 3715 定穎投控</span><span class='trade-time'>2026-10-21 09:00 → 10-22 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3715.TW</span><span class='tag'>target</span><span class='tag'>深度 7.0%</span><span class='tag'>下面 14 根</span><span class='tag'>彈 10.3%</span></div><pre class='trade-detail'>entry 139.00  stop 132.05 (−6.95)
+target 144.56  exit 144.56 target  +5.56
+破底 126.00 @ 10-19 09:00  站回 10-21 09:00
+MA5 133.00 / MA10 133.45 / MA20 133.10
+fwd +1d -2.88%  +3d -10.07%  +5d -5.04%</pre><div class='mini-chart'><img src='img/t066_3715_1021_0900.png' alt='3715 定穎投控' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#67 · 2492 華新科</span><span class='trade-time'>2026-10-21 09:00 → 10-22 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2492.TW</span><span class='tag'>target</span><span class='tag'>深度 13.3%</span><span class='tag'>下面 14 根</span><span class='tag'>彈 14.1%</span></div><pre class='trade-detail'>entry 405.50  stop 385.22 (−20.28)
+target 421.72  exit 421.72 target  +16.22
+破底 355.50 @ 10-19 10:00  站回 10-21 09:00
+MA5 378.10 / MA10 372.55 / MA20 387.38
+fwd +1d +0.00%  +3d -8.01%  +5d +4.32%</pre><div class='mini-chart'><img src='img/t067_2492_1021_0900.png' alt='2492 華新科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#68 · 2317 鴻海</span><span class='trade-time'>2026-10-21 09:00 → 10-29 09:00</span></div><div class='card-pnl pnl-win'>+1.01%</div></header><div class='tags'><span class='tag tag-info'>2317.TW</span><span class='tag'>time</span><span class='tag'>深度 6.1%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 3.8%</span></div><pre class='trade-detail'>entry 247.00  stop 238.00 (−9.00)
+target 254.20  exit 249.50 time  +2.50
+破底 238.00 @ 10-15 09:00  站回 10-16 09:00
+MA5 243.20 / MA10 241.65 / MA20 241.95
+fwd +1d +0.81%  +3d +0.20%  +5d +0.61%</pre><div class='mini-chart'><img src='img/t068_2317_1021_0900.png' alt='2317 鴻海' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#69 · 3374 精材</span><span class='trade-time'>2026-10-21 09:00 → 10-22 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3374.TWO</span><span class='tag'>target</span><span class='tag'>深度 17.7%</span><span class='tag'>下面 20 根</span><span class='tag'>彈 17.9%</span></div><pre class='trade-detail'>entry 470.50  stop 446.97 (−23.53)
+target 489.32  exit 489.32 target  +18.82
+破底 399.00 @ 10-19 09:00  站回 10-21 09:00
+MA5 438.50 / MA10 435.55 / MA20 438.50
+fwd +1d +0.00%  +3d -1.59%  +5d +3.61%</pre><div class='mini-chart'><img src='img/t069_3374_1021_0900.png' alt='3374 精材' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#70 · 3044 健鼎</span><span class='trade-time'>2026-10-21 09:00 → 10-22 12:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>3044.TW</span><span class='tag'>stop</span><span class='tag'>深度 5.6%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 6.5%</span></div><pre class='trade-detail'>entry 590.00  stop 560.50 (−29.50)
+target 613.60  exit 560.50 stop  -29.50
+破底 554.00 @ 10-19 09:00  站回 10-21 09:00
+MA5 574.60 / MA10 577.10 / MA20 581.25
+fwd +1d -1.69%  +3d -11.53%  +5d -8.98%</pre><div class='mini-chart'><img src='img/t070_3044_1021_0900.png' alt='3044 健鼎' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#71 · 6456 GIS-KY</span><span class='trade-time'>2026-10-21 10:00 → 10-22 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6456.TW</span><span class='tag'>target</span><span class='tag'>深度 16.9%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 18.1%</span></div><pre class='trade-detail'>entry 98.40  stop 93.48 (−4.92)
+target 102.34  exit 102.34 target  +3.94
+破底 83.30 @ 10-19 09:00  站回 10-20 09:00
+MA5 92.38 / MA10 90.27 / MA20 89.35
+fwd +1d +0.00%  +3d -1.12%  +5d +4.17%</pre><div class='mini-chart'><img src='img/t071_6456_1021_1000.png' alt='6456 GIS-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#72 · 6443 元晶</span><span class='trade-time'>2026-10-21 10:00 → 10-27 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>6443.TW</span><span class='tag'>stop</span><span class='tag'>深度 10.3%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 7.1%</span></div><pre class='trade-detail'>entry 27.10  stop 25.75 (−1.36)
+target 28.18  exit 25.75 stop  -1.36
+破底 25.30 @ 10-13 10:00  站回 10-14 12:00
+MA5 25.76 / MA10 25.54 / MA20 25.58
+fwd +1d -1.29%  +3d -7.75%  +5d -9.78%</pre><div class='mini-chart'><img src='img/t072_6443_1021_1000.png' alt='6443 元晶' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#73 · 2882 國泰金</span><span class='trade-time'>2026-10-21 12:00 → 10-29 09:00</span></div><div class='card-pnl pnl-win'>+2.81%</div></header><div class='tags'><span class='tag tag-info'>2882.TW</span><span class='tag'>target</span><span class='tag'>深度 3.9%</span><span class='tag'>下面 13 根</span><span class='tag'>彈 3.6%</span></div><pre class='trade-detail'>entry 114.00  stop 110.00 (−4.00)
+target 117.20  exit 117.20 target  +3.20
+破底 110.00 @ 10-20 12:00  站回 10-21 12:00
+MA5 112.70 / MA10 112.30 / MA20 113.58
+fwd +1d -0.88%  +3d +0.88%  +5d +2.63%</pre><div class='mini-chart'><img src='img/t073_2882_1021_1200.png' alt='2882 國泰金' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#74 · 2881 富邦金</span><span class='trade-time'>2026-10-21 12:00 → 10-27 09:00</span></div><div class='card-pnl pnl-win'>+2.52%</div></header><div class='tags'><span class='tag tag-info'>2881.TW</span><span class='tag'>target</span><span class='tag'>深度 3.6%</span><span class='tag'>下面 8 根</span><span class='tag'>彈 3.3%</span></div><pre class='trade-detail'>entry 158.50  stop 153.50 (−5.00)
+target 162.50  exit 162.50 target  +4.00
+破底 153.50 @ 10-20 12:00  站回 10-21 12:00
+MA5 155.80 / MA10 155.55 / MA20 158.05
+fwd +1d -0.63%  +3d +2.21%  +5d +2.52%</pre><div class='mini-chart'><img src='img/t074_2881_1021_1200.png' alt='2881 富邦金' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#75 · 2355 敬鵬</span><span class='trade-time'>2026-10-28 09:00 → 10-29 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2355.TW</span><span class='tag'>stop</span><span class='tag'>深度 7.3%</span><span class='tag'>下面 14 根</span><span class='tag'>彈 11.5%</span></div><pre class='trade-detail'>entry 54.50  stop 51.77 (−2.73)
+target 56.68  exit 51.77 stop  -2.73
+破底 48.90 @ 10-27 10:00  站回 10-28 09:00
+MA5 50.47 / MA10 50.74 / MA20 51.61
+fwd +1d +0.00%  +3d -6.06%  +5d -11.28%</pre><div class='mini-chart'><img src='img/t075_2355_1028_0900.png' alt='2355 敬鵬' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#76 · 6147 頎邦</span><span class='trade-time'>2026-10-28 09:00 → 10-29 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>6147.TWO</span><span class='tag'>stop</span><span class='tag'>深度 14.0%</span><span class='tag'>下面 20 根</span><span class='tag'>彈 12.1%</span></div><pre class='trade-detail'>entry 218.00  stop 207.10 (−10.90)
+target 226.72  exit 207.10 stop  -10.90
+破底 194.50 @ 10-19 10:00  站回 10-21 09:00
+MA5 208.00 / MA10 207.10 / MA20 208.40
+fwd +1d +2.06%  +3d -9.86%  +5d -20.87%</pre><div class='mini-chart'><img src='img/t076_6147_1028_0900.png' alt='6147 頎邦' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#77 · 3260 威剛</span><span class='trade-time'>2026-10-28 09:00 → 10-29 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3260.TWO</span><span class='tag'>target</span><span class='tag'>深度 8.9%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 9.3%</span></div><pre class='trade-detail'>entry 357.50  stop 339.62 (−17.88)
+target 371.80  exit 371.80 target  +14.30
+破底 327.00 @ 10-19 10:00  站回 10-28 09:00
+MA5 336.30 / MA10 333.95 / MA20 335.85
+fwd +1d +1.68%  +3d -3.08%  +5d -10.91%</pre><div class='mini-chart'><img src='img/t077_3260_1028_0900.png' alt='3260 威剛' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#78 · 6538 倉和</span><span class='trade-time'>2026-10-28 09:00 → 10-29 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6538.TWO</span><span class='tag'>target</span><span class='tag'>深度 15.3%</span><span class='tag'>下面 15 根</span><span class='tag'>彈 21.7%</span></div><pre class='trade-detail'>entry 322.00  stop 305.90 (−16.10)
+target 334.88  exit 334.88 target  +12.88
+破底 264.50 @ 10-19 09:00  站回 10-20 11:00
+MA5 291.30 / MA10 290.10 / MA20 294.40
+fwd +1d +0.00%  +3d -11.49%  +5d -22.67%</pre><div class='mini-chart'><img src='img/t078_6538_1028_0900.png' alt='6538 倉和' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#79 · 2455 全新</span><span class='trade-time'>2026-10-28 10:00 → 10-29 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2455.TW</span><span class='tag'>target</span><span class='tag'>深度 17.4%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 10.5%</span></div><pre class='trade-detail'>entry 507.00  stop 481.65 (−25.35)
+target 527.28  exit 527.28 target  +20.28
+破底 459.00 @ 10-19 09:00  站回 10-20 09:00
+MA5 482.10 / MA10 476.75 / MA20 483.10
+fwd +1d +0.99%  +3d -11.93%  +5d -20.12%</pre><div class='mini-chart'><img src='img/t079_2455_1028_1000.png' alt='2455 全新' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#80 · 2408 南亞科</span><span class='trade-time'>2026-10-28 11:00 → 10-29 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2408.TW</span><span class='tag'>target</span><span class='tag'>深度 20.8%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 12.6%</span></div><pre class='trade-detail'>entry 468.00  stop 444.60 (−23.40)
+target 486.72  exit 486.72 target  +18.72
+破底 415.50 @ 10-19 09:00  站回 10-21 09:00
+MA5 453.70 / MA10 443.00 / MA20 436.93
+fwd +1d +1.82%  +3d -2.67%  +5d -12.18%</pre><div class='mini-chart'><img src='img/t080_2408_1028_1100.png' alt='2408 南亞科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#81 · 1815 富喬</span><span class='trade-time'>2026-10-28 11:00 → 10-29 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>1815.TWO</span><span class='tag'>stop</span><span class='tag'>深度 14.3%</span><span class='tag'>下面 15 根</span><span class='tag'>彈 12.1%</span></div><pre class='trade-detail'>entry 144.00  stop 136.80 (−7.20)
+target 149.76  exit 136.80 stop  -7.20
+破底 128.50 @ 10-27 11:00  站回 10-28 11:00
+MA5 137.30 / MA10 136.35 / MA20 142.05
+fwd +1d +0.00%  +3d -11.11%  +5d -10.07%</pre><div class='mini-chart'><img src='img/t081_1815_1028_1100.png' alt='1815 富喬' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#82 · 2464 盟立</span><span class='trade-time'>2026-10-28 13:00 → 10-30 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2464.TW</span><span class='tag'>stop</span><span class='tag'>深度 14.2%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 11.5%</span></div><pre class='trade-detail'>entry 179.50  stop 170.53 (−8.97)
+target 186.68  exit 170.53 stop  -8.97
+破底 161.00 @ 10-22 13:00  站回 10-27 09:00
+MA5 176.30 / MA10 175.90 / MA20 171.80
+fwd +1d -1.95%  +3d -8.64%  +5d -11.14%</pre><div class='mini-chart'><img src='img/t082_2464_1028_1300.png' alt='2464 盟立' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#83 · 1560 中砂</span><span class='trade-time'>2026-10-28 13:00 → 10-30 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>1560.TW</span><span class='tag'>stop</span><span class='tag'>深度 6.6%</span><span class='tag'>下面 13 根</span><span class='tag'>彈 11.9%</span></div><pre class='trade-detail'>entry 915.00  stop 869.25 (−45.75)
+target 951.60  exit 869.25 stop  -45.75
+破底 818.00 @ 10-27 10:00  站回 10-28 09:00
+MA5 900.00 / MA10 866.90 / MA20 866.15
+fwd +1d -2.30%  +3d -5.46%  +5d -14.43%</pre><div class='mini-chart'><img src='img/t083_1560_1028_1300.png' alt='1560 中砂' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#84 · 2466 冠西電</span><span class='trade-time'>2026-11-09 09:00 → 11-10 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2466.TW</span><span class='tag'>target</span><span class='tag'>深度 24.4%</span><span class='tag'>下面 18 根</span><span class='tag'>彈 22.6%</span></div><pre class='trade-detail'>entry 328.50  stop 312.07 (−16.43)
+target 341.64  exit 341.64 target  +13.14
+破底 268.00 @ 11-06 09:00  站回 11-09 09:00
+MA5 303.10 / MA10 301.10 / MA20 318.60
+fwd +1d +0.00%  +3d +20.85%  +5d +19.63%</pre><div class='mini-chart'><img src='img/t084_2466_1109_0900.png' alt='2466 冠西電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#85 · 7765 中華資安</span><span class='trade-time'>2026-11-09 09:00 → 11-12 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>7765.TW</span><span class='tag'>target</span><span class='tag'>深度 8.2%</span><span class='tag'>下面 9 根</span><span class='tag'>彈 9.5%</span></div><pre class='trade-detail'>entry 241.50  stop 229.42 (−12.08)
+target 251.16  exit 251.16 target  +9.66
+破底 220.50 @ 11-06 09:00  站回 11-09 09:00
+MA5 236.70 / MA10 235.55 / MA20 236.72
+fwd +1d -2.07%  +3d +0.83%  +5d +11.59%</pre><div class='mini-chart'><img src='img/t085_7765_1109_0900.png' alt='7765 中華資安' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#86 · 1303 南亞</span><span class='trade-time'>2026-11-10 09:00 → 11-11 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>1303.TW</span><span class='tag'>target</span><span class='tag'>深度 26.8%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 28.7%</span></div><pre class='trade-detail'>entry 289.00  stop 274.55 (−14.45)
+target 300.56  exit 300.56 target  +11.56
+破底 224.50 @ 11-06 09:00  站回 11-09 09:00
+MA5 268.20 / MA10 257.45 / MA20 257.38
+fwd +1d +0.00%  +3d +1.38%  +5d -5.19%</pre><div class='mini-chart'><img src='img/t086_1303_1110_0900.png' alt='1303 南亞' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#87 · 1802 台玻</span><span class='trade-time'>2026-11-10 09:00 → 11-11 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>1802.TW</span><span class='tag'>target</span><span class='tag'>深度 16.6%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 29.0%</span></div><pre class='trade-detail'>entry 69.80  stop 66.31 (−3.49)
+target 72.59  exit 72.59 target  +2.79
+破底 54.10 @ 11-06 09:00  站回 11-09 09:00
+MA5 64.76 / MA10 61.88 / MA20 61.98
+fwd +1d +0.00%  +3d +16.76%  +5d +9.74%</pre><div class='mini-chart'><img src='img/t087_1802_1110_0900.png' alt='1802 台玻' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#88 · 2301 光寶科</span><span class='trade-time'>2026-11-10 09:00 → 11-16 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2301.TW</span><span class='tag'>stop</span><span class='tag'>深度 26.1%</span><span class='tag'>下面 36 根</span><span class='tag'>彈 25.5%</span></div><pre class='trade-detail'>entry 239.00  stop 227.05 (−11.95)
+target 248.56  exit 227.05 stop  -11.95
+破底 190.50 @ 11-06 09:00  站回 11-09 10:00
+MA5 221.80 / MA10 212.30 / MA20 213.85
+fwd +1d -2.72%  +3d -4.39%  +5d -11.30%</pre><div class='mini-chart'><img src='img/t088_2301_1110_0900.png' alt='2301 光寶科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#89 · 6271 同欣電</span><span class='trade-time'>2026-11-10 09:00 → 11-11 09:00</span></div><div class='card-pnl pnl-win'>+3.54%</div></header><div class='tags'><span class='tag tag-info'>6271.TW</span><span class='tag'>target</span><span class='tag'>深度 14.4%</span><span class='tag'>下面 24 根</span><span class='tag'>彈 4.6%</span></div><pre class='trade-detail'>entry 203.50  stop 194.50 (−9.00)
+target 210.70  exit 210.70 target  +7.20
+破底 194.50 @ 10-30 10:00  站回 11-02 09:00
+MA5 188.70 / MA10 180.75 / MA20 185.05
+fwd +1d +0.00%  +3d +5.41%  +5d -0.74%</pre><div class='mini-chart'><img src='img/t089_6271_1110_0900.png' alt='6271 同欣電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#90 · 2379 瑞昱</span><span class='trade-time'>2026-11-10 09:00 → 11-16 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2379.TW</span><span class='tag'>stop</span><span class='tag'>深度 16.6%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 16.6%</span></div><pre class='trade-detail'>entry 767.00  stop 728.65 (−38.35)
+target 797.68  exit 728.65 stop  -38.35
+破底 658.00 @ 11-06 09:00  站回 11-09 09:00
+MA5 748.20 / MA10 732.20 / MA20 725.00
+fwd +1d -3.26%  +3d -3.65%  +5d -6.65%</pre><div class='mini-chart'><img src='img/t090_2379_1110_0900.png' alt='2379 瑞昱' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#91 · 2618 長榮航</span><span class='trade-time'>2026-11-10 09:00 → 11-11 10:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2618.TW</span><span class='tag'>target</span><span class='tag'>深度 5.0%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 9.2%</span></div><pre class='trade-detail'>entry 45.85  stop 43.56 (−2.29)
+target 47.68  exit 47.68 target  +1.83
+破底 42.00 @ 11-06 09:00  站回 11-10 09:00
+MA5 44.22 / MA10 43.94 / MA20 44.20
+fwd +1d +0.44%  +3d +2.62%  +5d +3.38%</pre><div class='mini-chart'><img src='img/t091_2618_1110_0900.png' alt='2618 長榮航' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#92 · 3715 定穎投控</span><span class='trade-time'>2026-11-11 09:00 → 11-12 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3715.TW</span><span class='tag'>target</span><span class='tag'>深度 28.7%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 40.0%</span></div><pre class='trade-detail'>entry 130.50  stop 123.97 (−6.53)
+target 135.72  exit 135.72 target  +5.22
+破底 93.20 @ 11-06 09:00  站回 11-09 09:00
+MA5 121.30 / MA10 115.95 / MA20 108.38
+fwd +1d +0.00%  +3d +8.43%  +5d -1.92%</pre><div class='mini-chart'><img src='img/t092_3715_1111_0900.png' alt='3715 定穎投控' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#93 · 3044 健鼎</span><span class='trade-time'>2026-11-11 09:00 → 11-12 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3044.TW</span><span class='tag'>target</span><span class='tag'>深度 25.3%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 31.6%</span></div><pre class='trade-detail'>entry 520.00  stop 494.00 (−26.00)
+target 540.80  exit 540.80 target  +20.80
+破底 395.00 @ 11-06 09:00  站回 11-09 13:00
+MA5 482.70 / MA10 467.45 / MA20 446.85
+fwd +1d +0.00%  +3d +2.31%  +5d -14.90%</pre><div class='mini-chart'><img src='img/t093_3044_1111_0900.png' alt='3044 健鼎' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#94 · 6456 GIS-KY</span><span class='trade-time'>2026-11-11 10:00 → 11-12 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6456.TW</span><span class='tag'>target</span><span class='tag'>深度 18.4%</span><span class='tag'>下面 18 根</span><span class='tag'>彈 22.8%</span></div><pre class='trade-detail'>entry 92.60  stop 87.97 (−4.63)
+target 96.30  exit 96.30 target  +3.70
+破底 75.40 @ 11-09 09:00  站回 11-10 12:00
+MA5 87.56 / MA10 83.73 / MA20 83.63
+fwd +1d +0.00%  +3d +9.07%  +5d -8.21%</pre><div class='mini-chart'><img src='img/t094_6456_1111_1000.png' alt='6456 GIS-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#95 · 3105 穩懋</span><span class='trade-time'>2026-11-11 11:00 → 11-12 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3105.TWO</span><span class='tag'>target</span><span class='tag'>深度 29.5%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 28.9%</span></div><pre class='trade-detail'>entry 520.00  stop 494.00 (−26.00)
+target 540.80  exit 540.80 target  +20.80
+破底 403.50 @ 11-09 09:00  站回 11-10 09:00
+MA5 492.50 / MA10 481.05 / MA20 454.23
+fwd +1d -0.58%  +3d +9.23%  +5d -7.69%</pre><div class='mini-chart'><img src='img/t095_3105_1111_1100.png' alt='3105 穩懋' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#96 · 6672 騰輝電子-KY</span><span class='trade-time'>2026-11-11 11:00 → 11-12 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6672.TW</span><span class='tag'>target</span><span class='tag'>深度 12.0%</span><span class='tag'>下面 15 根</span><span class='tag'>彈 9.4%</span></div><pre class='trade-detail'>entry 540.00  stop 513.00 (−27.00)
+target 561.60  exit 561.60 target  +21.60
+破底 493.50 @ 11-03 12:00  站回 11-04 09:00
+MA5 511.60 / MA10 508.45 / MA20 488.07
+fwd +1d -2.96%  +3d -5.74%  +5d -23.43%</pre><div class='mini-chart'><img src='img/t096_6672_1111_1100.png' alt='6672 騰輝電子-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#97 · 3374 精材</span><span class='trade-time'>2026-11-11 11:00 → 11-12 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3374.TWO</span><span class='tag'>target</span><span class='tag'>深度 25.3%</span><span class='tag'>下面 26 根</span><span class='tag'>彈 28.7%</span></div><pre class='trade-detail'>entry 466.50  stop 443.17 (−23.33)
+target 485.16  exit 485.16 target  +18.66
+破底 362.50 @ 11-06 09:00  站回 11-09 10:00
+MA5 430.60 / MA10 420.75 / MA20 402.18
+fwd +1d +0.00%  +3d +11.25%  +5d -9.75%</pre><div class='mini-chart'><img src='img/t097_3374_1111_1100.png' alt='3374 精材' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#98 · 2049 上銀</span><span class='trade-time'>2026-11-11 11:00 → 11-12 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2049.TW</span><span class='tag'>target</span><span class='tag'>深度 22.6%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 22.6%</span></div><pre class='trade-detail'>entry 314.50  stop 298.77 (−15.73)
+target 327.08  exit 327.08 target  +12.58
+破底 256.50 @ 11-06 09:00  站回 11-09 09:00
+MA5 302.60 / MA10 297.30 / MA20 289.98
+fwd +1d -0.64%  +3d +0.00%  +5d -9.38%</pre><div class='mini-chart'><img src='img/t098_2049_1111_1100.png' alt='2049 上銀' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#99 · 8099 大世科</span><span class='trade-time'>2026-11-11 11:00 → 11-12 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>8099.TWO</span><span class='tag'>target</span><span class='tag'>深度 13.0%</span><span class='tag'>下面 11 根</span><span class='tag'>彈 18.5%</span></div><pre class='trade-detail'>entry 150.50  stop 142.97 (−7.53)
+target 156.52  exit 156.52 target  +6.02
+破底 127.00 @ 11-11 09:00  站回 11-11 11:00
+MA5 139.40 / MA10 140.00 / MA20 143.75
+fwd +1d +0.00%  +3d +20.93%  +5d +19.60%</pre><div class='mini-chart'><img src='img/t099_8099_1111_1100.png' alt='8099 大世科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#100 · 2464 盟立</span><span class='trade-time'>2026-11-11 12:00 → 11-16 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2464.TW</span><span class='tag'>stop</span><span class='tag'>深度 24.8%</span><span class='tag'>下面 33 根</span><span class='tag'>彈 23.8%</span></div><pre class='trade-detail'>entry 161.50  stop 153.42 (−8.08)
+target 167.96  exit 153.42 stop  -8.08
+破底 130.50 @ 11-06 09:00  站回 11-09 12:00
+MA5 157.40 / MA10 155.75 / MA20 148.65
+fwd +1d +0.62%  +3d -1.24%  +5d -14.55%</pre><div class='mini-chart'><img src='img/t100_2464_1111_1200.png' alt='2464 盟立' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#101 · 8021 尖點</span><span class='trade-time'>2026-11-11 12:00 → 11-12 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>8021.TW</span><span class='tag'>target</span><span class='tag'>深度 27.9%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 29.0%</span></div><pre class='trade-detail'>entry 395.50  stop 375.72 (−19.78)
+target 411.32  exit 411.32 target  +15.82
+破底 306.50 @ 11-06 09:00  站回 11-10 09:00
+MA5 380.70 / MA10 372.50 / MA20 348.20
+fwd +1d -0.25%  +3d -3.29%  +5d -20.61%</pre><div class='mini-chart'><img src='img/t101_8021_1111_1200.png' alt='8021 尖點' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#102 · 2881 富邦金</span><span class='trade-time'>2026-11-11 12:00 → 11-13 09:00</span></div><div class='card-pnl pnl-win'>+2.79%</div></header><div class='tags'><span class='tag tag-info'>2881.TW</span><span class='tag'>target</span><span class='tag'>深度 5.7%</span><span class='tag'>下面 15 根</span><span class='tag'>彈 3.6%</span></div><pre class='trade-detail'>entry 157.50  stop 152.00 (−5.50)
+target 161.90  exit 161.90 target  +4.40
+破底 152.00 @ 11-04 09:00  站回 11-05 09:00
+MA5 154.70 / MA10 153.95 / MA20 152.68
+fwd +1d +0.00%  +3d +2.86%  +5d -4.44%</pre><div class='mini-chart'><img src='img/t102_2881_1111_1200.png' alt='2881 富邦金' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#103 · 2885 元大金</span><span class='trade-time'>2026-11-11 13:00 → 11-17 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2885.TW</span><span class='tag'>stop</span><span class='tag'>深度 14.7%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 14.0%</span></div><pre class='trade-detail'>entry 70.90  stop 67.36 (−3.55)
+target 73.74  exit 67.36 stop  -3.55
+破底 62.20 @ 11-06 09:00  站回 11-09 09:00
+MA5 70.08 / MA10 69.66 / MA20 69.12
+fwd +1d +1.41%  +3d -2.68%  +5d -8.32%</pre><div class='mini-chart'><img src='img/t103_2885_1111_1300.png' alt='2885 元大金' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#104 · 2882 國泰金</span><span class='trade-time'>2026-11-12 09:00 → 11-17 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2882.TW</span><span class='tag'>stop</span><span class='tag'>深度 12.9%</span><span class='tag'>下面 21 根</span><span class='tag'>彈 11.9%</span></div><pre class='trade-detail'>entry 113.00  stop 107.35 (−5.65)
+target 117.52  exit 107.35 stop  -5.65
+破底 101.00 @ 11-06 09:00  站回 11-09 09:00
+MA5 111.40 / MA10 110.75 / MA20 110.40
+fwd +1d -0.88%  +3d -2.21%  +5d -3.54%</pre><div class='mini-chart'><img src='img/t104_2882_1112_0900.png' alt='2882 國泰金' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#105 · 3481 群創</span><span class='trade-time'>2026-11-12 09:00 → 11-12 11:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>3481.TW</span><span class='tag'>stop</span><span class='tag'>深度 28.4%</span><span class='tag'>下面 35 根</span><span class='tag'>彈 24.1%</span></div><pre class='trade-detail'>entry 42.45  stop 40.33 (−2.12)
+target 44.15  exit 40.33 stop  -2.12
+破底 34.20 @ 11-06 09:00  站回 11-09 09:00
+MA5 40.62 / MA10 39.92 / MA20 39.19
+fwd +1d -8.13%  +3d -14.02%  +5d -14.13%</pre><div class='mini-chart'><img src='img/t105_3481_1112_0900.png' alt='3481 群創' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#106 · 2892 第一金</span><span class='trade-time'>2026-11-12 09:00 → 11-18 09:00</span></div><div class='card-pnl pnl-loss'>-3.51%</div></header><div class='tags'><span class='tag tag-info'>2892.TW</span><span class='tag'>time</span><span class='tag'>深度 11.7%</span><span class='tag'>下面 31 根</span><span class='tag'>彈 10.1%</span></div><pre class='trade-detail'>entry 42.70  stop 40.57 (−2.14)
+target 44.41  exit 41.20 time  -1.50
+破底 38.80 @ 11-06 09:00  站回 11-11 09:00
+MA5 41.99 / MA10 41.62 / MA20 41.37
+fwd +1d +0.00%  +3d -0.47%  +5d -3.86%</pre><div class='mini-chart'><img src='img/t106_2892_1112_0900.png' alt='2892 第一金' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#107 · 3231 緯創</span><span class='trade-time'>2026-11-12 09:00 → 11-12 12:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>3231.TW</span><span class='tag'>stop</span><span class='tag'>深度 20.9%</span><span class='tag'>下面 35 根</span><span class='tag'>彈 18.8%</span></div><pre class='trade-detail'>entry 180.50  stop 171.47 (−9.03)
+target 187.72  exit 171.47 stop  -9.03
+破底 152.00 @ 11-06 09:00  站回 11-09 09:00
+MA5 174.60 / MA10 172.25 / MA20 169.65
+fwd +1d -5.54%  +3d -11.63%  +5d -9.97%</pre><div class='mini-chart'><img src='img/t107_3231_1112_0900.png' alt='3231 緯創' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#108 · 2357 華碩</span><span class='trade-time'>2026-11-12 09:00 → 11-16 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2357.TW</span><span class='tag'>stop</span><span class='tag'>深度 18.5%</span><span class='tag'>下面 35 根</span><span class='tag'>彈 15.2%</span></div><pre class='trade-detail'>entry 910.00  stop 864.50 (−45.50)
+target 946.40  exit 864.50 stop  -45.50
+破底 790.00 @ 11-06 09:00  站回 11-09 09:00
+MA5 901.80 / MA10 893.20 / MA20 882.65
+fwd +1d -2.20%  +3d -8.35%  +5d -7.36%</pre><div class='mini-chart'><img src='img/t108_2357_1112_0900.png' alt='2357 華碩' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#109 · 3293 鈊象</span><span class='trade-time'>2026-11-12 09:00 → 11-18 09:00</span></div><div class='card-pnl pnl-win'>+2.05%</div></header><div class='tags'><span class='tag tag-info'>3293.TWO</span><span class='tag'>time</span><span class='tag'>深度 13.0%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 11.7%</span></div><pre class='trade-detail'>entry 780.00  stop 741.00 (−39.00)
+target 811.20  exit 796.00 time  +16.00
+破底 698.00 @ 11-06 09:00  站回 11-10 09:00
+MA5 768.60 / MA10 766.90 / MA20 756.35
+fwd +1d -2.95%  +3d -0.38%  +5d +1.54%</pre><div class='mini-chart'><img src='img/t109_3293_1112_0900.png' alt='3293 鈊象' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#110 · 4576 大銀微系統</span><span class='trade-time'>2026-11-12 09:00 → 11-13 11:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>4576.TW</span><span class='tag'>stop</span><span class='tag'>深度 27.0%</span><span class='tag'>下面 35 根</span><span class='tag'>彈 31.9%</span></div><pre class='trade-detail'>entry 211.00  stop 200.45 (−10.55)
+target 219.44  exit 200.45 stop  -10.55
+破底 160.00 @ 11-06 09:00  站回 11-10 09:00
+MA5 195.90 / MA10 190.60 / MA20 183.45
+fwd +1d +1.18%  +3d -11.61%  +5d -16.59%</pre><div class='mini-chart'><img src='img/t110_4576_1112_0900.png' alt='4576 大銀微系統' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#111 · 2890 永豐金</span><span class='trade-time'>2026-11-13 12:00 → 11-17 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2890.TW</span><span class='tag'>stop</span><span class='tag'>深度 16.1%</span><span class='tag'>下面 27 根</span><span class='tag'>彈 13.1%</span></div><pre class='trade-detail'>entry 44.00  stop 41.80 (−2.20)
+target 45.76  exit 41.80 stop  -2.20
+破底 38.90 @ 11-06 09:00  站回 11-09 11:00
+MA5 43.73 / MA10 43.47 / MA20 42.79
+fwd +1d +0.11%  +3d -4.55%  +5d -11.25%</pre><div class='mini-chart'><img src='img/t111_2890_1113_1200.png' alt='2890 永豐金' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#112 · 2466 冠西電</span><span class='trade-time'>2026-11-23 12:00 → 11-24 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2466.TW</span><span class='tag'>target</span><span class='tag'>深度 10.9%</span><span class='tag'>下面 13 根</span><span class='tag'>彈 11.9%</span></div><pre class='trade-detail'>entry 415.00  stop 394.25 (−20.75)
+target 431.60  exit 431.60 target  +16.60
+破底 371.00 @ 11-20 09:00  站回 11-23 12:00
+MA5 395.80 / MA10 393.50 / MA20 408.10
+fwd +1d +2.53%  +3d -16.87%  +5d -12.89%</pre><div class='mini-chart'><img src='img/t112_2466_1123_1200.png' alt='2466 冠西電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#113 · 2303 聯電</span><span class='trade-time'>2026-11-24 09:00 → 11-25 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2303.TW</span><span class='tag'>stop</span><span class='tag'>深度 22.0%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 22.3%</span></div><pre class='trade-detail'>entry 97.10  stop 92.24 (−4.85)
+target 100.98  exit 92.24 stop  -4.85
+破底 79.40 @ 11-20 09:00  站回 11-23 09:00
+MA5 89.60 / MA10 85.77 / MA20 87.54
+fwd +1d +0.00%  +3d -8.03%  +5d -5.97%</pre><div class='mini-chart'><img src='img/t113_2303_1124_0900.png' alt='2303 聯電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#114 · 2355 敬鵬</span><span class='trade-time'>2026-11-24 09:00 → 11-25 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2355.TW</span><span class='tag'>stop</span><span class='tag'>深度 21.1%</span><span class='tag'>下面 23 根</span><span class='tag'>彈 21.9%</span></div><pre class='trade-detail'>entry 58.90  stop 55.96 (−2.95)
+target 61.26  exit 55.96 stop  -2.95
+破底 48.30 @ 11-20 11:00  站回 11-23 12:00
+MA5 54.26 / MA10 52.18 / MA20 53.65
+fwd +1d +0.00%  +3d +2.21%  +5d +10.53%</pre><div class='mini-chart'><img src='img/t114_2355_1124_0900.png' alt='2355 敬鵬' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#115 · 3715 定穎投控</span><span class='trade-time'>2026-11-24 09:00 → 11-25 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>3715.TW</span><span class='tag'>stop</span><span class='tag'>深度 21.6%</span><span class='tag'>下面 13 根</span><span class='tag'>彈 30.0%</span></div><pre class='trade-detail'>entry 136.50  stop 129.67 (−6.83)
+target 141.96  exit 129.67 stop  -6.83
+破底 105.00 @ 11-23 09:00  站回 11-23 12:00
+MA5 125.60 / MA10 120.10 / MA20 124.85
+fwd +1d +0.00%  +3d +3.66%  +5d +12.09%</pre><div class='mini-chart'><img src='img/t115_3715_1124_0900.png' alt='3715 定穎投控' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#116 · 6285 啟碁</span><span class='trade-time'>2026-11-24 09:00 → 11-25 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>6285.TW</span><span class='tag'>stop</span><span class='tag'>深度 14.7%</span><span class='tag'>下面 10 根</span><span class='tag'>彈 21.6%</span></div><pre class='trade-detail'>entry 194.50  stop 184.77 (−9.73)
+target 202.28  exit 184.77 stop  -9.73
+破底 160.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 177.60 / MA10 174.85 / MA20 183.60
+fwd +1d +0.00%  +3d -0.77%  +5d +10.80%</pre><div class='mini-chart'><img src='img/t116_6285_1124_0900.png' alt='6285 啟碁' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#117 · 2892 第一金</span><span class='trade-time'>2026-11-24 09:00 → 11-25 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2892.TW</span><span class='tag'>stop</span><span class='tag'>深度 15.3%</span><span class='tag'>下面 27 根</span><span class='tag'>彈 13.7%</span></div><pre class='trade-detail'>entry 41.15  stop 39.09 (−2.06)
+target 42.80  exit 39.09 stop  -2.06
+破底 36.20 @ 11-23 10:00  站回 11-24 09:00
+MA5 38.16 / MA10 37.89 / MA20 39.18
+fwd +1d -1.22%  +3d -10.33%  +5d -13.49%</pre><div class='mini-chart'><img src='img/t117_2892_1124_0900.png' alt='2892 第一金' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#118 · 2886 兆豐金</span><span class='trade-time'>2026-11-24 09:00 → 11-25 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>2886.TW</span><span class='tag'>stop</span><span class='tag'>深度 8.7%</span><span class='tag'>下面 12 根</span><span class='tag'>彈 10.6%</span></div><pre class='trade-detail'>entry 54.90  stop 52.16 (−2.75)
+target 57.10  exit 52.16 stop  -2.75
+破底 49.65 @ 11-23 11:00  站回 11-24 09:00
+MA5 51.14 / MA10 51.45 / MA20 52.46
+fwd +1d +0.18%  +3d -10.66%  +5d -12.93%</pre><div class='mini-chart'><img src='img/t118_2886_1124_0900.png' alt='2886 兆豐金' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#119 · 3044 健鼎</span><span class='trade-time'>2026-11-24 09:00 → 11-25 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>3044.TW</span><span class='tag'>stop</span><span class='tag'>深度 24.6%</span><span class='tag'>下面 27 根</span><span class='tag'>彈 22.4%</span></div><pre class='trade-detail'>entry 486.50  stop 462.17 (−24.33)
+target 505.96  exit 462.17 stop  -24.33
+破底 397.50 @ 11-23 09:00  站回 11-23 11:00
+MA5 448.50 / MA10 430.50 / MA20 440.88
+fwd +1d +0.00%  +3d +2.16%  +5d +3.80%</pre><div class='mini-chart'><img src='img/t119_3044_1124_0900.png' alt='3044 健鼎' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#120 · 7717 萊德光電-KY</span><span class='trade-time'>2026-11-24 09:00 → 11-25 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>7717.TWO</span><span class='tag'>stop</span><span class='tag'>深度 20.8%</span><span class='tag'>下面 15 根</span><span class='tag'>彈 22.8%</span></div><pre class='trade-detail'>entry 511.00  stop 485.45 (−25.55)
+target 531.44  exit 485.45 stop  -25.55
+破底 416.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 464.60 / MA10 461.50 / MA20 493.15
+fwd +1d +0.00%  +3d -0.98%  +5d +19.57%</pre><div class='mini-chart'><img src='img/t120_7717_1124_0900.png' alt='7717 萊德光電-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#121 · 2603 長榮</span><span class='trade-time'>2026-11-24 12:00 → 11-30 12:00</span></div><div class='card-pnl pnl-loss'>-0.59%</div></header><div class='tags'><span class='tag tag-info'>2603.TW</span><span class='tag'>time</span><span class='tag'>深度 11.0%</span><span class='tag'>下面 18 根</span><span class='tag'>彈 10.0%</span></div><pre class='trade-detail'>entry 253.00  stop 240.35 (−12.65)
+target 263.12  exit 251.50 time  -1.50
+破底 230.00 @ 11-23 09:00  站回 11-24 11:00
+MA5 243.10 / MA10 238.90 / MA20 241.50
+fwd +1d -0.99%  +3d +0.59%  +5d -0.99%</pre><div class='mini-chart'><img src='img/t121_2603_1124_1200.png' alt='2603 長榮' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#122 · 1560 中砂</span><span class='trade-time'>2026-11-26 10:00 → 11-27 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>1560.TW</span><span class='tag'>target</span><span class='tag'>深度 34.5%</span><span class='tag'>下面 34 根</span><span class='tag'>彈 32.3%</span></div><pre class='trade-detail'>entry 639.00  stop 607.05 (−31.95)
+target 664.56  exit 664.56 target  +25.56
+破底 483.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 603.80 / MA10 600.20 / MA20 571.85
+fwd +1d +0.00%  +3d +12.68%  +5d +13.77%</pre><div class='mini-chart'><img src='img/t122_1560_1126_1000.png' alt='1560 中砂' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#123 · 2464 盟立</span><span class='trade-time'>2026-11-26 12:00 → 11-30 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2464.TW</span><span class='tag'>target</span><span class='tag'>深度 29.9%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 27.5%</span></div><pre class='trade-detail'>entry 141.50  stop 134.42 (−7.08)
+target 147.16  exit 147.16 target  +5.66
+破底 111.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 137.80 / MA10 135.55 / MA20 132.28
+fwd +1d +0.35%  +3d +4.95%  +5d +20.14%</pre><div class='mini-chart'><img src='img/t123_2464_1126_1200.png' alt='2464 盟立' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#124 · 2313 華通</span><span class='trade-time'>2026-11-27 09:00 → 11-30 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2313.TW</span><span class='tag'>target</span><span class='tag'>深度 30.0%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 32.3%</span></div><pre class='trade-detail'>entry 184.50  stop 175.28 (−9.22)
+target 191.88  exit 191.88 target  +7.38
+破底 139.50 @ 11-23 09:00  站回 11-24 09:00
+MA5 171.30 / MA10 163.65 / MA20 162.15
+fwd +1d +0.00%  +3d +20.60%  +5d —</pre><div class='mini-chart'><img src='img/t124_2313_1127_0900.png' alt='2313 華通' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#125 · 4916 事欣科</span><span class='trade-time'>2026-11-27 09:00 → 11-30 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>4916.TW</span><span class='tag'>target</span><span class='tag'>深度 23.9%</span><span class='tag'>下面 25 根</span><span class='tag'>彈 23.3%</span></div><pre class='trade-detail'>entry 99.90  stop 94.91 (−5.00)
+target 103.90  exit 103.90 target  +4.00
+破底 81.00 @ 11-23 10:00  站回 11-26 09:00
+MA5 92.70 / MA10 88.56 / MA20 87.58
+fwd +1d +0.00%  +3d +16.12%  +5d —</pre><div class='mini-chart'><img src='img/t125_4916_1127_0900.png' alt='4916 事欣科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#126 · 2485 兆赫</span><span class='trade-time'>2026-11-27 09:00 → 11-30 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2485.TW</span><span class='tag'>target</span><span class='tag'>深度 29.6%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 28.2%</span></div><pre class='trade-detail'>entry 28.85  stop 27.41 (−1.44)
+target 30.00  exit 30.00 target  +1.15
+破底 22.50 @ 11-23 09:00  站回 11-24 09:00
+MA5 26.77 / MA10 25.57 / MA20 25.38
+fwd +1d +0.00%  +3d +20.80%  +5d —</pre><div class='mini-chart'><img src='img/t126_2485_1127_0900.png' alt='2485 兆赫' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#127 · 6443 元晶</span><span class='trade-time'>2026-11-27 09:00 → 11-30 11:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6443.TW</span><span class='tag'>target</span><span class='tag'>深度 18.0%</span><span class='tag'>下面 15 根</span><span class='tag'>彈 20.1%</span></div><pre class='trade-detail'>entry 25.95  stop 24.65 (−1.30)
+target 26.99  exit 26.99 target  +1.04
+破底 21.60 @ 11-23 09:00  站回 11-24 09:00
+MA5 24.29 / MA10 23.47 / MA20 23.54
+fwd +1d -0.39%  +3d +1.35%  +5d —</pre><div class='mini-chart'><img src='img/t127_6443_1127_0900.png' alt='6443 元晶' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#128 · 3105 穩懋</span><span class='trade-time'>2026-11-30 09:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3105.TWO</span><span class='tag'>target</span><span class='tag'>深度 34.1%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 38.3%</span></div><pre class='trade-detail'>entry 485.50  stop 461.22 (−24.28)
+target 504.92  exit 504.92 target  +19.42
+破底 351.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 453.10 / MA10 450.20 / MA20 438.25
+fwd +1d +0.62%  +3d +15.55%  +5d —</pre><div class='mini-chart'><img src='img/t128_3105_1130_0900.png' alt='3105 穩懋' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#129 · 2455 全新</span><span class='trade-time'>2026-11-30 09:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2455.TW</span><span class='tag'>target</span><span class='tag'>深度 37.2%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 30.6%</span></div><pre class='trade-detail'>entry 311.50  stop 295.93 (−15.57)
+target 323.96  exit 323.96 target  +12.46
+破底 238.50 @ 11-23 09:00  站回 11-24 09:00
+MA5 290.40 / MA10 290.85 / MA20 289.98
+fwd +1d +1.28%  +3d +7.70%  +5d —</pre><div class='mini-chart'><img src='img/t129_2455_1130_0900.png' alt='2455 全新' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#130 · 2049 上銀</span><span class='trade-time'>2026-11-30 09:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2049.TW</span><span class='tag'>target</span><span class='tag'>深度 23.6%</span><span class='tag'>下面 27 根</span><span class='tag'>彈 23.6%</span></div><pre class='trade-detail'>entry 293.50  stop 278.82 (−14.68)
+target 305.24  exit 305.24 target  +11.74
+破底 237.50 @ 11-20 10:00  站回 11-23 11:00
+MA5 278.70 / MA10 276.45 / MA20 273.32
+fwd +1d +2.56%  +3d +1.19%  +5d —</pre><div class='mini-chart'><img src='img/t130_2049_1130_0900.png' alt='2049 上銀' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#131 · 6278 台表科</span><span class='trade-time'>2026-11-30 09:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6278.TW</span><span class='tag'>target</span><span class='tag'>深度 38.9%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 31.4%</span></div><pre class='trade-detail'>entry 184.00  stop 174.80 (−9.20)
+target 191.36  exit 191.36 target  +7.36
+破底 140.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 170.80 / MA10 171.15 / MA20 168.15
+fwd +1d +0.00%  +3d +2.99%  +5d —</pre><div class='mini-chart'><img src='img/t131_6278_1130_0900.png' alt='6278 台表科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#132 · 2466 冠西電</span><span class='trade-time'>2026-11-30 09:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2466.TW</span><span class='tag'>target</span><span class='tag'>深度 22.6%</span><span class='tag'>下面 17 根</span><span class='tag'>彈 26.2%</span></div><pre class='trade-detail'>entry 397.50  stop 377.62 (−19.88)
+target 413.40  exit 413.40 target  +15.90
+破底 315.00 @ 11-27 09:00  站回 11-27 13:00
+MA5 361.40 / MA10 346.35 / MA20 356.80
+fwd +1d +0.00%  +3d +5.16%  +5d —</pre><div class='mini-chart'><img src='img/t132_2466_1130_0900.png' alt='2466 冠西電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#133 · 2367 燿華</span><span class='trade-time'>2026-11-30 09:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2367.TW</span><span class='tag'>target</span><span class='tag'>深度 28.4%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 30.9%</span></div><pre class='trade-detail'>entry 36.90  stop 35.06 (−1.85)
+target 38.38  exit 38.38 target  +1.48
+破底 28.20 @ 11-23 09:00  站回 11-24 09:00
+MA5 34.89 / MA10 34.50 / MA20 33.39
+fwd +1d +1.63%  +3d +22.90%  +5d —</pre><div class='mini-chart'><img src='img/t133_2367_1130_0900.png' alt='2367 燿華' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#134 · 6271 同欣電</span><span class='trade-time'>2026-11-30 09:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6271.TW</span><span class='tag'>target</span><span class='tag'>深度 28.3%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 30.1%</span></div><pre class='trade-detail'>entry 201.00  stop 190.95 (−10.05)
+target 209.04  exit 209.04 target  +8.04
+破底 154.50 @ 11-23 09:00  站回 11-24 09:00
+MA5 189.10 / MA10 188.35 / MA20 183.07
+fwd +1d +1.49%  +3d +8.46%  +5d —</pre><div class='mini-chart'><img src='img/t134_6271_1130_0900.png' alt='6271 同欣電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#135 · 3441 聯一光</span><span class='trade-time'>2026-11-30 09:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3441.TWO</span><span class='tag'>target</span><span class='tag'>深度 35.3%</span><span class='tag'>下面 32 根</span><span class='tag'>彈 37.2%</span></div><pre class='trade-detail'>entry 166.00  stop 157.70 (−8.30)
+target 172.64  exit 172.64 target  +6.64
+破底 121.00 @ 11-23 09:00  站回 11-24 13:00
+MA5 154.00 / MA10 147.10 / MA20 139.55
+fwd +1d +0.00%  +3d +2.11%  +5d —</pre><div class='mini-chart'><img src='img/t135_3441_1130_0900.png' alt='3441 聯一光' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#136 · 4576 大銀微系統</span><span class='trade-time'>2026-11-30 09:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>4576.TW</span><span class='tag'>target</span><span class='tag'>深度 29.3%</span><span class='tag'>下面 28 根</span><span class='tag'>彈 30.9%</span></div><pre class='trade-detail'>entry 184.50  stop 175.28 (−9.22)
+target 191.88  exit 191.88 target  +7.38
+破底 141.00 @ 11-23 09:00  站回 11-23 12:00
+MA5 175.60 / MA10 174.85 / MA20 172.68
+fwd +1d +3.52%  +3d +20.60%  +5d —</pre><div class='mini-chart'><img src='img/t136_4576_1130_0900.png' alt='4576 大銀微系統' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#137 · 8099 大世科</span><span class='trade-time'>2026-11-30 09:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>8099.TWO</span><span class='tag'>target</span><span class='tag'>深度 27.5%</span><span class='tag'>下面 22 根</span><span class='tag'>彈 21.5%</span></div><pre class='trade-detail'>entry 161.00  stop 152.95 (−8.05)
+target 167.44  exit 167.44 target  +6.44
+破底 132.50 @ 11-23 10:00  站回 11-24 09:00
+MA5 145.70 / MA10 137.75 / MA20 142.50
+fwd +1d +0.00%  +3d +16.15%  +5d —</pre><div class='mini-chart'><img src='img/t137_8099_1130_0900.png' alt='8099 大世科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#138 · 6213 聯茂</span><span class='trade-time'>2026-11-30 10:00 → 11-30 11:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6213.TW</span><span class='tag'>target</span><span class='tag'>深度 41.7%</span><span class='tag'>下面 32 根</span><span class='tag'>彈 35.0%</span></div><pre class='trade-detail'>entry 434.00  stop 412.30 (−21.70)
+target 451.36  exit 451.36 target  +17.36
+破底 321.50 @ 11-23 09:00  站回 11-23 12:00
+MA5 421.10 / MA10 421.70 / MA20 414.40
+fwd +1d +2.65%  +3d +18.20%  +5d —</pre><div class='mini-chart'><img src='img/t138_6213_1130_1000.png' alt='6213 聯茂' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#139 · 6274 台燿</span><span class='trade-time'>2026-11-30 10:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6274.TWO</span><span class='tag'>target</span><span class='tag'>深度 41.7%</span><span class='tag'>下面 34 根</span><span class='tag'>彈 34.9%</span></div><pre class='trade-detail'>entry 789.00  stop 749.55 (−39.45)
+target 820.56  exit 820.56 target  +31.56
+破底 585.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 767.00 / MA10 774.80 / MA20 761.25
+fwd +1d +2.28%  +3d -1.90%  +5d —</pre><div class='mini-chart'><img src='img/t139_6274_1130_1000.png' alt='6274 台燿' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#140 · 3481 群創</span><span class='trade-time'>2026-11-30 10:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3481.TW</span><span class='tag'>target</span><span class='tag'>深度 27.6%</span><span class='tag'>下面 34 根</span><span class='tag'>彈 18.3%</span></div><pre class='trade-detail'>entry 34.25  stop 32.54 (−1.71)
+target 35.62  exit 35.62 target  +1.37
+破底 28.95 @ 11-23 09:00  站回 11-24 09:00
+MA5 33.27 / MA10 33.08 / MA20 32.45
+fwd +1d +1.90%  +3d +3.65%  +5d —</pre><div class='mini-chart'><img src='img/t140_3481_1130_1000.png' alt='3481 群創' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#141 · 6187 萬潤</span><span class='trade-time'>2026-11-30 10:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6187.TWO</span><span class='tag'>target</span><span class='tag'>深度 42.2%</span><span class='tag'>下面 34 根</span><span class='tag'>彈 32.3%</span></div><pre class='trade-detail'>entry 762.00  stop 723.90 (−38.10)
+target 792.48  exit 792.48 target  +30.48
+破底 576.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 716.20 / MA10 709.00 / MA20 707.05
+fwd +1d +0.00%  +3d +6.96%  +5d —</pre><div class='mini-chart'><img src='img/t141_6187_1130_1000.png' alt='6187 萬潤' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#142 · 6147 頎邦</span><span class='trade-time'>2026-11-30 10:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6147.TWO</span><span class='tag'>target</span><span class='tag'>深度 36.4%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 27.6%</span></div><pre class='trade-detail'>entry 138.50  stop 131.57 (−6.93)
+target 144.04  exit 144.04 target  +5.54
+破底 108.50 @ 11-23 09:00  站回 11-24 09:00
+MA5 132.00 / MA10 131.30 / MA20 129.72
+fwd +1d +0.36%  +3d +3.61%  +5d —</pre><div class='mini-chart'><img src='img/t142_6147_1130_1000.png' alt='6147 頎邦' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#143 · 3264 欣銓</span><span class='trade-time'>2026-11-30 10:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3264.TWO</span><span class='tag'>target</span><span class='tag'>深度 34.2%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 26.0%</span></div><pre class='trade-detail'>entry 160.00  stop 152.00 (−8.00)
+target 166.40  exit 166.40 target  +6.40
+破底 127.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 155.50 / MA10 154.75 / MA20 151.90
+fwd +1d +2.50%  +3d +9.38%  +5d —</pre><div class='mini-chart'><img src='img/t143_3264_1130_1000.png' alt='3264 欣銓' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#144 · 3450 聯鈞</span><span class='trade-time'>2026-11-30 10:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3450.TW</span><span class='tag'>target</span><span class='tag'>深度 36.3%</span><span class='tag'>下面 33 根</span><span class='tag'>彈 27.8%</span></div><pre class='trade-detail'>entry 299.00  stop 284.05 (−14.95)
+target 310.96  exit 310.96 target  +11.96
+破底 234.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 286.20 / MA10 285.65 / MA20 282.80
+fwd +1d +1.17%  +3d +1.51%  +5d —</pre><div class='mini-chart'><img src='img/t144_3450_1130_1000.png' alt='3450 聯鈞' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#145 · 6182 合晶</span><span class='trade-time'>2026-11-30 10:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6182.TWO</span><span class='tag'>target</span><span class='tag'>深度 36.8%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 28.4%</span></div><pre class='trade-detail'>entry 67.30  stop 63.94 (−3.37)
+target 69.99  exit 69.99 target  +2.69
+破底 52.40 @ 11-23 09:00  站回 11-24 09:00
+MA5 64.84 / MA10 64.17 / MA20 62.76
+fwd +1d +1.63%  +3d +3.12%  +5d —</pre><div class='mini-chart'><img src='img/t145_6182_1130_1000.png' alt='6182 合晶' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#146 · 5289 宜鼎</span><span class='trade-time'>2026-11-30 10:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>5289.TWO</span><span class='tag'>target</span><span class='tag'>深度 28.9%</span><span class='tag'>下面 31 根</span><span class='tag'>彈 18.6%</span></div><pre class='trade-detail'>entry 824.00  stop 782.80 (−41.20)
+target 856.96  exit 856.96 target  +32.96
+破底 695.00 @ 11-20 09:00  站回 11-23 12:00
+MA5 797.40 / MA10 795.40 / MA20 797.55
+fwd +1d +3.16%  +3d +5.46%  +5d —</pre><div class='mini-chart'><img src='img/t146_5289_1130_1000.png' alt='5289 宜鼎' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#147 · 6257 矽格</span><span class='trade-time'>2026-11-30 10:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6257.TW</span><span class='tag'>target</span><span class='tag'>深度 33.6%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 25.0%</span></div><pre class='trade-detail'>entry 150.00  stop 142.50 (−7.50)
+target 156.00  exit 156.00 target  +6.00
+破底 120.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 146.80 / MA10 146.30 / MA20 143.18
+fwd +1d +2.67%  +3d +6.67%  +5d —</pre><div class='mini-chart'><img src='img/t147_6257_1130_1000.png' alt='6257 矽格' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#148 · 1303 南亞</span><span class='trade-time'>2026-11-30 11:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>1303.TW</span><span class='tag'>target</span><span class='tag'>深度 35.0%</span><span class='tag'>下面 29 根</span><span class='tag'>彈 30.4%</span></div><pre class='trade-detail'>entry 255.50  stop 242.72 (−12.78)
+target 265.72  exit 265.72 target  +10.22
+破底 196.00 @ 11-23 09:00  站回 11-23 13:00
+MA5 246.50 / MA10 245.45 / MA20 240.43
+fwd +1d -0.20%  +3d -0.98%  +5d —</pre><div class='mini-chart'><img src='img/t148_1303_1130_1100.png' alt='1303 南亞' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#149 · 3026 禾伸堂</span><span class='trade-time'>2026-11-30 11:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3026.TW</span><span class='tag'>target</span><span class='tag'>深度 43.7%</span><span class='tag'>下面 34 根</span><span class='tag'>彈 31.7%</span></div><pre class='trade-detail'>entry 388.00  stop 368.60 (−19.40)
+target 403.52  exit 403.52 target  +15.52
+破底 294.50 @ 11-23 09:00  站回 11-24 09:00
+MA5 371.80 / MA10 365.40 / MA20 355.68
+fwd +1d +0.00%  +3d +6.96%  +5d —</pre><div class='mini-chart'><img src='img/t149_3026_1130_1100.png' alt='3026 禾伸堂' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#150 · 3167 大量</span><span class='trade-time'>2026-11-30 11:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3167.TW</span><span class='tag'>target</span><span class='tag'>深度 45.6%</span><span class='tag'>下面 32 根</span><span class='tag'>彈 36.9%</span></div><pre class='trade-detail'>entry 638.00  stop 606.10 (−31.90)
+target 663.52  exit 663.52 target  +25.52
+破底 466.00 @ 11-23 09:00  站回 11-23 13:00
+MA5 612.60 / MA10 608.20 / MA20 605.10
+fwd +1d +0.78%  +3d +5.17%  +5d —</pre><div class='mini-chart'><img src='img/t150_3167_1130_1100.png' alt='3167 大量' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#151 · 2409 友達</span><span class='trade-time'>2026-11-30 11:00 → 12-02 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>2409.TW</span><span class='tag'>target</span><span class='tag'>深度 21.9%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 16.1%</span></div><pre class='trade-detail'>entry 26.35  stop 25.03 (−1.32)
+target 27.40  exit 27.40 target  +1.05
+破底 22.70 @ 11-20 10:00  站回 11-24 09:00
+MA5 25.66 / MA10 25.61 / MA20 25.38
+fwd +1d -0.76%  +3d -2.09%  +5d —</pre><div class='mini-chart'><img src='img/t151_2409_1130_1100.png' alt='2409 友達' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#152 · 3006 晶豪科</span><span class='trade-time'>2026-11-30 11:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3006.TW</span><span class='tag'>target</span><span class='tag'>深度 24.9%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 16.8%</span></div><pre class='trade-detail'>entry 202.00  stop 191.90 (−10.10)
+target 210.08  exit 210.08 target  +8.08
+破底 173.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 192.20 / MA10 188.25 / MA20 183.18
+fwd +1d +0.25%  +3d +0.99%  +5d —</pre><div class='mini-chart'><img src='img/t152_3006_1130_1100.png' alt='3006 晶豪科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#153 · 3163 波若威</span><span class='trade-time'>2026-11-30 11:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3163.TWO</span><span class='tag'>target</span><span class='tag'>深度 36.5%</span><span class='tag'>下面 33 根</span><span class='tag'>彈 26.9%</span></div><pre class='trade-detail'>entry 391.00  stop 371.45 (−19.55)
+target 406.64  exit 406.64 target  +15.64
+破底 308.00 @ 11-23 09:00  站回 11-24 12:00
+MA5 375.50 / MA10 367.50 / MA20 361.30
+fwd +1d +0.00%  +3d +1.53%  +5d —</pre><div class='mini-chart'><img src='img/t153_3163_1130_1100.png' alt='3163 波若威' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#154 · 3034 聯詠</span><span class='trade-time'>2026-11-30 11:00 → 12-02 13:00</span></div><div class='card-pnl pnl-win'>+0.56%</div></header><div class='tags'><span class='tag tag-info'>3034.TW</span><span class='tag'>open</span><span class='tag'>深度 13.3%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 9.5%</span></div><pre class='trade-detail'>entry 449.50  stop 427.02 (−22.48)
+target 467.48  exit 452.00 open  +2.50
+破底 410.50 @ 11-20 10:00  站回 11-24 09:00
+MA5 441.80 / MA10 442.45 / MA20 434.85
+fwd +1d -0.22%  +3d +0.56%  +5d —</pre><div class='mini-chart'><img src='img/t154_3034_1130_1100.png' alt='3034 聯詠' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#155 · 8358 金居</span><span class='trade-time'>2026-11-30 12:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>8358.TWO</span><span class='tag'>target</span><span class='tag'>深度 41.1%</span><span class='tag'>下面 31 根</span><span class='tag'>彈 29.0%</span></div><pre class='trade-detail'>entry 287.00  stop 272.65 (−14.35)
+target 298.48  exit 298.48 target  +11.48
+破底 222.50 @ 11-23 09:00  站回 11-24 09:00
+MA5 282.00 / MA10 273.35 / MA20 264.05
+fwd +1d +0.00%  +3d +8.19%  +5d —</pre><div class='mini-chart'><img src='img/t155_8358_1130_1200.png' alt='8358 金居' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#156 · 3406 玉晶光</span><span class='trade-time'>2026-11-30 12:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3406.TW</span><span class='tag'>target</span><span class='tag'>深度 39.4%</span><span class='tag'>下面 31 根</span><span class='tag'>彈 30.5%</span></div><pre class='trade-detail'>entry 778.00  stop 739.10 (−38.90)
+target 809.12  exit 809.12 target  +31.12
+破底 596.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 756.40 / MA10 740.40 / MA20 735.85
+fwd +1d +0.00%  +3d +1.93%  +5d —</pre><div class='mini-chart'><img src='img/t156_3406_1130_1200.png' alt='3406 玉晶光' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#157 · 2357 華碩</span><span class='trade-time'>2026-11-30 12:00 → 12-02 13:00</span></div><div class='card-pnl pnl-loss'>-0.99%</div></header><div class='tags'><span class='tag tag-info'>2357.TW</span><span class='tag'>open</span><span class='tag'>深度 16.4%</span><span class='tag'>下面 35 根</span><span class='tag'>彈 8.8%</span></div><pre class='trade-detail'>entry 812.00  stop 771.40 (−40.60)
+target 844.48  exit 804.00 open  -8.00
+破底 746.00 @ 11-20 10:00  站回 11-24 09:00
+MA5 801.00 / MA10 799.60 / MA20 787.25
+fwd +1d -0.37%  +3d -0.99%  +5d —</pre><div class='mini-chart'><img src='img/t157_2357_1130_1200.png' alt='2357 華碩' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#158 · 8069 元太</span><span class='trade-time'>2026-11-30 12:00 → 12-01 09:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>8069.TWO</span><span class='tag'>stop</span><span class='tag'>深度 16.5%</span><span class='tag'>下面 33 根</span><span class='tag'>彈 10.9%</span></div><pre class='trade-detail'>entry 132.50  stop 125.88 (−6.62)
+target 137.80  exit 125.88 stop  -6.62
+破底 119.50 @ 11-24 10:00  站回 11-24 12:00
+MA5 128.90 / MA10 127.35 / MA20 125.42
+fwd +1d -0.75%  +3d -7.17%  +5d —</pre><div class='mini-chart'><img src='img/t158_8069_1130_1200.png' alt='8069 元太' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#159 · 2885 元大金</span><span class='trade-time'>2026-11-30 12:00 → 12-02 13:00</span></div><div class='card-pnl pnl-win'>+1.54%</div></header><div class='tags'><span class='tag tag-info'>2885.TW</span><span class='tag'>open</span><span class='tag'>深度 20.6%</span><span class='tag'>下面 29 根</span><span class='tag'>彈 14.7%</span></div><pre class='trade-detail'>entry 64.80  stop 61.56 (−3.24)
+target 67.39  exit 65.80 open  +1.00
+破底 56.50 @ 11-23 10:00  站回 11-24 09:00
+MA5 64.14 / MA10 63.79 / MA20 63.00
+fwd +1d +0.15%  +3d +1.54%  +5d —</pre><div class='mini-chart'><img src='img/t159_2885_1130_1200.png' alt='2885 元大金' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#160 · 1815 富喬</span><span class='trade-time'>2026-11-30 13:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>1815.TWO</span><span class='tag'>target</span><span class='tag'>深度 34.8%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 25.6%</span></div><pre class='trade-detail'>entry 113.50  stop 107.82 (−5.68)
+target 118.04  exit 118.04 target  +4.54
+破底 90.40 @ 11-23 09:00  站回 11-24 09:00
+MA5 111.50 / MA10 108.30 / MA20 106.40
+fwd +1d +9.69%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t160_1815_1130_1300.png' alt='1815 富喬' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#161 · 8039 台虹</span><span class='trade-time'>2026-11-30 13:00 → 12-01 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>8039.TW</span><span class='tag'>target</span><span class='tag'>深度 43.6%</span><span class='tag'>下面 34 根</span><span class='tag'>彈 29.4%</span></div><pre class='trade-detail'>entry 160.50  stop 152.47 (−8.03)
+target 166.92  exit 166.92 target  +6.42
+破底 124.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 159.30 / MA10 152.75 / MA20 147.65
+fwd +1d +5.61%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t161_8039_1130_1300.png' alt='8039 台虹' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#162 · 3374 精材</span><span class='trade-time'>2026-12-01 09:00 → 12-02 10:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>3374.TWO</span><span class='tag'>stop</span><span class='tag'>深度 39.9%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 33.8%</span></div><pre class='trade-detail'>entry 390.00  stop 370.50 (−19.50)
+target 405.60  exit 370.50 stop  -19.50
+破底 291.50 @ 11-23 09:00  站回 11-24 09:00
+MA5 366.00 / MA10 350.10 / MA20 342.48
+fwd +1d -2.44%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t162_3374_1201_0900.png' alt='3374 精材' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#163 · 4979 華星光</span><span class='trade-time'>2026-12-01 09:00 → 12-02 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>4979.TWO</span><span class='tag'>target</span><span class='tag'>深度 37.5%</span><span class='tag'>下面 34 根</span><span class='tag'>彈 31.7%</span></div><pre class='trade-detail'>entry 315.50  stop 299.72 (−15.78)
+target 328.12  exit 328.12 target  +12.62
+破底 239.50 @ 11-23 09:00  站回 11-24 10:00
+MA5 299.90 / MA10 286.40 / MA20 278.50
+fwd +1d +3.17%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t163_4979_1201_0900.png' alt='4979 華星光' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#164 · 8021 尖點</span><span class='trade-time'>2026-12-01 09:00 → 12-02 11:00</span></div><div class='card-pnl pnl-loss'>-5.00%</div></header><div class='tags'><span class='tag tag-info'>8021.TW</span><span class='tag'>stop</span><span class='tag'>深度 42.2%</span><span class='tag'>下面 32 根</span><span class='tag'>彈 39.5%</span></div><pre class='trade-detail'>entry 311.00  stop 295.45 (−15.55)
+target 323.44  exit 295.45 stop  -15.55
+破底 223.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 288.40 / MA10 276.65 / MA20 262.40
+fwd +1d +0.00%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t164_8021_1201_0900.png' alt='8021 尖點' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#165 · 6173 信昌電</span><span class='trade-time'>2026-12-01 09:00 → 12-02 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6173.TWO</span><span class='tag'>target</span><span class='tag'>深度 42.0%</span><span class='tag'>下面 31 根</span><span class='tag'>彈 40.1%</span></div><pre class='trade-detail'>entry 173.00  stop 164.35 (−8.65)
+target 179.92  exit 179.92 target  +6.92
+破底 123.50 @ 11-23 09:00  站回 11-24 09:00
+MA5 160.60 / MA10 153.15 / MA20 147.95
+fwd +1d +0.00%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t165_6173_1201_0900.png' alt='6173 信昌電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#166 · 6531 愛普*</span><span class='trade-time'>2026-12-01 09:00 → 12-02 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6531.TW</span><span class='tag'>target</span><span class='tag'>深度 37.1%</span><span class='tag'>下面 32 根</span><span class='tag'>彈 25.4%</span></div><pre class='trade-detail'>entry 570.00  stop 541.50 (−28.50)
+target 592.80  exit 592.80 target  +22.80
+破底 454.50 @ 11-23 09:00  站回 11-24 09:00
+MA5 548.80 / MA10 535.20 / MA20 528.35
+fwd +1d +0.35%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t166_6531_1201_0900.png' alt='6531 愛普*' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#167 · 4991 環宇-KY</span><span class='trade-time'>2026-12-01 09:00 → 12-02 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>4991.TWO</span><span class='tag'>target</span><span class='tag'>深度 37.7%</span><span class='tag'>下面 32 根</span><span class='tag'>彈 33.5%</span></div><pre class='trade-detail'>entry 295.00  stop 280.25 (−14.75)
+target 306.80  exit 306.80 target  +11.80
+破底 221.00 @ 11-23 09:00  站回 11-24 11:00
+MA5 273.80 / MA10 261.50 / MA20 256.60
+fwd +1d +0.00%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t167_4991_1201_0900.png' alt='4991 環宇-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#168 · 3363 上詮</span><span class='trade-time'>2026-12-01 09:00 → 12-02 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>3363.TWO</span><span class='tag'>target</span><span class='tag'>深度 41.9%</span><span class='tag'>下面 35 根</span><span class='tag'>彈 36.4%</span></div><pre class='trade-detail'>entry 315.00  stop 299.25 (−15.75)
+target 327.60  exit 327.60 target  +12.60
+破底 231.00 @ 11-23 09:00  站回 11-24 10:00
+MA5 290.90 / MA10 277.35 / MA20 267.10
+fwd +1d +0.00%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t168_3363_1201_0900.png' alt='3363 上詮' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#169 · 6538 倉和</span><span class='trade-time'>2026-12-01 09:00 → 12-02 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>6538.TWO</span><span class='tag'>target</span><span class='tag'>深度 47.6%</span><span class='tag'>下面 34 根</span><span class='tag'>彈 38.2%</span></div><pre class='trade-detail'>entry 228.00  stop 216.60 (−11.40)
+target 237.12  exit 237.12 target  +9.12
+破底 165.00 @ 11-23 09:00  站回 11-24 09:00
+MA5 211.90 / MA10 206.15 / MA20 198.62
+fwd +1d +0.00%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t169_6538_1201_0900.png' alt='6538 倉和' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#170 · 5475 德宏</span><span class='trade-time'>2026-12-01 09:00 → 12-02 09:00</span></div><div class='card-pnl pnl-win'>+4.00%</div></header><div class='tags'><span class='tag tag-info'>5475.TWO</span><span class='tag'>target</span><span class='tag'>深度 39.1%</span><span class='tag'>下面 30 根</span><span class='tag'>彈 41.6%</span></div><pre class='trade-detail'>entry 173.50  stop 164.82 (−8.68)
+target 180.44  exit 180.44 target  +6.94
+破底 122.50 @ 11-23 09:00  站回 11-24 09:00
+MA5 160.60 / MA10 153.65 / MA20 150.30
+fwd +1d +0.00%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t170_5475_1201_0900.png' alt='5475 德宏' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#171 · 2890 永豐金</span><span class='trade-time'>2026-12-02 09:00 → 12-02 13:00</span></div><div class='card-pnl pnl-loss'>-0.78%</div></header><div class='tags'><span class='tag tag-info'>2890.TW</span><span class='tag'>open</span><span class='tag'>深度 20.2%</span><span class='tag'>下面 27 根</span><span class='tag'>彈 11.2%</span></div><pre class='trade-detail'>entry 38.35  stop 36.43 (−1.92)
+target 39.88  exit 38.05 open  -0.30
+破底 34.50 @ 11-23 10:00  站回 11-24 09:00
+MA5 37.59 / MA10 36.66 / MA20 36.15
+fwd +1d -0.78%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t171_2890_1202_0900.png' alt='2890 永豐金' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#172 · 2615 萬海</span><span class='trade-time'>2026-12-02 09:00 → 12-02 13:00</span></div><div class='card-pnl pnl-win'>+0.97%</div></header><div class='tags'><span class='tag tag-info'>2615.TW</span><span class='tag'>open</span><span class='tag'>深度 16.1%</span><span class='tag'>下面 20 根</span><span class='tag'>彈 13.2%</span></div><pre class='trade-detail'>entry 103.50  stop 98.32 (−5.18)
+target 107.64  exit 104.50 open  +1.00
+破底 91.40 @ 11-23 09:00  站回 11-25 09:00
+MA5 101.70 / MA10 101.63 / MA20 100.80
+fwd +1d +0.97%  +3d —  +5d —</pre><div class='mini-chart'><img src='img/t172_2615_1202_0900.png' alt='2615 萬海' style='width:100%;display:block;border-radius:10px'/></div></article>
+</div></body></html>
