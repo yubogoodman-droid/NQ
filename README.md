@@ -98,6 +98,7 @@ python3 examples/tw_1h_ma60_retest.py --days 7 --range 2mo --pages
 # 指定進場窗、單檔內嵌圖
 python3 examples/tw_1h_ma60_retest.py --from-date 2026-10-17 --to-date 2026-10-30 --date 20261030 --range 3mo --embed --html docs/tw-1h-ma60-retest-2w/index.html
 python3 examples/tw_1h_ma60_retest.py --date 20261202 --from-date 2026-11-03 --to-date 2026-12-02 --range 3mo --embed --html docs/tw-1h-ma60-retest-1m/index.html
+python3 examples/tw_1h_ma60_retest.py --date 20261202 --from-date 2026-09-03 --to-date 2026-12-02 --range 6mo --embed --html docs/tw-1h-ma60-retest-3m/index.html
 
 # Telegram：只在突破 MA60 後回測均線附近通知（晶心科型，不要右上角追價）
 python3 examples/tw_1h_ma60_retest.py --alert --test
@@ -111,6 +112,10 @@ python3 examples/test_tw_1h_ma60_retest.py
 晶心科 2026-09-23 11:00 回測 MA60 **252**（均線 248），之後 2R **+3.53%**；333 漲停是通知之後才走的。右上角追價不再報。
 
 Telegram 憑證放 `tg_config.env`（勿提交）。
+
+近三個月（2026-09-03～12-02，正規盤 09:00–13:30；9/25、9/28、10/9、10/23、10/26 無 K）**113 筆**：勝率 47.8%、總報酬 +72.81%（各筆相加）、總 R **+35.74**、平均 +0.64%／+0.32R、最大單筆虧損 −2.87%（希華）、依出場時間累加的最大回撤 46.84 個百分點。未扣手續費與稅。9 月 +19.3R、10 月 +16.3R，11 月 −16.0R。
+
+三個月自包含 HTML：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-ma60-retest-3376/docs/tw-1h-ma60-retest-3m/index.html
 
 近一個月（2026-11-03～12-02，正規盤 09:00–13:30）**27 筆**：勝率 37.0%、總報酬 +9.88%（各筆相加）、總 R **+2.39**、平均 +0.37%／+0.09R、最大單筆虧損 −2.72%（智原）、依出場時間累加的最大回撤 15.87 個百分點。未扣手續費與稅。主要虧在 11/16–11/24 連續停損。
 
