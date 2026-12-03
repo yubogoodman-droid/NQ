@@ -126,23 +126,68 @@ class TwHit:
     df: pd.DataFrame
 
 
+def trade_r(trade: TradeResult) -> float:
+    risk = float(trade.entry_price) - float(trade.stop_price)
+    if risk <= 0:
+        return 0.0
+    return float(trade.pnl_points) / risk
+
+
+def _max_drawdown(values: Sequence[float]) -> float:
+    """依序累加後，高點到低點的最大落差。回傳正值。"""
+    cum = 0.0
+    peak = 0.0
+    dd = 0.0
+    for v in values:
+        cum += float(v)
+        peak = max(peak, cum)
+        dd = max(dd, peak - cum)
+    return float(dd)
+
+
 def summarize_trades(trades: Sequence[TradeResult]) -> dict:
     stats = _summarize_trades(trades)
     pcts = [float(t.pnl_pct) for t in trades]
+    rs = [trade_r(t) for t in trades]
     if pcts:
         arr = np.asarray(pcts, dtype=float)
+        rarr = np.asarray(rs, dtype=float)
         stats["median_pct"] = float(np.median(arr))
         stats["best_pct"] = float(np.max(arr))
         stats["worst_pct"] = float(np.min(arr))
         stats["best_i"] = int(np.argmax(arr))
         stats["worst_i"] = int(np.argmin(arr))
+        stats["total_r"] = float(rarr.sum())
+        stats["avg_r"] = float(rarr.mean())
+        stats["worst_r"] = float(rarr.min())
+        stats["best_r"] = float(rarr.max())
     else:
         stats["median_pct"] = 0.0
         stats["best_pct"] = 0.0
         stats["worst_pct"] = 0.0
         stats["best_i"] = -1
         stats["worst_i"] = -1
+        stats["total_r"] = 0.0
+        stats["avg_r"] = 0.0
+        stats["worst_r"] = 0.0
+        stats["best_r"] = 0.0
+    # 出場順序未知時先用傳入順序；write_tw_html 會改成依出場時間。
+    stats["max_dd_pct"] = _max_drawdown(pcts)
+    stats["max_dd_r"] = _max_drawdown(rs)
     return stats
+
+
+def curve_stats(hits: Sequence[TwHit]) -> dict:
+    """依出場時間累加。各筆等權、允許同時持有，不是單一資金複利。"""
+    ordered = sorted(hits, key=lambda h: (h.df.index[h.trade.exit_idx], h.df.index[h.trade.entry_idx], h.row["code"]))
+    pcts = [float(h.trade.pnl_pct) for h in ordered]
+    rs = [trade_r(h.trade) for h in ordered]
+    return {
+        "max_dd_pct": _max_drawdown(pcts),
+        "max_dd_r": _max_drawdown(rs),
+        "total_r": float(sum(rs)),
+        "avg_r": float(sum(rs) / len(rs)) if rs else 0.0,
+    }
 
 
 def filter_entry_dates(
@@ -592,6 +637,7 @@ def write_tw_html(
     window_label: str = "",
 ) -> Path:
     stats = summarize_trades([h.trade for h in hits])
+    stats.update(curve_stats(hits))
     p = params or loose_params()
     cards: List[str] = []
     best_label = "—"
@@ -635,7 +681,7 @@ def write_tw_html(
             f"<span class='tag'>距MA60 {(t.entry_price / s.ma60 - 1)*100:+.2f}%</span></div>"
             "<pre class='trade-detail'>"
             f"entry {t.entry_price:.2f}  stop {t.stop_price:.2f} (−{risk:.2f})\n"
-            f"target {t.target_price:.2f}  exit {t.exit_price:.2f} {t.exit_reason}  {t.pnl_points:+.2f}\n"
+            f"target {t.target_price:.2f}  exit {t.exit_price:.2f} {t.exit_reason}  {t.pnl_points:+.2f}  {trade_r(t):+.2f}R\n"
             f"突破高 {s.peak_high:.2f} @ {df.index[s.peak_idx].strftime('%m-%d %H:%M')}  "
             f"MA60 {s.ma60:.2f}  破底深度 {s.depth_pct*100:.1f}%\n"
             f"fwd +1d {_fmt_fwd(t.fwd_1d)}  +3d {_fmt_fwd(t.fwd_3d)}  +5d {_fmt_fwd(t.fwd_5d)}"
@@ -643,6 +689,39 @@ def write_tw_html(
             f"<div class='mini-chart'><img src='{src}' alt='{escape(label)}' "
             "style='width:100%;display:block;border-radius:10px'/></div>"
             "</article>"
+        )
+
+    table_rows: List[str] = []
+    for i, hit in enumerate(hits, 1):
+        t = hit.trade
+        df = hit.df
+        et = df.index[t.entry_idx]
+        xt = df.index[t.exit_idx]
+        cls = "pnl-win" if t.pnl_points > 0 else ("pnl-flat" if t.pnl_points == 0 else "pnl-loss")
+        table_rows.append(
+            "<tr>"
+            f"<td>{i}</td>"
+            f"<td>{escape(hit.row['code'])} {escape(hit.row['name'])}</td>"
+            f"<td>做多</td>"
+            f"<td>{escape(et.strftime('%m-%d %H:%M'))}</td>"
+            f"<td>{t.entry_price:.2f}</td>"
+            f"<td>{escape(xt.strftime('%m-%d %H:%M'))}</td>"
+            f"<td>{t.exit_price:.2f}</td>"
+            f"<td>{escape(t.exit_reason)}</td>"
+            f"<td class='{cls}'>{t.pnl_pct*100:+.2f}%</td>"
+            f"<td class='{cls}'>{trade_r(t):+.2f}R</td>"
+            "</tr>"
+        )
+    table_html = ""
+    if table_rows:
+        table_html = (
+            "<h2>逐筆交易</h2>"
+            "<table class='trades'><thead><tr>"
+            "<th>#</th><th>標的</th><th>方向</th><th>進場</th><th>進場價</th>"
+            "<th>出場</th><th>出場價</th><th>原因</th><th>損益</th><th>R</th>"
+            "</tr></thead><tbody>"
+            + "".join(table_rows)
+            + "</tbody></table>"
         )
 
     cutoff = universe[-1]["amount"] / 1e8 if universe else 0
@@ -677,6 +756,10 @@ h1{{font-size:18px;margin:0 0 6px}} h2{{font-size:15px;margin:16px 0 8px}}
 .trade-detail{{background:#0d1117;padding:10px;border-radius:10px;font-size:12px;white-space:pre-wrap}}
 .empty{{text-align:center;color:#8b949e;padding:40px 12px;border:1px solid #30363d;border-radius:14px}}
 .bestworst{{font-size:13px;color:#c9d1d9;line-height:1.6}}
+table.trades{{width:100%;border-collapse:collapse;font-size:12px;margin-top:8px}}
+table.trades th,table.trades td{{border-bottom:1px solid #21262d;padding:6px 4px;text-align:right}}
+table.trades th:first-child,table.trades td:first-child,table.trades th:nth-child(2),table.trades td:nth-child(2){{text-align:left}}
+table.trades th{{color:#8b949e;font-weight:600}}
 </style></head><body>
 <div class="page">
 <section class="summary">
@@ -696,9 +779,16 @@ h1{{font-size:18px;margin:0 0 6px}} h2{{font-size:15px;margin:16px 0 8px}}
 <div class="card">已平勝率<b>{stats['closed_win_rate']:.1f}%</b></div>
 <div class="card">平均<b class="{'pnl-win' if stats['avg_pct']>=0 else 'pnl-loss'}">{stats['avg_pct']*100:+.2f}%</b></div>
 <div class="card">中位數<b class="{'pnl-win' if stats['median_pct']>=0 else 'pnl-loss'}">{stats['median_pct']*100:+.2f}%</b></div>
+<div class="card">總報酬<b class="{'pnl-win' if stats['total_pct']>=0 else 'pnl-loss'}">{stats['total_pct']*100:+.2f}%</b></div>
+<div class="card">總R<b class="{'pnl-win' if stats['total_r']>=0 else 'pnl-loss'}">{stats['total_r']:+.2f}R</b></div>
+<div class="card">平均R<b class="{'pnl-win' if stats['avg_r']>=0 else 'pnl-loss'}">{stats['avg_r']:+.2f}R</b></div>
+<div class="card">最大單筆虧<b class="pnl-loss">{stats['worst_pct']*100:+.2f}%</b></div>
+<div class="card">最大回撤<b class="pnl-loss">{stats['max_dd_pct']*100:.2f}%</b></div>
 <div class="card">標的<b>{len({h.row['code'] for h in hits})}</b></div>
 </div>
-<p class="bestworst">最好一筆：{escape(best_label)}<br/>最差一筆：{escape(worst_label)}</p>
+<p class="bestworst">最好一筆：{escape(best_label)}<br/>最差一筆：{escape(worst_label)}
+<br/>總報酬是各筆報酬相加。最大回撤是依出場時間累加後，高點到低點的最大落差（百分點），各筆等權、允許同時持有，不是單一資金複利。</p>
+{table_html}
 </section>
 {''.join(cards) or "<div class='empty'>這段期間沒有突破回踩 MA60 訊號</div>"}
 </div></body></html>
@@ -769,6 +859,8 @@ def dump_hits_json(path: Path, hits: List[TwHit], stats: dict, funnel: dict, ext
                 "target": t.target_price,
                 "pnl": t.pnl_points,
                 "pnl_pct": t.pnl_pct,
+                "r": trade_r(t),
+                "side": "long",
                 "reason": t.exit_reason,
                 "ext_pct": s.ext_pct,
                 "ma60": s.ma60,
@@ -1087,9 +1179,11 @@ def main(argv=None) -> int:
 
     hits.sort(key=lambda h: h.df.index[h.trade.entry_idx])
     stats = summarize_trades([h.trade for h in hits])
+    stats.update(curve_stats(hits))
     print(
         f"done scanned={scanned} errors={errors} trades={stats['count']} "
-        f"WR={stats['win_rate']:.1f}% pnl%={stats['total_pct']*100:+.2f} funnel={funnel}"
+        f"WR={stats['win_rate']:.1f}% pnl%={stats['total_pct']*100:+.2f} "
+        f"R={stats['total_r']:+.2f} dd={stats['max_dd_pct']*100:.2f}% funnel={funnel}"
     )
     for i, hit in enumerate(hits, 1):
         t = hit.trade
