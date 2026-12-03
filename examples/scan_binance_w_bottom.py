@@ -882,11 +882,13 @@ def simulate_trade(hit: WHit, ohlcv: tuple[list[float], ...]) -> WTrade | None:
     exit_idx = end
     exit_price = closes[end]
     reason = "time_stop" if end - b == TIME_STOP_BARS else "data_end"
+    # 量度目標若已落在進場價以下，沒有還掛在上方的停利，只剩停損和時間出場。
+    target_live = hit.target > entry
     for i in range(b + 1, end + 1):
         if lows[i] <= stop:
             exit_idx, exit_price, reason = i, stop, "stop_loss"
             break
-        if highs[i] >= hit.target:
+        if target_live and highs[i] >= hit.target:
             exit_idx, exit_price, reason = i, hit.target, "take_profit"
             break
     pnl = exit_price - entry
@@ -985,29 +987,64 @@ def summarize_wtrades(trades: list[WTrade]) -> dict[str, float]:
     }
 
 
-def fetch_klines_range(symbol: str, start_ms: int, end_ms: int, cache_dir: Path | None) -> tuple[str, list[list[Any]] | None]:
-    cache = cache_dir / f"{symbol}.json" if cache_dir else None
-    if cache and cache.exists():
-        try:
-            cached = json.loads(cache.read_text())
-            if cached and int(cached[0][0]) <= start_ms and int(cached[-1][0]) >= end_ms - 300_000:
-                return symbol, [row for row in cached if start_ms <= int(row[0]) < end_ms]
-        except (json.JSONDecodeError, IndexError, TypeError):
-            pass
-    batches: list[list[list[Any]]] = []
-    end_time = end_ms
+def _read_kline_cache(cache: Path | None) -> list[list[Any]]:
+    if cache is None or not cache.exists():
+        return []
     try:
-        while True:
-            params: dict[str, Any] = {"symbol": symbol, "interval": "5m", "limit": KLINE_MAX, "endTime": end_time}
-            batch = get_json("/klines", params)
-            if not batch:
-                break
-            batches.append(batch)
-            first = int(batch[0][0])
-            if first <= start_ms or len(batch) < KLINE_MAX:
-                break
-            end_time = first - 1
-        merged = merge_klines(*reversed(batches))
+        cached = json.loads(cache.read_text())
+    except (json.JSONDecodeError, TypeError, OSError):
+        return []
+    return cached if isinstance(cached, list) and cached else []
+
+
+def _klines_cover(rows: list[list[Any]], start_ms: int, end_ms: int) -> bool:
+    return bool(rows) and int(rows[0][0]) <= start_ms and int(rows[-1][0]) >= end_ms - 300_000
+
+
+def fetch_klines_range(symbol: str, start_ms: int, end_ms: int, cache_dir: Path | None) -> tuple[str, list[list[Any]] | None]:
+    """向後補抓快取還沒有的 5 分 K。已涵蓋的區間直接沿用，不重抓。"""
+    cache = cache_dir / f"{symbol}.json" if cache_dir else None
+    cached = _read_kline_cache(cache)
+    if _klines_cover(cached, start_ms, end_ms):
+        return symbol, [row for row in cached if start_ms <= int(row[0]) < end_ms]
+    try:
+        older: list[list[list[Any]]] = []
+        newer: list[list[list[Any]]] = []
+        if not cached or int(cached[0][0]) > start_ms:
+            end_time = int(cached[0][0]) - 1 if cached else end_ms
+            while True:
+                batch = get_json(
+                    "/klines",
+                    {"symbol": symbol, "interval": "5m", "limit": KLINE_MAX, "endTime": end_time},
+                )
+                if not batch:
+                    break
+                older.append(batch)
+                first = int(batch[0][0])
+                if first <= start_ms or len(batch) < KLINE_MAX:
+                    break
+                end_time = first - 1
+        if cached and int(cached[-1][0]) < end_ms - 300_000:
+            start_time = int(cached[-1][0]) + 1
+            while start_time < end_ms:
+                batch = get_json(
+                    "/klines",
+                    {
+                        "symbol": symbol,
+                        "interval": "5m",
+                        "limit": KLINE_MAX,
+                        "startTime": start_time,
+                        "endTime": end_ms,
+                    },
+                )
+                if not batch:
+                    break
+                newer.append(batch)
+                last = int(batch[-1][0])
+                if len(batch) < KLINE_MAX or last + 300_000 >= end_ms:
+                    break
+                start_time = last + 1
+        merged = merge_klines(*reversed(older), cached, *newer)
         if cache is not None and merged:
             cache.parent.mkdir(parents=True, exist_ok=True)
             cache.write_text(json.dumps(merged))
@@ -1122,26 +1159,48 @@ def run_range_backtest(start: datetime, end_inclusive: datetime, out: Path) -> d
     symbols, tv = universe_symbols()
     cache_dir = REPO / "output" / "bn_5m_cache"
     print(f"掃描 {len(symbols)} 檔 · {start.strftime('%Y-%m-%d')} → {end_inclusive.strftime('%Y-%m-%d')} 台北", flush=True)
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        raw = dict(pool.map(partial(fetch_klines_range, start_ms=fetch_start, end_ms=fetch_end, cache_dir=cache_dir), symbols))
     trades: list[WTrade] = []
     series: dict[str, tuple[list[float], ...]] = {}
     failed: list[str] = []
+    thin: list[str] = []
     short: list[str] = []
-    for symbol, rows in raw.items():
-        if not rows or len(rows) < 250:
+    first_bar: int | None = None
+    last_bar: int | None = None
+
+    def _consume(symbol: str, rows: list[list[Any]] | None) -> None:
+        nonlocal first_bar, last_bar
+        if rows is None:
             failed.append(symbol)
-            continue
+            return
+        if len(rows) < 250:
+            thin.append(symbol)
+            return
         ohlcv = parse_klines(rows)
-        series[symbol] = ohlcv
+        first_bar = ohlcv[5][0] if first_bar is None else min(first_bar, ohlcv[5][0])
+        last_bar = ohlcv[5][-1] if last_bar is None else max(last_bar, ohlcv[5][-1])
         if ohlcv[5][0] > start_ms:
             short.append(symbol)
         span_h = (ohlcv[5][-1] - ohlcv[5][0]) / 3_600_000 + 1
         found = detect_w_bottoms(*ohlcv, symbol=symbol, volume24=tv.get(symbol, 0.0), keep_hours=span_h)
-        trades.extend(select_trades(found, ohlcv, start_ms, end_ms))
+        picked = select_trades(found, ohlcv, start_ms, end_ms)
+        if picked:
+            series[symbol] = ohlcv
+            trades.extend(picked)
+
+    done = 0
+    for offset in range(0, len(symbols), 8):
+        chunk = symbols[offset : offset + 8]
+        with ThreadPoolExecutor(max_workers=4) as pool:
+            fetched = list(pool.map(partial(fetch_klines_range, start_ms=fetch_start, end_ms=fetch_end, cache_dir=cache_dir), chunk))
+        for symbol, rows in fetched:
+            _consume(symbol, rows)
+            done += 1
+        if done % 40 == 0 or done == len(symbols):
+            print(f"已處理 {done}/{len(symbols)} · 目前 {len(trades)} 筆", flush=True)
     trades.sort(key=lambda t: (t.entry_time, t.symbol))
     stats = summarize_wtrades(trades)
-    img_dir = out.parent / "img-backtest"
+    print(f"符合 {stats['trades']} 筆，開始畫圖", flush=True)
+    img_dir = out.parent / f"img-{out.stem}"
     if img_dir.exists():
         for old in img_dir.glob("*.png"):
             old.unlink()
@@ -1181,16 +1240,20 @@ def run_range_backtest(start: datetime, end_inclusive: datetime, out: Path) -> d
     note = (
         f"幣安 USDT 永續、5 分 K、近 24h 成交額 ≥ 100 萬的目前可交易合約 {len(symbols)} 檔。"
         f"進場只使用突破 K 收盤當下的條件。停損看第二底，停利為量度漲幅，48 根未碰到則收盤出場。"
-        f"抓取失敗 {len(failed)} 檔。上市較晚、K 線起點在區間內的有 {len(short)} 檔，只使用實際有的 K 線。"
-        "總報酬是各筆漲跌幅相加，總 R 是各筆 R 相加；最大回撤是依出場時間累加 R 的峰谷。不是單一資金複利，也沒有下單。"
+        f"抓取失敗 {len(failed)} 檔。K 線少於 250 根的有 {len(thin)} 檔。"
+        f"上市較晚、K 線起點在區間內的有 {len(short)} 檔，只使用實際有的 K 線。"
+        "總報酬是各筆漲跌幅相加，總 R 是各筆 R 相加；最大回撤是依出場時間累加 R 的峰谷。各筆等名義本金相加，沒有下單。"
     )
     payload = {
         "start": start.strftime("%Y-%m-%d"),
         "end": end_inclusive.strftime("%Y-%m-%d"),
+        "data_first": fmt_time(first_bar) if first_bar else "",
+        "data_last": fmt_time(last_bar) if last_bar else "",
         "note": note,
         "stats": stats,
         "trades": payload_trades,
         "failed": failed,
+        "thin": thin,
         "short": short,
         "universe": len(symbols),
     }

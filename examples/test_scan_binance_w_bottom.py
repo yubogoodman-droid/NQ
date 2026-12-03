@@ -13,6 +13,7 @@ from scan_binance_w_bottom import (  # noqa: E402
     detect_w_bottoms,
     draw_hit_png,
     fmt_price,
+    _klines_cover,
     kline_count,
     like_pct_from_score,
     ma_hold,
@@ -134,6 +135,13 @@ def test_merge_klines_dedupes() -> None:
     assert merged[1][1] == "2"
 
 
+def test_klines_cover_needs_both_ends() -> None:
+    rows = [[1_000, "a"], [2_000, "b"]]
+    assert _klines_cover(rows, 1_000, 2_000)
+    assert not _klines_cover(rows, 500, 2_000)
+    assert not _klines_cover([], 1_000, 2_000)
+
+
 def test_fmt_price() -> None:
     assert fmt_price(123.456) == "123.46"
     assert fmt_price(0.4885) == "0.48850"
@@ -165,6 +173,21 @@ def test_stop_is_checked_before_target() -> None:
     assert len(trades) == 1
     assert trades[0].reason == "stop_loss"
     assert trades[0].r_mult < 0
+
+
+def test_target_below_entry_is_not_a_take_profit() -> None:
+    ohlcv = _series()
+    _o, highs, lows, closes, quote, times = ohlcv
+    hits = detect_w_bottoms(*ohlcv, symbol="UAIUSDT", volume24=1e8, keep_hours=10_000)
+    hit = max((h for h in hits if h.b is not None), key=causal_like_pct)
+    assert hit.b is not None
+    hit.target = closes[hit.b] * 0.95
+    highs[hit.b + 1] = closes[hit.b] * 1.1
+    lows[hit.b + 1] = closes[hit.b] * 1.01
+    trades = select_trades([hit], (_o, highs, lows, closes, quote, times), times[0], times[-1] + 1)
+    assert len(trades) == 1
+    assert trades[0].reason != "take_profit"
+    assert trades[0].exit != hit.target
 
 
 def test_drawdown_is_peak_to_trough_r() -> None:

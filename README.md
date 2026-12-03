@@ -85,6 +85,7 @@ python3 examples/test_tw_1h_reclaim.py
 ```bash
 python3 examples/scan_binance_w_bottom.py --days 7
 python3 examples/scan_binance_w_bottom.py --backtest --start 2026-11-03 --end 2026-12-02
+python3 examples/scan_binance_w_bottom.py --backtest --start 2026-09-03 --end 2026-12-02 -o docs/binance-w-bottom/backtest-202609-202612.html
 python3 examples/test_scan_binance_w_bottom.py
 ```
 
@@ -92,6 +93,7 @@ python3 examples/test_scan_binance_w_bottom.py
 
 一週掃描：`docs/binance-w-bottom/index.html`  
 一個月回測（2026-11-03 至 2026-12-02）：`docs/binance-w-bottom/backtest-202611.html`  
+三個月回測（2026-09-03 至 2026-12-02）：`docs/binance-w-bottom/backtest-202609-202612.html`  
 預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-w-bottom-html-18d2/docs/binance-w-bottom/backtest-202611.html
 
 ## 幣安黏帶三幕 Telegram
