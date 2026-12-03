@@ -153,6 +153,10 @@ python3 examples/watch_hbar_1h_ma25.py --backtest --universe --days 730 --pages
 
 預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/hbar-1h-fake-ma25-8c5a/docs/binance-1h-fake-ma25-20261103-1202/view.html
 
+2026-09-03 00:00 → 12-02 23:59（台北，同一套規則、只回測不下單）：770 檔裡成交額夠的 **328 檔**，**10 筆全空**，勝率 **60%**，加總 **+44.47%**、合計 **+3.76R**，平均 **+4.45%**，最大單筆虧 **−12.00%**（CFG 硬停損），1 倍複利最大回撤 **−12.00%**。其中 11/03–12/02 那 4 筆與一個月回測相同。
+
+預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/hbar-1h-fake-ma25-8c5a/docs/binance-1h-fake-ma25-20260903-1202/view.html
+
 ## 幣安黏帶三幕 Telegram（活盤優化版）
 
 1 分鐘圖：圓 U 吻上 MA99/120/200 黏帶後放量離開。預設啟用**零未來函數優化濾網**，推播時附上 K 線圖、過高觸價進場價與圓底停損價：
