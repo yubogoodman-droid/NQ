@@ -100,6 +100,8 @@ python3 examples/test_tw_1h_reclaim.py
 7 日圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-stack-ma240-76fc/docs/tw-1h-stack-ma240-7d/view.html  
 30 日圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-stack-ma240-76fc/docs/tw-1h-stack-ma240-30d/view.html
 
+2026-11-03 → 12-02（排名日 12/02，前 200 剔除股價 ≥1000 後 **171 檔**）。已出場 **77 筆**，+1 日勝率 **42%**、平均 **-0.58%**，各筆報酬加總 **-44.94** 個百分點。最大單筆 3167 大量 11/13 **-20.47%**。12/02 六筆沒有下一交易日，未計。報告：`docs/tw-1h-stack-ma240-1m/index.html`
+
 ```bash
 # 單元測試（不打網路）
 python3 examples/test_tw_1h_stack_ma240.py
