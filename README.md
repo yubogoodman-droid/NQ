@@ -56,13 +56,12 @@ TradingView：`pinescript/nq_5m_ma20_retest.pine` 貼到 Pine Editor，套用 NQ
 
 這和下面「1m 破底翻 MA Reclaim」（收復當根就進）不同：**這裡一樣等回踩 MA20**。
 
-近一週 Yahoo 1m（2026-09-11 → 09-18，**只做日盤 09:30–15:45**）：**1 筆、勝率 0%、−24.5 點**。  
-09-15 12:31 回踩後收破 MA20 −24.5；漏斗另濾 1 筆蓋頭。  
-上一週（08-28 → 09-04）4 筆、25%、−192。
+近一個月 Yahoo 1m，進場落在台北 **2026-11-05 00:00 → 2026-12-02 23:59**（Yahoo 1 分 K 沒有 11/03、11/04）：**日盤 7 筆、勝率 57.1%、+453.5 點、+3.35R**。  
+最大單筆虧 −82.8（11/04 美東 14:17 停損），最大回撤 82.8 點。三筆打到 1.5R。
 
 ```bash
+python3 examples/nq_5m_ma20_retest.py --interval 1m --start 2026-11-03 --end 2026-12-02 --pages
 python3 examples/nq_5m_ma20_retest.py --interval 1m --period 7d --pages
-python3 examples/nq_5m_ma20_retest.py --interval 1m --period 30d --pages
 ```
 
 報告每筆會附 **進場當下的五分 K**（粉紅線是 5m MA20），方便跟手機圖對照。

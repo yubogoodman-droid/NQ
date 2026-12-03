@@ -38,6 +38,7 @@ from nq.ma20_retest import (  # noqa: E402
 )
 
 ET = ZoneInfo("America/New_York")
+TP = ZoneInfo("Asia/Taipei")
 REPO = Path(__file__).resolve().parents[1]
 PAGES_HTML = {
     "5m": REPO / "docs" / "nq-5m-ma20-retest" / "index.html",
@@ -343,6 +344,15 @@ def draw_trade_png(
             marker="x",
             zorder=6,
         )
+        ax.annotate(
+            "出場",
+            (xx, trade.exit_price),
+            textcoords="offset points",
+            xytext=(8, -12),
+            ha="left",
+            color="#f0c14b",
+            fontsize=8,
+        )
 
     et = df.index[trade.entry_idx]
     xt = df.index[trade.exit_idx]
@@ -575,6 +585,8 @@ def _render_trade_cards(
             + "</div>"
             "<pre class='trade-detail'>"
             f"entry {t.entry_price:.2f}  （回踩 {escape(interval)} MA20 {t.signal.ma20:.2f}）\n"
+            f"台北 {et.tz_convert(TP).strftime('%m-%d %H:%M')} → {xt.tz_convert(TP).strftime('%m-%d %H:%M')}"
+            f" ／ 美東 {et.strftime('%m-%d %H:%M')} → {xt.strftime('%m-%d %H:%M')}\n"
             f"stop  {t.stop_price:.2f}  (−{risk:.1f} pts，破底下方）\n"
             f"target {t.target_price:.2f}  ({r_mult:.1f}R)\n"
             f"exit  {t.exit_price:.2f}  {t.exit_reason}\n"
@@ -590,6 +602,67 @@ def _render_trade_cards(
     return "".join(cards)
 
 
+def parse_taipei_window(start_date: str, end_date: str) -> tuple[datetime, datetime]:
+    """含首尾的台北日曆日，回傳 [start, end) 。"""
+    start_tp = datetime.strptime(start_date, "%Y-%m-%d").replace(tzinfo=TP)
+    end_excl = datetime.strptime(end_date, "%Y-%m-%d").replace(tzinfo=TP) + timedelta(days=1)
+    if end_excl <= start_tp:
+        raise ValueError(f"end {end_date} is before start {start_date}")
+    return start_tp, end_excl
+
+
+def load_taipei_window(
+    symbol: str,
+    interval: str,
+    start_tp: datetime,
+    end_excl: datetime,
+) -> pd.DataFrame:
+    """多抓幾天讓 5 分 MA60 熱機。Yahoo 1 分 K 只有近約 30 天，抓不到的會被截掉。"""
+    fetch_start = start_tp - timedelta(days=4)
+    df = load_yahoo_intraday(
+        symbol,
+        interval,
+        fetch_start.astimezone(timezone.utc),
+        end_excl.astimezone(timezone.utc),
+        chunk_days=6,
+    )
+    return to_et(df)
+
+
+def entry_in_window(df: pd.DataFrame, entry_idx: int, start_tp: datetime, end_excl: datetime) -> bool:
+    ts = df.index[entry_idx]
+    if ts.tzinfo is None:
+        ts = ts.tz_localize(ET)
+    tp = ts.tz_convert(TP)
+    return start_tp <= tp < end_excl
+
+
+def risk_stats(trades: Sequence[TradeResult]) -> dict:
+    """點數報酬、總 R、平均、最大單筆虧、從 0 起算的最大回撤（點）。"""
+    if not trades:
+        return {"total_r": 0.0, "avg": 0.0, "max_loss": 0.0, "max_dd": 0.0}
+    pnls: List[float] = []
+    total_r = 0.0
+    for t in trades:
+        pnls.append(float(t.pnl_points))
+        risk = float(t.entry_price) - float(t.stop_price)
+        if risk > 0:
+            total_r += float(t.pnl_points) / risk
+    equity = 0.0
+    peak = 0.0
+    max_dd = 0.0
+    for pnl in pnls:
+        equity += pnl
+        peak = max(peak, equity)
+        max_dd = max(max_dd, peak - equity)
+    return {
+        "total_r": total_r,
+        "avg": sum(pnls) / len(pnls),
+        "max_loss": min(pnls),
+        "max_dd": max_dd,
+    }
+
+
 def write_html_report(
     path: str | Path,
     df: pd.DataFrame,
@@ -601,8 +674,10 @@ def write_html_report(
     extra_title: str = "",
     interval: str = "5m",
     df_5m: Optional[pd.DataFrame] = None,
+    window_note: str = "",
 ) -> Path:
     stats = summarize_trades(trades)
+    risk = risk_stats(trades)
     pnls = [t.pnl_points for t in trades]
     q_bits = []
     for q, info in stats.get("by_quality", {}).items():
@@ -683,11 +758,15 @@ h1{{font-size:18px;margin:0 0 6px}}
 <section class="summary">
 <h1>{escape(symbol)} {escape(interval)} 破翻回踩 MA20</h1>
 <p class="muted">只做日盤 09:30–15:45 ET。破底 → 收復粉紅 MA20（{escape(ma20_note)}）→ 離開後回踩進場。停損在破底下方，目標 1.5R；持有滿 {ma_exit_after} 根若收破 MA20 出場。進場若貼著下彎的 5m MA60（40 點內），或夾在下彎空頭排列的 5m MA20/MA30 蓋頭底下（45 點內），則略過。{" 每筆附進場當下五分 K 對照。" if interval == "1m" else ""}</p>
-<p class="muted">{escape(period)} · {escape(start)} → {escape(end)} ET · bars={len(df)}</p>
+<p class="muted">{escape(period)} · {escape(start)} → {escape(end)} ET · bars={len(df)}{escape(window_note)}</p>
 <div class="cards">
 <div class="card">筆數<b>{stats['count']}</b></div>
 <div class="card">勝率<b>{stats['win_rate']:.1f}%</b></div>
 <div class="card">總點數<b class="{total_cls}">{stats['total_points']:+.1f}</b></div>
+<div class="card">總 R<b class="{total_cls}">{risk['total_r']:+.2f}</b></div>
+<div class="card">平均<b class="{total_cls}">{risk['avg']:+.1f}</b></div>
+<div class="card">最大虧<b class="pnl-loss">{risk['max_loss']:+.1f}</b></div>
+<div class="card">最大回撤<b class="pnl-loss">{risk['max_dd']:.1f}</b></div>
 <div class="card">勝/負<b>{stats['wins']}/{stats['count']-stats['wins']}</b></div>
 </div>
 <p class="muted">{escape(q_line)}</p>
@@ -725,8 +804,15 @@ def write_view_html(index_path: Path) -> Path:
 
 def cmd_backtest(args) -> int:
     interval = args.interval
+    window = None
+    period_label = args.period
     if args.csv:
         df = load_csv(args.csv)
+    elif args.start and args.end:
+        start_tp, end_excl = parse_taipei_window(args.start, args.end)
+        window = (start_tp, end_excl)
+        period_label = f"{args.start}→{args.end} 台北"
+        df = load_taipei_window(args.symbol, interval, start_tp, end_excl)
     else:
         df = to_et(load_bars(args.symbol, interval, args.period))
     if df.empty:
@@ -736,10 +822,22 @@ def cmd_backtest(args) -> int:
     skw = simulate_kwargs(interval)
     funnel: Dict[str, int] = {}
     sigs = detect_signals(df, funnel=funnel, **dkw)
+    if window is not None:
+        start_tp, end_excl = window
+        sigs = [s for s in sigs if entry_in_window(df, s.entry_idx, start_tp, end_excl)]
     trades = simulate(df, sigs, **skw)
     stats = summarize_trades(trades)
-    print(f"{args.symbol} {interval} {args.period} bars={len(df)} {df.index[0]} -> {df.index[-1]}")
-    print(f"trades={stats['count']} WR={stats['win_rate']:.1f}% pnl={stats['total_points']:+.1f}")
+    risk = risk_stats(trades)
+    print(f"{args.symbol} {interval} {period_label} bars={len(df)} {df.index[0]} -> {df.index[-1]}")
+    if len(df):
+        print(
+            f"data Taipei {df.index[0].tz_convert(TP)} -> {df.index[-1].tz_convert(TP)}"
+        )
+    print(
+        f"trades={stats['count']} WR={stats['win_rate']:.1f}% "
+        f"pnl={stats['total_points']:+.1f} R={risk['total_r']:+.2f} "
+        f"avg={risk['avg']:+.1f} max_loss={risk['max_loss']:+.1f} max_dd={risk['max_dd']:.1f}"
+    )
     if funnel:
         print(
             "funnel "
@@ -756,10 +854,14 @@ def cmd_backtest(args) -> int:
         print(f"  Q{q}: n={info['n']} wins={info['wins']} pnl={info['pnl']:+.1f}")
     for i, t in enumerate(trades, 1):
         print(
-            f"[{i}] Q{t.quality} {df.index[t.entry_idx].strftime('%m-%d %H:%M')} "
+            f"[{i}] LONG Q{t.quality} "
+            f"TP {df.index[t.entry_idx].tz_convert(TP).strftime('%m-%d %H:%M')} "
+            f"-> {df.index[t.exit_idx].tz_convert(TP).strftime('%m-%d %H:%M')} "
+            f"ET {df.index[t.entry_idx].strftime('%m-%d %H:%M')} "
             f"-> {df.index[t.exit_idx].strftime('%m-%d %H:%M')} "
             f"{t.exit_reason} {t.pnl_points:+.1f}  "
-            f"entry {t.entry_price:.2f} stop {t.stop_price:.2f} "
+            f"entry {t.entry_price:.2f} exit {t.exit_price:.2f} stop {t.stop_price:.2f} "
+            f"R {t.pnl_points / (t.entry_price - t.stop_price):+.2f}  "
             f"破底 {df.index[t.signal.trough_idx].strftime('%H:%M')}@{t.signal.break_low:.2f} "
             f"收復 {df.index[t.signal.reclaim_idx].strftime('%H:%M')}"
         )
@@ -777,8 +879,13 @@ def cmd_backtest(args) -> int:
             df,
             trades,
             args.symbol,
-            args.period,
+            period_label,
             funnel=funnel,
+            window_note=(
+                " · 只計進場落在台北區間的單。這是 NQ，時段是美東 09:30–15:45，不是台股 09:00–13:30。"
+                if window is not None
+                else ""
+            ),
             interval=interval,
             df_5m=(resample_ohlc(df) if interval == "1m" else None),
         )
@@ -794,6 +901,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--symbol", default="NQ=F")
     p.add_argument("--interval", default="5m", choices=("5m", "1m"))
     p.add_argument("--period", default="30d")
+    p.add_argument("--start", default="", help="台北開始日 YYYY-MM-DD（含）。需搭配 --end")
+    p.add_argument("--end", default="", help="台北結束日 YYYY-MM-DD（含）。需搭配 --start")
     p.add_argument("--csv", default="", help="自備 K 線 CSV（datetime,open,high,low,close）")
     p.add_argument("--html", default="")
     p.add_argument("--pages", action="store_true", help="寫到 docs/nq-{interval}-ma20-retest/index.html")

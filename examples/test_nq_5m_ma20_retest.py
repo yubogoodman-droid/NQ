@@ -24,7 +24,7 @@ from nq.ma20_retest import (  # noqa: E402
     sma,
     summarize_trades,
 )
-from nq_5m_ma20_retest import ET, parse_period_days, resample_ohlc, write_html_report  # noqa: E402
+from nq_5m_ma20_retest import ET, parse_period_days, parse_taipei_window, resample_ohlc, risk_stats, write_html_report  # noqa: E402
 
 
 def test_parse_period_days() -> None:
@@ -32,6 +32,25 @@ def test_parse_period_days() -> None:
     assert parse_period_days("30d") == 30
     assert parse_period_days("1mo") == 30
     assert parse_period_days("4w") == 28
+
+
+def test_taipei_window_and_risk_stats() -> None:
+    start, end = parse_taipei_window("2026-11-03", "2026-12-02")
+    assert start.isoformat().startswith("2026-11-03")
+    assert end.isoformat().startswith("2026-12-03")
+    assert start.tzinfo is not None
+
+    class T:
+        def __init__(self, pnl, entry, stop):
+            self.pnl_points = pnl
+            self.entry_price = entry
+            self.stop_price = stop
+
+    stats = risk_stats([T(10.0, 110.0, 100.0), T(-30.0, 100.0, 80.0)])
+    assert abs(stats["total_r"] - (1.0 - 1.5)) < 1e-9
+    assert abs(stats["avg"] - (-10.0)) < 1e-9
+    assert stats["max_loss"] == -30.0
+    assert abs(stats["max_dd"] - 30.0) < 1e-9
 
 
 def test_quality_at_entry() -> None:
@@ -320,6 +339,7 @@ def test_detect_kwargs_intervals() -> None:
 
 def main() -> int:
     test_parse_period_days()
+    test_taipei_window_and_risk_stats()
     test_quality_at_entry()
     test_near_falling_5m_ma60()
     test_near_falling_5m_ma20_ma30()
