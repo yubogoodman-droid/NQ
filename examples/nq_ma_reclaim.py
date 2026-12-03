@@ -1055,6 +1055,7 @@ def write_html_report(
 
     start = df.index[0].strftime("%Y-%m-%d %H:%M")
     end = df.index[-1].strftime("%Y-%m-%d %H:%M")
+    tz_label = "台北" if "Taipei" in str(getattr(df.index, "tz", "") or "") else "ET"
     total_cls = "pnl-win" if stats["total_points"] >= 0 else "pnl-loss"
     html = f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head>
@@ -1091,7 +1092,7 @@ h1{{font-size:18px;margin:0 0 6px}}
 <div class="page">
 <section class="summary">
 <h1>{escape(symbol)} {escape(title)}</h1>
-<p class="muted">{escape(period)} · {escape(start)} → {escape(end)} ET · bars={len(df)}</p>
+<p class="muted">{escape(period)} · {escape(start)} → {escape(end)} {tz_label} · bars={len(df)}</p>
 {f'<p class="muted">{escape(rules)}</p>' if rules else ''}
 <div class="cards">
 <div class="card">筆數<b>{stats['count']}</b></div>

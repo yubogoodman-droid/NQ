@@ -60,6 +60,10 @@ Yahoo 1m（2026-08-05 → 09-04）：**35 筆、勝率 48.6%、+500.4 點**。
 
 預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-ma60-limit-63a8/docs/nq-ma60-limit/view.html
 
+指定區間回測（只回測、不下單）。要求 2026-11-03 → 2026-12-02 台北；Yahoo 1 分 K 只留約 30 天，實際從 **2026-11-09 07:10** 到 **2026-12-02**：**43 筆、勝率 37.2%、+84.4 點、+7.44R**，最大回撤 −492.4 點。
+
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-ma60-limit-63a8/docs/nq-ma60-limit/month-202611/view.html
+
 外網（合併後）：https://yubogoodman-droid.github.io/NQ/nq-ma-reclaim/  
 現在先看圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-ma-reclaim-2484/docs/nq-ma-reclaim/view.html
 
