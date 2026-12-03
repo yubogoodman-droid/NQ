@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>SOXS SOXL 2026-11-03 到 12-02</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif}
+.page{max-width:560px;margin:0 auto;padding:14px 12px 32px}
+h1{font-size:18px;margin:0 0 6px}
+h2{font-size:15px;margin:16px 0 6px}
+.muted{color:#8b949e;font-size:13px;line-height:1.55}
+.summary{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.card{background:#0d1117;padding:10px 12px;border-radius:10px;min-width:96px;border:1px solid #21262d}
+.card b{display:block;font-size:18px;margin-top:4px}
+.trade-card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 14px 10px;margin-bottom:14px;overflow:hidden}
+.card-header{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.trade-no{font-size:15px;font-weight:700}
+.trade-time{font-size:12px;color:#8b949e}
+.card-pnl{font-size:14px;font-weight:700;white-space:nowrap}
+.pnl-win{color:#00c805} .pnl-loss{color:#ff5252}
+.trade-detail{margin:0 0 10px;padding:10px 12px;background:#0d1117;border-radius:10px;border:1px solid #21262d;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.55;color:#c9d1d9;white-space:pre-wrap}
+.mini-chart{margin:0 -6px 8px;border-radius:10px;overflow:hidden}
+ol{margin:6px 0 0;padding-left:18px} li{margin:4px 0;line-height:1.5;font-size:13px}
+</style></head><body>
+<div class="page">
+<section class="summary">
+<h1>SOXS、SOXL，原本的撥開，11-03 到 12-02</h1>
+<p class="muted">只回測，沒有下單。台北 2026-11-03 00:00 到 2026-12-02 23:59。資料：SOXSUSDT 實際 10-28 00:00 → 12-02 23:59，51840 根；SOXLUSDT 實際 10-28 00:00 → 12-02 23:59，51840 根。這兩檔是幣安美股永續，不是台股，所以沒有套 09:00–13:30。</p>
+<h2>觸發規則</h2>
+<ol>
+<li>時間框架：1 分 K 進場，5 分、15 分只用已收盤的 K 棒。</li>
+<li>標的：SOXSUSDT、SOXLUSDT，只做多。</li>
+<li>進場：1 分長均線空頭收平（MA200 &gt; MA120 &gt; MA99），短均線撥開（MA7 &gt; MA14 &gt; MA25 &gt; MA30，MA14 &gt; MA120），MA7 剛上穿 MA200，連續 4 根收在 MA200 上，離 MA200 不超過 1%。</li>
+<li>5 分已收盤 MA7 &gt; MA14，而且 MA120 &gt; MA200 &gt; MA99。15 分 MA200 近 10 根斜率不低於 -0.20%。</li>
+<li>5 分要先跌破前四小時低點，再收盤站回 MA60，而且這條 MA60 離 1 分 MA200 不超過 1%。進場價離 1 分 MA200 放寬到 1.5%，最多再等 90 分鐘。</li>
+<li>停損：進場前 40 根 1 分 K 的最低價。同一根先碰到停損，目標不算數。</li>
+<li>停利：固定 +1 點。整筆碰到 +1、跌回或停損就全出。另一種先出一半 +1，剩下抱到跌回或停損。下面的總績效用後者。</li>
+<li>跌回：收盤跌破 1 分 MA200 超過 0.3%。沒有時間出場。來回手續費 0.08%。</li>
+</ol>
+<h2>結果（先出一半）</h2>
+<div class="cards">
+<div class="card">筆數<b>1</b></div>
+<div class="card">勝率<b>100%</b></div>
+<div class="card">總點數<b>+1.54</b></div>
+<div class="card">總 R<b>+1.10</b></div>
+<div class="card">平均<b>+1.54 點</b></div>
+<div class="card">最差一筆<b>+1.54</b></div>
+<div class="card">最大回撤<b>1.48R</b></div>
+</div>
+<p class="muted">R = 扣費損益 ÷ 進場前 40 根的風險。勝率是扣費後大於 0 的筆數。最大回撤 1.48R 是浮盈高點 2.58R 回到後面的低點，權益最低是 -0.06R。SOXL 這段沒有進場。</p>
+</section>
+
+<article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>1. SOXSUSDT</span> <span class='trade-time'>11-04 19:54 做多</span></div><div class='card-pnl pnl-win'>+1.54 點 / +1.10R</div></header><pre class='trade-detail'>進 51.81  11-04 19:54
+一半出場 52.81    剩下出場 53.97  11-04 22:41  一半後跌回
+停損 50.41   風險 1.40
+整筆先出 +1 @ 52.81  扣費 +0.96 點 / +0.68R
+一半扣費 +1.54 點 / +1.10R   最大浮盈 6.31</pre><div class='mini-chart'><img src='img/soxsusdt_1104_1954.png' alt='SOXSUSDT 11-04 19:54' style='width:100%;display:block;border-radius:10px'/></div></article>
+</div></body></html>

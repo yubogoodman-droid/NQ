@@ -493,12 +493,15 @@ def draw_trade(
     n = len(d["c"])
     hold_min = int(trade["hold"])
     scale_min = int(trade["scale_hold"])
+    fit = bool(trade.get("fit_exit"))
     if bar_ms == 60_000:
-        before, after = 45, max(60, min(hold_min + 25, 115))
+        cap = 420 if fit else 115
+        before, after = 45, max(60, min(max(hold_min, scale_min) + 25, cap))
     else:
         # 5 分 K 看得比 1 分 K 寬：進場前約 4 小時，並蓋住這筆持有。
         need = max(hold_min, scale_min) // (bar_ms // 60_000) + 12
-        before, after = 48, max(36, min(need, 90))
+        cap = 200 if fit else 90
+        before, after = 48, max(36, min(need, cap))
     a0 = max(0, i - before)
     a1 = min(n - 1, i + after)
     sl = slice(a0, a1 + 1)
@@ -556,8 +559,9 @@ def draw_trade(
             ax.annotate(trade["scalp_reason"], (sx, px), textcoords="offset points", xytext=(6, -12), color="#c62828", fontsize=8, **kw)
     hx = _idx_at(d["t"], entry_ms + scale_min * 60_000) - a0
     if trade["scale_reason"].startswith("一半") and 0 <= hx < len(c) and hx != sx:
-        ax.scatter([hx], [c[hx]], s=36, color="#1565c0", marker="x", zorder=6)
-        ax.annotate("半出", (hx, c[hx]), textcoords="offset points", xytext=(6, 8), color="#1565c0", fontsize=8, **kw)
+        yx = stop if "停損" in trade["scale_reason"] else float(c[hx])
+        ax.scatter([hx], [yx], s=36, color="#1565c0", marker="x", zorder=6)
+        ax.annotate("出" if trade.get("fit_exit") else "半出", (hx, yx), textcoords="offset points", xytext=(6, 8), color="#1565c0", fontsize=8, **kw)
 
     title = (
         f"{tf_label}  #{trade_no}  {trade['time']}  進 {entry:.2f}  "
