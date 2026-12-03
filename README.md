@@ -39,6 +39,10 @@ python3 examples/nq_ma_reclaim.py alert --dry-run --once
 python3 examples/nq_ma_reclaim.py alert
 ```
 
+台北 2026-11-03 → 12-02（Yahoo 1m 實際從 11-03 09:00 起）：**24 筆、勝率 20.8%、−634 點 / −6.75R**。只回測、不下單。規則沒改。
+
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-30d-ablation-2484/docs/nq-ma-reclaim/202611-view.html
+
 近一週 Yahoo 1m（2026-09-11 → 09-18）：**預設 3 筆、勝率 0%、−52.8 點**。  
 三筆都是 60 根後 MA20 時間出場：09-15 04:24 QB −44.8、09-15 11:05 QA −4.2、09-18 10:27 QB −3.8。規則沒改。
 
