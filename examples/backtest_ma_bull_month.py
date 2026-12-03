@@ -2,6 +2,7 @@
 """2026-11-03～12-02（台北時間）幣安 MA200 通知回測。只讀 K 線，不下單。"""
 from __future__ import annotations
 
+import argparse
 import base64
 import html
 import io
@@ -55,14 +56,19 @@ def _font() -> None:
             return
 
 
+def fetch_days() -> int:
+    return max(48, (datetime.now(TZ) - START).days + 20)
+
+
 def scan(sym: str, tf: str) -> tuple[str, dict | None, list[dict]]:
-    days = 48 if tf == "15m" else 55
+    days = fetch_days()
     raw = fetch_klines(sym, interval=tf, days=days, extra_bars=240)
     if raw is None or len(raw["c"]) < 220:
         return sym, None, []
     d = add_15m_mas(raw)
-    htf = "1h" if tf == "15m" else "4h"
-    raw_h = fetch_klines(sym, interval=htf, days=max(days, 50), extra_bars=240)
+    raw_h = None
+    if tf == "15m":
+        raw_h = fetch_klines(sym, interval="1h", days=days, extra_bars=240)
     d_h = add_15m_mas(raw_h) if raw_h is not None and len(raw_h["c"]) >= 26 else None
     src_1h = d if tf == "1h" else d_h
     out = []
@@ -260,8 +266,20 @@ def run_tf(tf: str, symbols: list[str]) -> tuple[list[dict], dict[str, dict]]:
 
 
 def main() -> int:
+    global START, END, START_MS, END_MS, OUT
+    p = argparse.ArgumentParser()
+    p.add_argument("--start", default="2026-11-03")
+    p.add_argument("--end", default="2026-12-02")
+    p.add_argument("--out", default="")
+    args = p.parse_args()
+    START = datetime.strptime(args.start, "%Y-%m-%d").replace(tzinfo=TZ)
+    END = datetime.strptime(args.end, "%Y-%m-%d").replace(hour=23, minute=59, second=59, tzinfo=TZ)
+    START_MS = int(START.timestamp() * 1000)
+    END_MS = int(END.timestamp() * 1000)
+    tag = f"{args.start.replace('-', '')}-{args.end.replace('-', '')[4:]}"
+    OUT = Path(args.out) if args.out else ROOT / "docs" / "binance" / f"ma-bull-{tag}.html"
     warnings.filterwarnings("ignore", message="Glyph .* missing from font")
-    print(f"窗 {START} → {END}", flush=True)
+    print(f"窗 {START} → {END}  回看 {fetch_days()} 天", flush=True)
     symbols = universe(top_n=100)
     print(f"標的 {len(symbols)}（執行當下 24h 成交額前 100）", flush=True)
     data_end = None
@@ -300,7 +318,7 @@ def main() -> int:
     end_note = data_end or "未知"
     page = f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"/>
-<title>幣安 MA200 回測 2026-11-03～12-02</title>
+<title>幣安 MA200 回測 {html.escape(args.start)}～{html.escape(args.end)}</title>
 <style>
 body{{background:#0c1210;color:#d5e0d8;font-family:ui-sans-serif,system-ui,sans-serif;margin:0;padding:24px;line-height:1.55}}
 h1,h2,h3{{color:#e8f0ea}} a{{color:#c9a227}} .note{{color:#8aa193}}
@@ -312,10 +330,10 @@ table{{border-collapse:collapse;width:100%;font-size:13px}} th,td{{border-bottom
 .mono{{font-variant-numeric:tabular-nums}} .pos{{color:#3dba7a}} .neg{{color:#e35d5d}}
 .table-wrap{{overflow:auto;margin:12px 0 20px}}
 </style></head><body>
-<h1>幣安 MA200 多頭通知回測　2026-11-03 → 2026-12-02（台北時間）</h1>
+<h1>幣安 MA200 多頭通知回測　{html.escape(args.start)} → {html.escape(args.end)}（台北時間）</h1>
 <p class="note">產生於 {html.escape(now)}。這份策略是幣安 U 本位永續，不是台股，所以沒有套用 09:00–13:30。只回測、不下單。
-K 線資料抓到 BTC 15 分最後一根 {html.escape(end_note)}（台北時間），要求區間 11-03 00:00～12-02 23:59 都在這段資料裡。
-標的是執行當下的 24h 成交額前 {len(symbols)} 名，不是 11 月 3 日當時的排名。</p>
+K 線資料抓到 BTC 15 分最後一根 {html.escape(end_note)}（台北時間）。要求區間 {html.escape(args.start)} 00:00～{html.escape(args.end)} 23:59。
+標的是執行當下的 24h 成交額前 {len(symbols)} 名，不是區間起點當時的排名。沒有停損，所以沒有 R。未扣手續費與資金費。</p>
 {html15}
 {html1h}
 </body></html>"""
@@ -328,6 +346,10 @@ K 線資料抓到 BTC 15 分最後一根 {html.escape(end_note)}（台北時間�
             best = max(st["done"], key=lambda r: r["ret"])
             print("  best", best["sym"], hm(best["sig_ms"]), f"{best['ret']:+.2f}%")
             print("  worst", worst["sym"], hm(worst["sig_ms"]), f"{worst['ret']:+.2f}%")
+            nov = [r for r in st["done"] if r["sig_ms"] >= int(datetime(2026, 11, 3, tzinfo=TZ).timestamp() * 1000)]
+            if nov and len(nov) != len(st["done"]):
+                ns = stats(nov)
+                print(f"  其中 11-03 之後 n={ns['n']} wr={ns['wr']:.1f}% total={ns['total']:+.2f}% avg={ns['avg']:+.3f}% worst={ns['worst']:+.2f}% dd={ns['dd']:+.2f}%")
     print(f"寫入 {OUT} {OUT.stat().st_size/1e6:.1f}MB")
     return 0
 
