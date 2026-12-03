@@ -46,6 +46,8 @@ python3 examples/nq_ma200_stand.py backtest --period 8d --html output/nq_ma200_s
 
 預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-ma200-stand-1bd0/docs/nq-ma200-stand/view.html
 
+2026-11-03 → 12-02（台北）回測：Yahoo 1 分 K 實際只有 **2026-11-06 08:00 → 12-02 23:59 台北**。**39 筆 / 勝率 12.8% / −315 點 / −12.9R**。圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-ma200-stand-1bd0/docs/nq-ma200-stand/2026-11/view.html
+
 Pine / Telegram Alert 之後再掛。
 
 ## NQ 一分 K 破底翻 MA Reclaim
