@@ -28,16 +28,14 @@
 圖 29 是 11:30 兩小時低 29478 → 12:05 站上 → 13:05 跌破 → 13:45 回測 29468 → **14:00 進場**。每筆下面加一張 **五分滿足當下的 15 分 K**（只畫到進場那根五分，藍框是當下這根 15 分，未走完）。停損在回測低下方 4 點；目標取量度或 2R 較遠者。
 
 ```bash
-python3 examples/nq_w_ma20.py backtest --period 7d --pages
-python3 examples/nq_w_ma20.py backtest --period 60d --pages
+python3 examples/nq_w_ma20.py backtest --period 30d --pages
 python3 examples/test_nq_w_ma20.py
 ```
 
 TradingView：`pinescript/nq_w_ma20_5m.pine` 貼到 NQ1! / MNQ1! 五分圖。
 
-近一週 Yahoo 五分（2026-08-28 → 09-04）：**9 筆、勝率 33.3%、+193.8 點**（均筆 +21.5）。圖 29 那筆 14:00 進、16:55 時間停 **+89.2**。  
-漏斗：兩小時低 24 → 站上 24 → 跌破 23 → 回測 18 → 進場 9。  
-近兩月（2026-06-26 → 09-04）：**56 筆、勝率 19.6%、−205.8 點**。回測守三根之後仍常再破，停損被掃。
+近一個月 Yahoo 五分（2026-10-29 00:05 → 2026-12-03 01:15 美東）：**10 筆、勝率 10.0%、−139.0 點**（均筆 −13.9）。9 筆停損，只有 11-05 01:05 進場那筆時間停 **+207.2**。  
+漏斗：兩小時低 119 → 站上 114 → 跌破 108 → 回測 66 → 進場 10。守三根之後仍常再破。
 
 預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-5m-w-ma20-26e0/docs/nq-w-ma20/view.html
 
