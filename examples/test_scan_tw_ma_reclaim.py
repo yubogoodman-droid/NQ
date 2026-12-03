@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from scan_tw_ma_reclaim import (  # noqa: E402
     TPE,
     _is_stock_code,
+    _tpex_daily_rows,
     filter_by_max_price,
     last_tw_session_yyyymmdd,
     session_mask,
@@ -70,6 +71,24 @@ def test_filter_by_max_price() -> None:
     assert [r["code"] for r in all_kept] == ["2408", "2303"]
 
 
+def test_tpex_daily_rows_keep_amount_and_close() -> None:
+    payload = {
+        "date": "20261202",
+        "tables": [
+            {
+                "fields": ["代號", "名稱", "收盤", "成交金額(元)"],
+                "data": [
+                    ["3293", "鈊象", "817.00", "1,670,515,493"],
+                    ["00411A", "主動統一前沿科技", "8.82", "46,926,788"],
+                ],
+            }
+        ],
+    }
+    rows = _tpex_daily_rows(payload, "20261202")
+    assert rows == [(1670515493, "3293", "鈊象", "otc", 817.0)]
+    assert _tpex_daily_rows(payload, "20261203") == []
+
+
 def test_last_session_skips_weekend() -> None:
     sunday = datetime(2026, 8, 23, 12, 0, tzinfo=TPE)
     assert last_tw_session_yyyymmdd(sunday) == "20260821"
@@ -83,6 +102,7 @@ def main() -> int:
     test_tw_pt_scale()
     test_session_mask()
     test_filter_by_max_price()
+    test_tpex_daily_rows_keep_amount_and_close()
     test_last_session_skips_weekend()
     print("ok")
     return 0

@@ -108,6 +108,9 @@ python3 examples/tw_1h_stack_ma60.py --now
 python3 examples/tw_1h_stack_ma60.py scan --days 7 --pages
 python3 examples/tw_1h_stack_ma60.py scan --days 30 --pages
 
+# 固定日期回測（只讀行情，不下單）
+python3 examples/tw_1h_stack_ma60.py window --start 2026-09-03 --end 2026-12-02 --date 20261202 --range 6mo --pages
+
 # 單元測試（不打網路）
 python3 examples/test_tw_1h_stack_ma60.py
 ```
@@ -128,6 +131,12 @@ python3 examples/test_tw_1h_stack_ma60.py
 近一週（10/27–10/30）：**17 筆、15 檔**。已走完隔日的 16 筆勝率 **50%**、平均 **+0.84%**；+3d 已走完 11 筆勝率 **64%**、平均 **+0.86%**。+5d 還沒走完。
 
 週報預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-stack-ma60-20bb/docs/tw-1h-stack-ma60-7d/view.html
+
+2026-11-03 → 12-02（基準日 2026-12-02，下一個交易日收盤出場）：已出場 **171 筆**，勝率 **51.5%**，各筆加總 **+71.32%**，平均 **+0.42%**。同一天先等權再逐日複利 **−6.31%**，最大回撤 **−22.15%**。當天還有 5 筆沒有隔日收盤。
+
+三個月 2026-09-03 → 12-02，同一套出場：**331 筆**全數出場，勝率 **52.0%**，加總 **+186.33%**，平均 **+0.56%**，等權複利 **+2.06%**，最大回撤 **−28.42%**。12/02 進場的出場用了 12/03 收盤。上櫃名單在隔日會換日，回測改抓基準日的上櫃收盤檔。
+
+三個月預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-stack-ma60-20bb/docs/tw-1h-stack-ma60-20260903-20261202/view.html
 
 排程推播請在 repo 設定 GitHub Secrets：`TELEGRAM_BOT_TOKEN`、`TELEGRAM_CHAT_ID`（跟 NQ 破底翻同一組即可）。沒填的話 Actions 仍會掃，只印在 log。
 

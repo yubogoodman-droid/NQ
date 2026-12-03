@@ -115,6 +115,31 @@ def resolve_twse_date(date: str) -> str:
     raise RuntimeError(f"TWSE no session near {date}: {last_err}")
 
 
+def _tpex_daily_rows(payload: dict, date: str) -> list[tuple[int, str, str, str, float | None]]:
+    """上櫃指定日成交額。payload 是 dailyQuotes 的 JSON。"""
+    if str(payload.get("date") or "") != date:
+        return []
+    rows: list[tuple[int, str, str, str, float | None]] = []
+    for table in payload.get("tables") or []:
+        fields = [str(x) for x in (table.get("fields") or [])]
+        if not fields or "代號" not in fields[0]:
+            continue
+        try:
+            amt_i = fields.index("成交金額(元)")
+            px_i = fields.index("收盤")
+        except ValueError:
+            continue
+        for rec in table.get("data") or []:
+            code, name = str(rec[0]).strip(), str(rec[1]).strip()
+            if not _is_stock_code(code):
+                continue
+            amt = _num(rec[amt_i])
+            if amt > 0:
+                rows.append((amt, code, name, "otc", _price(rec[px_i])))
+        break
+    return rows
+
+
 def fetch_top_turnover(date: str, limit: int) -> list[dict]:
     twse = _get_json(
         f"https://www.twse.com.tw/rwd/zh/afterTrading/MI_INDEX?date={date}&type=ALLBUT0999&response=json"
@@ -140,6 +165,7 @@ def fetch_top_turnover(date: str, limit: int) -> list[dict]:
         break
 
     roc = f"{int(date[:4]) - 1911}{date[4:]}"
+    otc_n = 0
     try:
         tpex = _get_json("https://www.tpex.org.tw/openapi/v1/tpex_mainboard_quotes")
         for rec in tpex:
@@ -152,8 +178,20 @@ def fetch_top_turnover(date: str, limit: int) -> list[dict]:
             amt = _num(rec.get("TransactionAmount") or 0)
             if amt > 0:
                 items.append((amt, code, name, "otc", _price(rec.get("Close"))))
+                otc_n += 1
     except Exception as exc:  # noqa: BLE001
         print(f"[tpex] skip: {exc}", file=sys.stderr)
+    # 即時報價只含最近一個交易日。回測較早的基準日時改抓該日收盤檔。
+    if otc_n == 0:
+        slash = f"{date[:4]}/{date[4:6]}/{date[6:]}"
+        try:
+            daily = _get_json(
+                "https://www.tpex.org.tw/www/zh-tw/afterTrading/dailyQuotes"
+                f"?date={slash}&id=&response=json"
+            )
+            items.extend(_tpex_daily_rows(daily, date))
+        except Exception as exc:  # noqa: BLE001
+            print(f"[tpex daily] skip: {exc}", file=sys.stderr)
 
     best: dict[str, tuple[int, str, str, str, float | None]] = {}
     for amt, code, name, mkt, close in items:
