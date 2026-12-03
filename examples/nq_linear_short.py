@@ -274,6 +274,7 @@ class LinearShortParams:
     near_ma200: float = 15.0
     hold_ma30_on_break: bool = True  # 破 MA20 當根收盤仍在 MA30 上，避免長黑直接追底
     be_at_ma120: bool = True  # 低點摸到 MA120 後，下一根起停損移到進場價
+    require_above_ma200: bool = True  # 進場收盤須在 MA200 之上；原始規則設 False
     min_rr: float = 0.0  # 進場到 MA200 的空間 / 停損距離，0 表示不濾
     max_risk: float = 0.0  # 停損距離上限，0 表示不濾
     avoid_premarket: bool = False  # 跳過 05:00–09:30 ET
@@ -460,7 +461,7 @@ def run_linear_short(
                             if sig.risk <= 0:
                                 bump("skip_bad_risk")
                                 st, peak_high, peak_ma200, bounce_hi, peak_idx, retest_idx = reset_setup()
-                            elif reward <= 0:
+                            elif p.require_above_ma200 and reward <= 0:
                                 bump("skip_below_ma200")
                                 st, peak_high, peak_ma200, bounce_hi, peak_idx, retest_idx = reset_setup()
                             elif p.hold_ma30_on_break and c[i] < ma30[i]:
