@@ -52,16 +52,20 @@ python3 examples/nq_ma_reclaim.py alert
 
 抱滿 90 分鐘會把先走出來的利潤吐回去。改 30 分鐘後，五分 K 能拉到的最長樣本（Yahoo 約 60 天，2026-09-03 → 10-30）是 **15 筆、勝率 86.7%、+473 點**（抱 90 分鐘是 60%、+356）。09/29 仍在，30 分鐘先鎖 **+5.5**。一分 K Yahoo 只留約 30 天（這次 10/05–10/30）：**7 筆、勝率 42.9%、+107 點**；同一批若抱 90 分鐘是 **−250 點**。再早的分鐘資料沒有，做不到完整三個月。
 
+2026-11-03 → 12-02（台北）只回測、不下單。Yahoo 一分 K 實際從 **11/04 00:00 台北** 才有，**11/03 整天沒有資料**。這段 **2 筆、勝率 0%、−89.2 點（−0.36R）**，最大單筆虧損 −49.2、最大回撤 89.2 點。兩筆都是多單、30 分鐘時間出場：11/06 22:45 台北 −49.2、11/20 16:15 台北 −40.0。漏斗：破 4h 低 97 次，一分條件到 30 次，五分也多頭只有 2 次。
+
 ```bash
 python3 examples/nq_4h_ma200.py backtest --period 8d --pages
 python3 examples/nq_4h_ma200.py backtest --period 30d --pages
 python3 examples/nq_4h_ma200.py backtest --period 90d --pages
+python3 examples/nq_4h_ma200.py backtest --from 2026-11-03 --to 2026-12-02 --pages
 python3 examples/nq_4h_ma200.py alert --dry-run --once
 python3 examples/nq_4h_ma200.py alert
 python3 examples/test_nq_4h_ma200.py
 ```
 
-預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/view.html
+預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/view.html  
+11/03–12/02：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/2026-11-03_2026-12-02/view.html
 
 ## 台股成交額前 100 · 同一套破底翻（一週）
 

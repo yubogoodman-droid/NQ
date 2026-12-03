@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import sys
+from datetime import timedelta
 from pathlib import Path
 
 import numpy as np
@@ -14,10 +15,13 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from nq_4h_ma200 import (  # noqa: E402
     ET,
     TradeResult,
+    as_tpe,
     detect_signals,
+    entries_between,
     fmt_entry,
     parse_period_days,
     quality_from_setup,
+    risk_stats,
     simulate,
     sma,
     summarize_trades,
@@ -119,6 +123,20 @@ def test_no_signal_without_5m_stack() -> None:
     assert not sigs
 
 
+def test_window_keeps_taipei_entries() -> None:
+    df = _make_sep29_like()
+    sigs = detect_signals(df)
+    trades = simulate(df, sigs, max_hold=30)
+    assert trades
+    entry = as_tpe(df.index[trades[0].entry_idx])
+    kept = entries_between(df, trades, entry, entry + timedelta(minutes=1))
+    assert kept == [trades[0]]
+    assert entries_between(df, trades, entry + timedelta(days=1), entry + timedelta(days=2)) == []
+    stats = risk_stats(trades)
+    assert stats["max_dd"] + 1e-9 >= 0
+    assert abs(stats["max_loss"] - min(t.pnl_points for t in trades)) < 1e-9
+
+
 def test_simulate_and_html(tmp_path: Path | None = None) -> None:
     df = _make_sep29_like()
     sigs = detect_signals(df)
@@ -145,6 +163,7 @@ def main() -> int:
     test_detects_sep29_like()
     test_no_signal_without_ma200()
     test_no_signal_without_5m_stack()
+    test_window_keeps_taipei_entries()
     test_simulate_and_html()
     print("ok")
     return 0

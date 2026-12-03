@@ -96,26 +96,36 @@ def load_yahoo_intraday(
     chunks: List[pd.DataFrame] = []
     cur = start
     delta = timedelta(days=chunk_days)
+    found = False
     while cur < end:
-        nxt = min(cur + delta, end)
-        part = yf.download(
-            symbol,
-            interval=interval,
-            start=cur,
-            end=nxt,
-            progress=False,
-            auto_adjust=True,
-        )
+        # 還沒抓到第一根之前改一天一天試。Yahoo 會整段拒絕
+        # 「起點超出保留天數」的請求，一次跳 7 天會把邊界後幾天一起丟掉。
+        nxt = min(cur + (delta if found else timedelta(days=1)), end)
+        if nxt <= cur:
+            break
+        try:
+            part = yf.download(
+                symbol,
+                interval=interval,
+                start=cur,
+                end=nxt,
+                progress=False,
+                auto_adjust=True,
+            )
+        except Exception as exc:
+            print(f"[data] {cur.date()} → {nxt.date()} {exc}", file=sys.stderr)
+            part = None
         if part is not None and len(part):
             if isinstance(part.columns, pd.MultiIndex):
                 part.columns = part.columns.get_level_values(0)
             part = part.rename(columns=str.title)
             chunks.append(part)
+            found = True
             print(f"[data] {cur.date()} → {nxt.date()} bars={len(part)}", file=sys.stderr)
         else:
             print(f"[data] {cur.date()} → {nxt.date()} empty", file=sys.stderr)
         cur = nxt
-        time.sleep(0.4)
+        time.sleep(0.25)
     if not chunks:
         return pd.DataFrame(columns=["Open", "High", "Low", "Close", "Volume"])
     df = pd.concat(chunks).sort_index()
@@ -142,6 +152,53 @@ def to_et(df: pd.DataFrame) -> pd.DataFrame:
     else:
         out.index = out.index.tz_convert(ET)
     return out
+
+
+TPE = ZoneInfo("Asia/Taipei")
+
+
+def as_tpe(ts):
+    if getattr(ts, "tzinfo", None) is None:
+        ts = ts.tz_localize(ET)
+    return ts.tz_convert(TPE)
+
+
+def risk_stats(trades: Sequence) -> dict:
+    """點數與 R。R 用進場到初始停損，回撤用平倉後的累計曲線。"""
+    ordered = sorted(trades, key=lambda t: t.exit_idx)
+    rs: List[float] = []
+    pnls: List[float] = []
+    for t in ordered:
+        risk = float(t.entry_price - t.stop_price)
+        pnl = float(t.pnl_points)
+        pnls.append(pnl)
+        rs.append(pnl / risk if risk > 0 else 0.0)
+    eq = peak = max_dd = 0.0
+    eq_r = peak_r = max_dd_r = 0.0
+    for pnl, r in zip(pnls, rs):
+        eq += pnl
+        peak = max(peak, eq)
+        max_dd = max(max_dd, peak - eq)
+        eq_r += r
+        peak_r = max(peak_r, eq_r)
+        max_dd_r = max(max_dd_r, peak_r - eq_r)
+    n = len(pnls)
+    return {
+        "total_r": float(sum(rs)),
+        "avg_r": float(sum(rs) / n) if n else 0.0,
+        "max_loss": float(min(pnls)) if pnls else 0.0,
+        "max_dd": float(max_dd),
+        "max_dd_r": float(max_dd_r),
+    }
+
+
+def entries_between(df: pd.DataFrame, trades: Sequence, start, end) -> List:
+    kept = []
+    for t in trades:
+        ts = as_tpe(df.index[t.entry_idx])
+        if start <= ts < end:
+            kept.append(t)
+    return kept
 
 
 def summarize_trades(trades: Sequence) -> dict:
@@ -589,7 +646,7 @@ def draw_trade_png(df: pd.DataFrame, trade: TradeResult, path: Path, trade_no: i
         ax.axvline(ex, color="#3dba7a", ls="--", lw=0.9)
         ax.scatter([ex], [trade.entry_price], s=42, color="#00e676", marker="^", zorder=6)
         ax.annotate(
-            "MA200",
+            "進場",
             (ex, trade.entry_price),
             textcoords="offset points",
             xytext=(0, 10),
@@ -607,12 +664,24 @@ def draw_trade_png(df: pd.DataFrame, trade: TradeResult, path: Path, trade_no: i
             marker="x",
             zorder=6,
         )
+        ax.annotate(
+            "出場",
+            (xx, trade.exit_price),
+            textcoords="offset points",
+            xytext=(0, -12),
+            ha="center",
+            color="#f0c14b",
+            fontsize=8,
+        )
 
     et = df.index[trade.entry_idx]
     xt = df.index[trade.exit_idx]
+    et_tpe = as_tpe(et)
+    xt_tpe = as_tpe(xt)
     sign = "+" if trade.pnl_points >= 0 else ""
     ax.set_title(
-        f"#{trade_no}  破4h→MA200+5m  Q{trade.quality}  {et.strftime('%m-%d %H:%M')} → {xt.strftime('%H:%M')}  "
+        f"#{trade_no} 多單  {et_tpe.strftime('%m-%d %H:%M')}→{xt_tpe.strftime('%H:%M')} 台北"
+        f"（{et.strftime('%H:%M')}→{xt.strftime('%H:%M')} ET）  "
         f"{trade.exit_reason}  {sign}{trade.pnl_points:.1f}pt",
         color="#e8f0ea",
         fontsize=11,
@@ -622,6 +691,7 @@ def draw_trade_png(df: pd.DataFrame, trade: TradeResult, path: Path, trade_no: i
     ticks = list(range(0, len(window), step))
     axv.set_xticks(ticks)
     axv.set_xticklabels([window.index[i].strftime("%m-%d %H:%M") for i in ticks], color="#8aa193")
+    axv.set_xlabel("美東時間", color="#8aa193", fontsize=8)
     fig.tight_layout(pad=0.45)
     path.parent.mkdir(parents=True, exist_ok=True)
     fig.savefig(path, dpi=110, facecolor=fig.get_facecolor())
@@ -652,7 +722,10 @@ def _render_trade_cards(
         ft = df.index[t.signal.flush_idx]
         cls = "pnl-win" if t.pnl_points > 0 else ("pnl-flat" if t.pnl_points == 0 else "pnl-loss")
         risk = t.entry_price - t.stop_price
+        r_pnl = t.pnl_points / risk if risk > 0 else 0.0
         r_mult = (t.target_price - t.entry_price) / risk if risk > 0 else 0
+        et_tpe = as_tpe(et)
+        xt_tpe = as_tpe(xt)
         reason_cls = {"target": "tag-tp", "stop": "tag-sl", "be": "tag-time"}.get(t.exit_reason, "tag-time")
         img_name = _trade_img_name(df, t, i, prefix=prefix)
         held_min = t.signal.bars_to_entry * bar_minutes
@@ -664,8 +737,9 @@ def _render_trade_cards(
             "<article class='trade-card'>"
             "<header class='card-header'>"
             f"<div class='card-title'><span class='trade-no'>#{i} · Q{escape(t.quality)}</span>"
-            f"<span class='trade-time'>{escape(et.strftime('%Y-%m-%d %H:%M'))} → "
-            f"{escape(xt.strftime('%m-%d %H:%M'))}</span></div>"
+            f"<span class='trade-time'>{escape(et_tpe.strftime('%Y-%m-%d %H:%M'))} → "
+            f"{escape(xt_tpe.strftime('%m-%d %H:%M'))} 台北"
+            f"（{escape(et.strftime('%H:%M'))}→{escape(xt.strftime('%H:%M'))} ET）</span></div>"
             f"<div class='card-pnl {cls}'>{t.pnl_points:+.1f} pts</div>"
             "</header>"
             "<div class='tags'>"
@@ -675,10 +749,10 @@ def _render_trade_cards(
             f"{ref}"
             "</div>"
             "<pre class='trade-detail'>"
-            f"entry {t.entry_price:.2f}\n"
+            f"多單 entry {t.entry_price:.2f}\n"
             f"stop  {t.stop_price:.2f}  (−{risk:.1f} pts)\n"
             f"target {t.target_price:.2f}  ({r_mult:.1f}R)\n"
-            f"exit  {t.exit_price:.2f}  {t.exit_reason}\n"
+            f"exit  {t.exit_price:.2f}  {t.exit_reason}  {t.pnl_points:+.1f}（{r_pnl:+.2f}R）\n"
             f"破4h {bt.strftime('%H:%M')}  低點 {ft.strftime('%H:%M')} {t.signal.break_low:.2f}\n"
             f"4h低 {t.signal.four_hr_low:.2f}  距破底 {held_min} 分\n"
             f"1m MA5 {t.signal.ma5:.1f} > 10 {t.signal.ma10:.1f} > 20 {t.signal.ma20:.1f} > 30 {t.signal.ma30:.1f}\n"
@@ -705,6 +779,7 @@ def write_html_report(
     m5_funnel: Optional[Dict[str, int]] = None,
 ) -> Path:
     stats = summarize_trades(trades)
+    risk = risk_stats(trades)
     pnls = [t.pnl_points for t in trades]
     q_bits = [f"Q{q} {info['n']}筆 {info['pnl']:+.1f}" for q, info in stats.get("by_quality", {}).items()]
     q_line = " · ".join(q_bits) if q_bits else "無品質分組"
@@ -771,7 +846,10 @@ h1{{font-size:18px;margin:0 0 6px}}
 <div class="card">筆數<b>{stats['count']}</b></div>
 <div class="card">勝率<b>{stats['win_rate']:.1f}%</b></div>
 <div class="card">總點數<b class="{total_cls}">{stats['total_points']:+.1f}</b></div>
+<div class="card">總R<b class="{total_cls}">{risk['total_r']:+.2f}</b></div>
 <div class="card">均筆<b>{stats['avg']:+.1f}</b></div>
+<div class="card">最大虧損<b class="pnl-loss">{risk['max_loss']:+.1f}</b></div>
+<div class="card">最大回撤<b>{risk['max_dd']:.1f}</b></div>
 </div>
 <p class="muted">{escape(q_line)}</p>
 {funnel_line}
@@ -1011,47 +1089,93 @@ def _print_trades(df, trades) -> None:
         )
 
 
+def _tpe_window(from_date: str, to_date: str):
+    start = datetime.strptime(from_date, "%Y-%m-%d").replace(tzinfo=TPE)
+    end = datetime.strptime(to_date, "%Y-%m-%d").replace(tzinfo=TPE) + timedelta(days=1)
+    return start, end
+
+
 def cmd_backtest(args) -> int:
-    print(f"load {args.symbol} 1m {args.period}", file=sys.stderr)
-    df = to_et(load_bars(args.symbol, "1m", args.period))
+    from_date = getattr(args, "from_date", "") or ""
+    to_date = getattr(args, "to_date", "") or ""
+    window = None
+    if from_date or to_date:
+        if not (from_date and to_date):
+            print("需要同時給 --from 和 --to（台北日期，含當天）", file=sys.stderr)
+            return 2
+        start_tpe, end_tpe = _tpe_window(from_date, to_date)
+        if end_tpe <= start_tpe:
+            print("--to 必須不早於 --from", file=sys.stderr)
+            return 2
+        load_start = start_tpe.astimezone(timezone.utc) - timedelta(days=1)
+        load_end = min(
+            datetime.now(timezone.utc) + timedelta(minutes=1),
+            end_tpe.astimezone(timezone.utc) + timedelta(hours=6),
+        )
+        print(f"load {args.symbol} 1m {from_date} → {to_date} 台北", file=sys.stderr)
+        df = to_et(load_yahoo_intraday(args.symbol, "1m", load_start, load_end, chunk_days=7))
+        window = (start_tpe, end_tpe)
+        period_label = f"{from_date} → {to_date} 台北"
+    else:
+        print(f"load {args.symbol} 1m {args.period}", file=sys.stderr)
+        df = to_et(load_bars(args.symbol, "1m", args.period))
+        period_label = args.period
     if df.empty:
         print("no data", file=sys.stderr)
         return 1
-    print(f"bars={len(df)} {df.index[0]} → {df.index[-1]}", file=sys.stderr)
+    print(
+        f"bars={len(df)} {df.index[0]} → {df.index[-1]} ET"
+        f"（{as_tpe(df.index[0]):%Y-%m-%d %H:%M} → {as_tpe(df.index[-1]):%Y-%m-%d %H:%M} 台北）",
+        file=sys.stderr,
+    )
 
     funnel: Dict[str, int] = {}
     sigs = detect_signals(df, funnel=funnel)
     trades = simulate(df, sigs, max_hold=30)
+    if window:
+        trades = entries_between(df, trades, window[0], window[1])
     stats = summarize_trades(trades)
+    risk = risk_stats(trades)
     print(
         f"trades={stats['count']} WR={stats['win_rate']:.1f}% "
-        f"pnl={stats['total_points']:+.1f} avg={stats['avg']:+.1f}"
+        f"pnl={stats['total_points']:+.1f} avg={stats['avg']:+.1f} "
+        f"totalR={risk['total_r']:+.3f} maxLoss={risk['max_loss']:+.1f} maxDD={risk['max_dd']:.1f}"
     )
     print("funnel", funnel)
     _print_trades(df, trades)
 
-    m5_df, m5_trades, m5_funnel = _load_five_minute(args.symbol)
-    span_days = max(1, (df.index[-1] - df.index[0]).days)
+    m5_df, m5_trades, m5_funnel = None, [], {}
     m5_line = ""
-    if m5_trades:
-        m5_stats = summarize_trades(m5_trades)
-        m5_line = (
-            f"五分K {df_span(m5_df)}：{m5_stats['count']} 筆、"
-            f"勝率 {m5_stats['win_rate']:.1f}%、{m5_stats['total_points']:+.0f} 點。"
+    if window is None:
+        m5_df, m5_trades, m5_funnel = _load_five_minute(args.symbol)
+        if m5_trades:
+            m5_stats = summarize_trades(m5_trades)
+            m5_line = (
+                f"五分K {df_span(m5_df)}：{m5_stats['count']} 筆、"
+                f"勝率 {m5_stats['win_rate']:.1f}%、{m5_stats['total_points']:+.0f} 點。"
+            )
+            print(
+                f"5m trades={m5_stats['count']} WR={m5_stats['win_rate']:.1f}% "
+                f"pnl={m5_stats['total_points']:+.1f}"
+            )
+            print("5m funnel", m5_funnel)
+            _print_trades(m5_df, m5_trades)
+    if window is not None:
+        data_from = as_tpe(df.index[0]).strftime("%Y-%m-%d %H:%M")
+        data_to = as_tpe(df.index[-1]).strftime("%Y-%m-%d %H:%M")
+        verdict = (
+            f"要求進場日是 {from_date} 到 {to_date}（台北，含兩端）。"
+            f"Yahoo 一分 K 實際 {data_from} → {data_to} 台北，更早的一分 K 沒有。"
+            "只回測、沒有下單。規則沒改：多單，30 分鐘出場。"
         )
-        print(
-            f"5m trades={m5_stats['count']} WR={m5_stats['win_rate']:.1f}% "
-            f"pnl={m5_stats['total_points']:+.1f}"
-        )
-        print("5m funnel", m5_funnel)
-        _print_trades(m5_df, m5_trades)
-    if stats["count"] == 0:
+    elif stats["count"] == 0:
         verdict = "這段樣本有破 4h 低，但一小時內沒等到 1m 站上 MA200 且五分也多頭。"
     elif any(abs(t.signal.break_low - 30372.25) < 0.3 for t in trades):
         verdict = (
             "抓得到 09/29。出場改 30 分鐘：抱滿 90 分鐘會把先走出來的利潤吐回去。"
         )
     else:
+        span_days = max(1, (df.index[-1] - df.index[0]).days)
         verdict = (
             f"Yahoo 一分 K 只留約 30 天，這次實際 {span_days} 天、出場 30 分鐘。"
             "五分 K 最多約 60 天，沒有第三個月的分鐘資料。"
@@ -1062,14 +1186,17 @@ def cmd_backtest(args) -> int:
 
     html_path = args.html
     if getattr(args, "pages", False):
-        html_path = html_path or str(PAGES_HTML)
+        if window is not None:
+            html_path = str(REPO_ROOT / "docs" / "nq-4h-ma200" / f"{from_date}_{to_date}" / "index.html")
+        else:
+            html_path = html_path or str(PAGES_HTML)
     if html_path:
         out = write_html_report(
             html_path,
             df,
             trades,
             args.symbol,
-            args.period,
+            period_label,
             funnel=funnel,
             verdict=verdict,
             m5_df=m5_df,
@@ -1127,8 +1254,10 @@ def build_parser() -> argparse.ArgumentParser:
     b = sub.add_parser("backtest", help="Yahoo 1m 回測")
     b.add_argument("--symbol", default="NQ=F")
     b.add_argument("--period", default="8d")
+    b.add_argument("--from", dest="from_date", default="", help="進場起始日 YYYY-MM-DD，台北，含當天")
+    b.add_argument("--to", dest="to_date", default="", help="進場結束日 YYYY-MM-DD，台北，含當天")
     b.add_argument("--html", default="")
-    b.add_argument("--pages", action="store_true", help="寫到 docs/nq-4h-ma200/index.html")
+    b.add_argument("--pages", action="store_true", help="寫到 docs/nq-4h-ma200/")
     b.set_defaults(func=cmd_backtest)
 
     a = sub.add_parser("alert", help="Telegram 輪詢")
