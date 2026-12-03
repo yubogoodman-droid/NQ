@@ -22,6 +22,73 @@
 | 停損 | 第二低點 |
 | 停利 | 量度漲幅：目標 = 頸線 + (頸線 − 最低點) |
 
+## NQ 五分 K 破翻回踩 MA20
+
+對齊手機圖藍圈：先破底，反彈**收復粉紅 MA20**，等價格離開均線後再**回踩 MA20** 才做多，不在收復當根追。
+
+```
+破底（近 2 小時低點） → 收復 MA20 → 連續 3 根低點離開均線 → 回踩 MA20 進場
+停損：破底低點下方 10 點
+停利：1.5R；滿 12 根若收盤跌破 MA20 出場
+過濾：進場貼著下彎的 5m MA60（40 點內），或夾在下彎空頭排列的 5m MA20/MA30 蓋頭底下（45 點內），則略過
+```
+
+2026-08-24 實例：09:50 低點 28946.75 → 10:35 收復 → **11:00 回踩進場 29059**（藍圈起點），13:00 收破 MA20 出，約 **+100 點**。進場時 5m MA60 29157 下彎，距離 −98 點，不會被濾。
+
+近一個月 Yahoo 5m（2026-07-21 → 08-24，RTH）：**1 筆、勝率 100%、+100 點**（只有 08-24；08-18 −14 因貼下彎 5m MA60 被濾）。
+
+```bash
+# 近 30 天 Yahoo 5m 回測 + 手機版 HTML（每筆一張圖）
+python3 examples/nq_5m_ma20_retest.py --period 30d --pages
+python3 examples/nq_5m_ma20_retest.py --period 5d --html output/nq_5m_ma20.html
+```
+
+TradingView：`pinescript/nq_5m_ma20_retest.pine` 貼到 Pine Editor，套用 NQ1! / MNQ1! 五分圖。
+
+外網（合併後）：https://yubogoodman-droid.github.io/NQ/nq-5m-ma20-retest/  
+現在先看圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-5m-ma20-retest-8357/docs/nq-5m-ma20-retest/view.html
+
+## NQ 一分 K 破翻回踩 MA20
+
+同一套想法，改用 **1 分鐘 K**。時間門檻換成根數（2 小時=120 根，離開均線 8 根≈8 分鐘）。  
+注意：1m MA20 只有約 20 分鐘，比 5m MA20（約 100 分鐘）更貼價格，訊號會比較密。  
+1m 預設因此放寬「收盤跌破作廢」到 40 點、離開均線改 8 根（約 8 分鐘），破底深度 10 點。
+
+這和下面「1m 破底翻 MA Reclaim」（收復當根就進）不同：**這裡一樣等回踩 MA20**。
+
+要求回測台北 **2026-09-03 → 2026-12-02**。Yahoo 1 分 K 只留近 30 天，9/03–11/03 台北沒有 K 線。實際資料是 **2026-11-04 00:00 → 2026-12-02 23:59 台北**（美東 11-03 11:00 起）。  
+這段日盤 **8 筆、勝率 62.5%、+552.8 點、+4.41R**。平均 +69.1。最大單筆虧 −82.8，最大回撤 82.8 點。  
+比先前公布的一個月（資料從 11/05 00:00 台北、7 筆、+453.5、+3.35R）多出 11/03 美東 15:27 那筆 +99.2；其餘 7 筆相同。9 月和 10 月沒有一分 K，無法比較。
+
+```bash
+python3 examples/nq_5m_ma20_retest.py --interval 1m --start 2026-09-03 --end 2026-12-02 --pages
+python3 examples/nq_5m_ma20_retest.py --interval 1m --period 7d --pages
+```
+
+報告每筆會附 **進場當下的五分 K**（粉紅線是 5m MA20），方便跟手機圖對照。
+
+TradingView：`pinescript/nq_1m_ma20_retest.pine` 套用一分圖。
+
+現在先看圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-5m-ma20-retest-8357/docs/nq-1m-ma20-retest/view.html
+
+### BingX TQQQ 永續，同一套規則，台北 2026-09-03 → 2026-12-02
+
+Yahoo 一分 K 蓋不到這三個月，改拉 BingX 公開報價 `NCSKTQQQ2USD-USDT`（只讀 klines，不下單）。K 線從 **2026-09-03 00:00 到 2026-12-02 23:59 台北**，131040 根，中間沒有缺棒。
+
+NQ 點數門檻先除以 27000 換成百分比，**主要結果再乘 3**。TQQQ 相對那斯達克本來就是約 3 倍，乘一次才能對上同樣的指數波動；合約本身不再加槓桿。均線長度、K 棒數、美東 09:30–15:45 不變。停損、1.5R、60 根後收破 MA20、最長 180 根，都還是原規則。
+
+這季日盤 **39 筆、勝率 28.2%、總報酬 −2.18%、−3.61R**。平均每筆 −0.056%。價差最大單筆虧 −0.947（−1.21%），報酬率最大單筆虧 −1.35%。最大回撤 7.29%（累計報酬從高點回落）。全部做多。虧在 10 月中到 11 月初的下跌段，回踩多單連續停損。
+
+同一套百分比若不乘 3，這季是 14 筆、勝率 57.1%、+2.33%、+5.14R。那是對照，不是這份報告的主結果。門檻變窄，會變成另一套策略。
+
+```bash
+python3 examples/nq_5m_ma20_retest.py --interval 1m --source bingx \
+  --symbol NCSKTQQQ2USD-USDT --start 2026-09-03 --end 2026-12-02 \
+  --point-basis 27000 --point-leverage 3 --pages
+```
+
+現在先看圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-5m-ma20-retest-8357/docs/tqqq-1m-ma20-retest/view.html
+
 ## NQ 一分 K 破底翻 MA Reclaim
 
 1 分鐘圖：跌破近 2 小時低點後，15 根內收復 MA20/MA30，且 MA5>MA10>MA20，做多 NQ。  
@@ -174,7 +241,9 @@ python3 examples/chart_today.py
 
 ## TradingView
 
-`pinescript/nq_w_bottom_5m.pine` 可直接貼入 TradingView Pine Editor，套用至 NQ1! 或 MNQ1! 五分圖。
+`pinescript/nq_w_bottom_5m.pine` 可直接貼入 TradingView Pine Editor，套用至 NQ1! 或 MNQ1! 五分圖。  
+`pinescript/nq_5m_ma20_retest.pine` 是五分 K 破翻回踩 MA20（藍圈進場）。  
+`pinescript/nq_1m_ma20_retest.pine` 是同一套一分 K 版。
 
 ## 參數調整
 
