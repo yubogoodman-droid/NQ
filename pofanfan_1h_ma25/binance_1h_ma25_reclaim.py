@@ -1827,6 +1827,8 @@ def draw_trade_png(df: pd.DataFrame, trade: TradeResult, path: Path, trade_no: i
             exit_lbl = "出·停利"
         elif trade.exit_reason == "lost_ma25":
             exit_lbl = "出·掉MA25"
+        elif trade.exit_reason == "open":
+            exit_lbl = "現價"
         else:
             exit_lbl = f"出·{held_bars}h"
         ax.annotate(
