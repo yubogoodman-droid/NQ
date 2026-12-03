@@ -76,15 +76,20 @@ def parse_live_klines(sess: requests.Session, sym: str, start_ms: int, rows_map:
             return
 
 
-def ensure_cache(limit: int = 190) -> tuple[list[Path], set[str], str]:
-    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+def ensure_cache(
+    limit: int = 190,
+    months: list[str] | None = None,
+    cache_dir: Path | None = None,
+) -> tuple[list[Path], set[str], str]:
+    cache = cache_dir or CACHE_DIR
+    cache.mkdir(parents=True, exist_ok=True)
     syms, top110 = m6.fetch_top_symbols(limit=limit)
-    months = ["2026-10", "2026-11"]
+    months = months or ["2026-10", "2026-11"]
     dec_start = int(datetime(2026, 12, 1, 0, 0, tzinfo=timezone.utc).timestamp() * 1000)
     note_bits = []
 
     def fetch_one(sym: str):
-        cf = CACHE_DIR / f"{sym}.npz"
+        cf = cache / f"{sym}.npz"
         if cf.exists():
             return sym, "cached"
         rows_map: dict[int, tuple] = {}
@@ -125,9 +130,9 @@ def ensure_cache(limit: int = 190) -> tuple[list[Path], set[str], str]:
         res = list(ex.map(fetch_one, syms))
     ok = [s for s, st in res if st in ("ok", "cached") or st.startswith("ok")]
     skipped = [s for s, st in res if str(st).startswith("skip")]
-    files = sorted(CACHE_DIR.glob("*.npz"))
+    files = sorted(cache.glob("*.npz"))
     src = (
-        f"data.binance.vision 月檔 2026-10、2026-11，加上 www.binance.com 15m K 線補 2026-12-01 之後已收盤棒；"
+        f"data.binance.vision 月檔 {'、'.join(months)}，加上 www.binance.com 15m K 線補 2026-12-01 之後已收盤棒；"
         f"成功 {len(files)} 檔，略過資料不足 {len(skipped)} 檔"
     )
     note_bits.append(src)
@@ -315,10 +320,10 @@ def passes_v4(s: dict) -> bool:
     )
 
 
-def simulate(market: dict, all_cands: list[dict]) -> tuple[list[dict], dict]:
+def simulate(market: dict, all_cands: list[dict], window_start: datetime, window_end: datetime) -> tuple[list[dict], dict]:
     ts_counts = Counter(x["ts"] for x in all_cands)
-    start_ms = int(WINDOW_START.timestamp() * 1000)
-    end_ms = int(WINDOW_END.timestamp() * 1000)
+    start_ms = int(window_start.timestamp() * 1000)
+    end_ms = int(window_end.timestamp() * 1000)
     in_win = [s for s in all_cands if start_ms <= s["entry_ts"] < end_ms]
     funnel = {
         "base_15m": len(in_win),
@@ -454,9 +459,9 @@ def metrics(trades: list[dict]) -> dict:
     }
 
 
-def draw_btc_context(btc: dict, out_path: Path, btc_chg: float) -> None:
-    start_ms = int(WINDOW_START.timestamp() * 1000)
-    end_ms = int(WINDOW_END.timestamp() * 1000)
+def draw_btc_context(btc: dict, out_path: Path, btc_chg: float, window_start: datetime, window_end: datetime) -> None:
+    start_ms = int(window_start.timestamp() * 1000)
+    end_ms = int(window_end.timestamp() * 1000)
     t = btc["t"]
     sel = np.where((t >= start_ms - 3 * 86400_000) & (t < end_ms))[0]
     if len(sel) < 10:
@@ -487,7 +492,7 @@ def draw_btc_context(btc: dict, out_path: Path, btc_chg: float) -> None:
     start_x = next((k for k, ts in enumerate(tt) if int(ts) >= start_ms), 0)
     ax.axvline(start_x, color="#79c0ff", ls="--", lw=1.0)
     ax.set_title(
-        f"BTCUSDT 1H 背景  2026-11-03～12-02 漲跌 {btc_chg:+.2f}%（台北時間，無策略進場標記）",
+        f"BTCUSDT 1H 背景  {window_start.strftime('%Y-%m-%d')}～{(window_end - timedelta(minutes=15)).strftime('%m-%d')} 漲跌 {btc_chg:+.2f}%（台北時間）",
         color="#e8f0ea", fontsize=12,
     )
     ax.legend(loc="upper right", frameon=False, labelcolor="#c8d5cc")
@@ -558,7 +563,7 @@ img{{width:100%;height:auto;border-radius:10px;background:#101814}}
 </head>
 <body>
 <div class="page">
-  <h1>V4 策略回測：2026-11-03 ～ 2026-12-02（台北時間）</h1>
+  <h1>{html.escape(meta['title'])}</h1>
   <p class="muted">只回測、沒有下單。標的是幣安 USDT 永續，24 小時連續交易，不套用台股 09:00–13:30。{html.escape(meta['data_note'])}。實際進場窗：{meta['entry_from']} ～ {meta['entry_to']}。K 線最後一根已收盤：{meta['last_bar']}（台北時間）。BTC 同期間漲跌 {meta['btc_chg']:+.2f}%。</p>
 
   <h2>1. 觸發規則</h2>
@@ -610,41 +615,70 @@ img{{width:100%;height:auto;border-radius:10px;background:#101814}}
 
 
 def main() -> int:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--start", default="2026-11-03")
+    ap.add_argument("--end", default="2026-12-02", help="含這一天（台北時間）")
+    ap.add_argument("--out", default="docs/binance-15m-ma200-1m/index.html")
+    ap.add_argument("--months", default="2026-10,2026-11")
+    ap.add_argument("--cache", default="/tmp/binance_15m_1m_cache")
+    ap.add_argument("--prefix", default="m1")
+    ap.add_argument("--label", default="這個月")
+    args = ap.parse_args()
+
+    window_start = datetime.fromisoformat(args.start).replace(tzinfo=TZ)
+    window_end_day = datetime.fromisoformat(args.end).replace(tzinfo=TZ)
+    window_end = window_end_day + timedelta(days=1)
+    months = [x.strip() for x in args.months.split(",") if x.strip()]
+
     m6.setup_cjk()
-    files, top110, data_note = ensure_cache(190)
+    files, top110, data_note = ensure_cache(190, months=months, cache_dir=Path(args.cache))
     market = load_market(files)
     if "BTCUSDT" not in market:
         print("BTCUSDT 資料不足，無法回測")
         return 1
     btc = market["BTCUSDT"]
+    first_open = datetime.fromtimestamp(int(btc["t"][0]) / 1000, TZ)
     last_open = datetime.fromtimestamp(int(btc["t"][-1]) / 1000, TZ)
     last_close = last_open + timedelta(minutes=15)
-    start_ms = int(WINDOW_START.timestamp() * 1000)
-    end_ms = int(WINDOW_END.timestamp() * 1000)
+    start_ms = int(window_start.timestamp() * 1000)
+    end_ms = int(window_end.timestamp() * 1000)
     in_win = np.where((btc["t"] >= start_ms) & (btc["t"] < end_ms))[0]
+    if len(in_win) == 0:
+        print(f"BTC 在指定區間沒有 K 線。快取第一根 {first_open}，最後一根 {last_close}")
+        return 1
     btc_chg = (float(btc["c"][in_win[-1]]) / float(btc["c"][in_win[0]]) - 1.0) * 100.0
+    covered_from = datetime.fromtimestamp(int(btc["t"][in_win[0]]) / 1000, TZ)
 
-    scan_from = int(datetime(2026, 10, 20, 0, 0, tzinfo=TZ).timestamp() * 1000)
+    scan_from = int((window_start - timedelta(days=20)).timestamp() * 1000)
     cands = collect(market, top110, scan_from)
-    trades, funnel = simulate(market, cands)
+    trades, funnel = simulate(market, cands, window_start, window_end)
     m = metrics(trades)
 
-    out_html = REPO / "docs/binance-15m-ma200-1m/index.html"
+    out_html = (REPO / args.out).resolve()
     img_dir = out_html.parent / "img"
     img_dir.mkdir(parents=True, exist_ok=True)
     for p in img_dir.glob("*.png"):
         p.unlink()
-    draw_btc_context(btc, img_dir / "btc_1h_context.png", btc_chg)
+    draw_btc_context(btc, img_dir / "btc_1h_context.png", btc_chg, window_start, window_end)
     for i, tr in enumerate(trades, 1):
         stamp = tr["entry_dt"].replace("-", "").replace(" ", "_").replace(":", "")
-        fname = f"m1_{i:02d}_{tr['symbol']}_{stamp}.png"
+        fname = f"{args.prefix}_{i:02d}_{tr['symbol']}_{stamp}.png"
         tr["img_file"] = f"img/{fname}"
         m6.draw_dual_chart_v4(tr["symbol"], market[tr["symbol"]], tr, i, img_dir / fname)
 
+    by_month = defaultdict(list)
+    for tr in trades:
+        by_month[tr["entry_dt"][:7]].append(tr)
+    month_bits = []
+    for ym in sorted(by_month):
+        arr = by_month[ym]
+        month_bits.append(f"{ym} {len(arr)} 筆 {sum(x['net_pct'] for x in arr):+.2f}%")
+
     if m["n"] == 0:
         conclusion = (
-            f"這個月表現是空手，沒有虧損也沒有獲利。BTC 同期 {btc_chg:+.2f}%，"
-            f"15 分突破候選有 {funnel['base_15m']} 筆，但通過 4H 多頭與 24 小時相對強弱的只有 {funnel['after_v4']} 筆，所以沒有進場。"
+            f"{args.label}是空手，沒有虧損也沒有獲利。BTC 同期 {btc_chg:+.2f}%，"
+            f"15 分突破候選有 {funnel['base_15m']} 筆，通過全部 V4 條件的只有 {funnel['after_v4']} 筆。"
         )
         max_loss_label = "無交易"
     else:
@@ -655,18 +689,21 @@ def main() -> int:
             by_reason[x["reason"]] += x["net_pct"]
         worst_reason = min(by_reason.items(), key=lambda kv: kv[1])[0] if by_reason else "無"
         conclusion = (
-            f"這個月淨額 {m['net']:+.2f}%（{m['r']:+.2f} R），勝率 {m['wr']:.1f}%。"
+            f"{args.label}淨額 {m['net']:+.2f}%（{m['r']:+.2f} R），勝率 {m['wr']:.1f}%。"
             f"虧損單合計 {loss_sum:+.2f}%，主要出在「{worst_reason}」。"
             f"最大單筆是 {m['max_loss_sym']} {m['max_loss_dt']} 的 {m['max_loss']:+.2f}%。"
+            f"分月：{'；'.join(month_bits)}。"
         )
         max_loss_label = f"{m['max_loss_r']:+.2f} R · {m['max_loss_sym']}"
 
+    entry_to = (window_end - timedelta(minutes=15)).strftime("%Y-%m-%d %H:%M")
     meta = {
         "metrics": m,
         "funnel": funnel,
-        "data_note": data_note,
-        "entry_from": WINDOW_START.strftime("%Y-%m-%d %H:%M"),
-        "entry_to": "2026-12-02 23:45",
+        "data_note": data_note + f"。BTC 快取自 {first_open.strftime('%Y-%m-%d %H:%M')}，區間內第一根 {covered_from.strftime('%Y-%m-%d %H:%M')}",
+        "title": f"V4 策略回測：{window_start.strftime('%Y-%m-%d')} ～ {window_end_day.strftime('%Y-%m-%d')}（台北時間）",
+        "entry_from": window_start.strftime("%Y-%m-%d %H:%M"),
+        "entry_to": entry_to,
         "last_bar": last_close.strftime("%Y-%m-%d %H:%M"),
         "btc_chg": btc_chg,
         "n_syms": len(market),
