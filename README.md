@@ -95,6 +95,8 @@ python3 examples/test_tw_1h_reclaim.py
 
 2026-11-03 → 12-02（22 個交易日、成交額前 100、股價 < 1000、只算 09:00–13:30）：**89 筆、已平勝率 72.6%（全體 71.9%）、平均 +1.50%、加總 +133.73%、總 R +27.08**（停利 60、停損 21、時間 3、未平 5）。等額累加最大回撤 84.7 個百分點，出在 11/12 與 11/24 的停損。未扣手續費與交易稅。預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tmf-9b-9c-html-fbae/docs/tw-1h-reclaim-20261103-1202/view.html
 
+2026-09-03 → 12-02、同一份 12/02 成交額前 100、同一套規則：**172 筆、已平勝率 69.5%（全體 69.2%）、平均 +1.21%、加總 +208.54%、總 R +42.03**（停利 112、停損 47、時間 8、未平 5）。9 月 +79.0%、10 月 −3.1%，最大回撤仍是 11 月那批停損的 84.7 個百分點。未扣手續費與交易稅。預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tmf-9b-9c-html-fbae/docs/tw-1h-reclaim-20260903-1202/view.html
+
 月報預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-1h-reclaim-30d/view.html
 
 ## 幣安黏帶三幕 Telegram
