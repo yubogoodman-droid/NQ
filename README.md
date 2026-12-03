@@ -101,6 +101,10 @@ https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-dro
 
 https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-5m-bounce-alert-c176/docs/tw-5m-bounce-20261103-1202/view.html
 
+2026-09-03→12-02 同一套規則：Yahoo 60 日 K 從 **09-07** 才有，09-03、09-04 沒有。有 K 的日子裡 **2 筆、勝率 50%、合計 +7.77%（+1.92R）**。09-23 晶技 2R **+8.10%**、10-06 京元電子收盤 **−0.33%**。11-03 之後仍是 0 筆。最大回撤 0.33 個百分點。未扣手續費與稅。
+
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-5m-bounce-alert-c176/docs/tw-5m-bounce-20260903-1202/view.html
+
 優化（2026-08-06→11-03，成交額前 200 池、股價 ≤ 700）：除了「反彈 ≤ 7% 不追」，再加「墊底時間 10～17 根（`min_base_bars=10`、`rebound_bars=18`）」與「12:55 後尾盤不進（`skip_after=12:55`）」，並修正 `simulate()` 當日最後一根進場跨到隔天的 bug。樣本內（08-06→10-16）由 24 筆（勝率 42%、平均 +0.82%）提升到 **12 筆、勝率 58%、平均 +2.49%、中位數 +0.88%、合計 +29.8%**（前段 +1.19% → **+2.81%**、後段 +0.45% → **+1.83%**），近兩週 4 筆小虧（合計 −2.38%）全部濾掉；晶技、信昌電、嘉晶、一詮、友達全部保留。未扣手續費與稅。
 
 https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-5m-bounce-alert-c176/docs/tw-5m-bounce-opt-20261031/view.html
