@@ -126,6 +126,22 @@ python3 examples/watch_binance_ribbon.py --backtest 7   # 回測近 7 天（原�
 python3 examples/test_watch_binance_ribbon.py           # 離線單元測試
 ```
 
+## SOXSUSDT 永續：1 分起跌預警、5 分破位確認
+
+```bash
+python3 examples/soxs_breakdown.py --date 2026-11-29  # 回放截圖當天（台北日期）
+python3 examples/soxs_breakdown.py --watch            # 每分鐘收盤後在終端提醒
+python3 examples/test_soxs_breakdown.py               # 離線重播截圖時段與邊界測試
+```
+
+Python 3.10+，不需額外套件或 API key。不加參數掃描最近 499 根 1m；`--symbol` 可更換合約，`--volume-ratio` 可調預警量比。即時資料來自幣安 USDⓈ-M 成交價 K 線，需能連線合約 REST API；歷史回放讀取已發布的官方日檔。
+
+- **1m 預警**：第一根陰 K 收在前 5 根最低價之下，且 `收盤 < MA7 < MA25`，成交量至少為前 20 根均量的 1.5 倍。支撐和均量都不含訊號 K。
+- **5m 確認**：預警時記下前 6 根完整 5m K 的最低價。15 分鐘內有完整 5m 收在該價下方才確認；期間若 1m 收回短線支撐就取消。確認後等 5m 收回 MA7 才重新監看下一波。
+- **截圖實例**（2026-11-29，台北時間）：19:30 開始的 1m K 在 **19:31** 收 53.60，跌破 53.64，量比 6.52 倍；19:35 開始的 5m K 在 **19:40** 收 52.93，跌破 53.45。這兩個才是當時可知的時間；52.02 是後來的低點，沒有用來判定。這是形態提醒，不代表之後一定續跌。
+
+離線測試樣本 `examples/fixtures/soxsusdt_20261129_1900_1m.csv` 擷取自[幣安官方 1m 日檔](https://data.binance.vision/data/futures/um/daily/klines/SOXSUSDT/1m/SOXSUSDT-1m-2026-11-29.zip)，保留台北時間 19:00–20:00 的原始 OHLCV。
+
 ## 快速開始
 
 ```bash
