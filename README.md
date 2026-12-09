@@ -126,6 +126,16 @@ python3 examples/watch_binance_ribbon.py --backtest 7   # 回測近 7 天（原�
 python3 examples/test_watch_binance_ribbon.py           # 離線單元測試
 ```
 
+## 一分 K 急跌 + 均線多頭排列
+
+先有爆量急跌，90 分鐘內不破低，再走出 `MA5>10>20` 進場（綠圈）。出場（另一圈）：碰到急跌低點停損、收盤跌破 MA20，或持滿 90 分。
+
+```bash
+python3 examples/run_v_recovery.py --period 30d
+```
+
+外網：https://yubogoodman-droid.github.io/NQ/nq-1m-v/
+
 ## 快速開始
 
 ```bash
