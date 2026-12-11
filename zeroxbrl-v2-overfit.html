@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Zero-XBRL V2 過擬合與回測</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1915;
+    --muted: #5c564c;
+    --line: #e2dbd0;
+    --card: #fffdf9;
+    --warn: #8a5a12;
+    --warn-bg: #fbf3e4;
+    --ok: #1f6b45;
+    --ok-bg: #e8f6ee;
+    --bad: #9f2d2d;
+    --bad-bg: #fdecec;
+    --accent: #1f3d34;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.65 "Iowan Old Style", "Palatino Linotype", Palatino, "Songti TC", "Noto Serif CJK TC", serif;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 40px 22px 72px; }
+  header.top { border-bottom: 1px solid var(--line); padding-bottom: 22px; margin-bottom: 28px; }
+  .kicker {
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  h1 { font-size: 34px; line-height: 1.25; margin: 0 0 8px; font-weight: 650; }
+  h2 { font-size: 22px; margin: 36px 0 12px; font-weight: 650; }
+  h3 { font-size: 17px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; }
+  .meta { color: var(--muted); font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 13px; }
+  a { color: var(--accent); }
+  .verdict {
+    background: var(--accent);
+    color: #f7f3ea;
+    border-radius: 16px;
+    padding: 22px 24px;
+    margin: 8px 0 18px;
+  }
+  .verdict strong { color: #fff; }
+  .verdict p:last-child { margin-bottom: 0; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0 8px; }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .stat span { color: var(--muted); font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 12px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    font-size: 14.5px;
+  }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th {
+    background: #efeae2;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 12px;
+    letter-spacing: .04em;
+    font-weight: 650;
+  }
+  tr:last-child td { border-bottom: 0; }
+  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .finding {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin: 0 0 10px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-right: 6px;
+  }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-bad { background: var(--bad-bg); color: var(--bad); }
+  .note { color: var(--muted); font-size: 14px; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: .86em;
+    background: #efeae2;
+    padding: 0 4px;
+    border-radius: 4px;
+  }
+  footer {
+    margin-top: 36px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 13px;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+  }
+  @media (max-width: 760px) {
+    h1 { font-size: 28px; }
+    .cards { grid-template-columns: 1fr; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print {
+    body { background: #fff; }
+    .wrap { max-width: none; padding: 0; }
+    .verdict, .finding, .stat, table { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="kicker">Overfit check · Zero-XBRL V2</p>
+    <h1>過擬合檢查與近端回測</h1>
+    <p class="meta">2026-12-11（台北） · 引擎 <code>v43_engine.py</code> 開盤漲幅帳本 · 種子股價 2021-01-04 至 2026-11-27 · 本金 300 萬、8 檔、F8 權重 20%、濾網 +7%</p>
+    <p class="meta"><a href="./zeroxbrl-v2-audit.html">上一頁：實盤包審查總結</a></p>
+  </header>
+
+  <section class="verdict">
+    <p><strong>有過擬合跡象，但不是「拿掉因子就沒有超額」。</strong></p>
+    <p>近六年策略 10.51 倍、年化 49.0%，含息大盤 3.16 倍、年化 21.6%。多出來的報酬高度集中在 2023、2025 和 2026。這整段都在原本 19 年證書區間裡，不能當成樣本外驗證。實盤不要用 49% 當預期。</p>
+  </section>
+
+  <div class="cards">
+    <div class="stat"><b>10.51 倍</b><span>2021–2026-11-27 策略 · 年化 49.0% · 回撤 -20.2%</span></div>
+    <div class="stat"><b>3.16 倍</b><span>同期含息大盤 · 年化 21.6% · 回撤 -28.5%</span></div>
+    <div class="stat"><b>19%～23%</b><span>手冊自己寫的實盤年化錨定，不是這次 49%</span></div>
+  </div>
+
+  <h2>回測對照</h2>
+  <table>
+    <thead>
+      <tr><th>區間</th><th>策略（F8 20%、+7%）</th><th>拿掉 F8</th><th>含息大盤</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>2021–2026-11-27</td>
+        <td class="num">10.51 倍<br>年化 49.0% · 回撤 -20.2% · 夏普 1.75</td>
+        <td class="num">7.68 倍<br>年化 41.3% · 回撤 -18.2%</td>
+        <td class="num">3.16 倍<br>年化 21.6% · 回撤 -28.5%</td>
+      </tr>
+      <tr>
+        <td>2021–2023</td>
+        <td class="num">1.87 倍<br>年化 23.3% · 回撤 -16.7%</td>
+        <td class="num">1.89 倍<br>年化 23.8%</td>
+        <td class="num">1.34 倍<br>年化 10.4%</td>
+      </tr>
+      <tr>
+        <td>2024–2026-11-27</td>
+        <td class="num">5.62 倍<br>年化 81.3% · 回撤 -20.2%</td>
+        <td class="num">4.07 倍<br>年化 62.2%</td>
+        <td class="num">2.36 倍<br>年化 34.5%</td>
+      </tr>
+      <tr>
+        <td>2025–2026-11-27</td>
+        <td class="num">4.59 倍<br>年化 123%</td>
+        <td class="num">3.42 倍<br>年化 91%</td>
+        <td class="num">1.80 倍<br>年化 36.3%</td>
+      </tr>
+    </tbody>
+  </table>
+  <p class="note">2021 報酬約 0%，因為 52 週與均線還在暖機。下表的 2026 是年初到 11 月 27 日，不是完整一年。</p>
+
+  <h2>逐年報酬（F8 20%、開盤 +7%）</h2>
+  <table>
+    <thead>
+      <tr><th>年</th><th>策略</th><th>拿掉 F8</th><th>濾網改 +3.5%</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>2022</td><td class="num">-11.7%</td><td class="num">-10.1%</td><td class="num">-11.7%</td></tr>
+      <tr><td>2023</td><td class="num">+111.5%</td><td class="num">+110.0%</td><td class="num">+110.3%</td></tr>
+      <tr><td>2024</td><td class="num">+22.5%</td><td class="num">+19.0%</td><td class="num">+26.1%</td></tr>
+      <tr><td>2025</td><td class="num">+100.3%</td><td class="num">+79.6%</td><td class="num">+84.6%</td></tr>
+      <tr><td>2026 至 11/27</td><td class="num">+129.2%</td><td class="num">+90.4%</td><td class="num">+75.1%</td></tr>
+    </tbody>
+  </table>
+
+  <h2>過擬合看在哪</h2>
+  <article class="finding">
+    <h3><span class="badge b-warn">集中</span>獲利堆在三段</h3>
+    <p>2023、2025、2026 年初至今貢獻了幾乎全部倍數。2022 是 -12%。2024 只有 +22.5%，同期大盤後段其實更強。這不是每年穩定多賺一截。</p>
+  </article>
+  <article class="finding">
+    <h3><span class="badge b-warn">新因子</span>F8 的增量幾乎全在最近這段多頭</h3>
+    <p>2021–2023 加不加 F8，年化都在 23% 左右。2025–2026 才從約 91% 拉到 123%。新加的營益率因子，好處剛好出現在樣本最後、也最熱的兩年。</p>
+  </article>
+  <article class="finding">
+    <h3><span class="badge b-warn">門檻</span>+7% 濾網也是同一段在貢獻</h3>
+    <p>改成 +3.5% 後，2021–2023 幾乎不變，2026 年初至今從 +129% 掉到 +75%。放寬到只擋漲停，全期仍有年化 48.4%，所以 7% 不是一個孤點尖峰；但較緊的門檻明顯較差，代表 7% 是順著近期飆股留下的。</p>
+  </article>
+  <article class="finding">
+    <h3><span class="badge b-bad">不是樣本外</span>這次回測仍在證書區間裡</h3>
+    <p>證書窗口是 2008 至 2026-11-27。種子股價只從 2021 起，所以 19 年的 112.70 倍這次沒有重跑。近六年全部落在原本那份回測裡，不能用來證明「上線之後還會這樣」。</p>
+  </article>
+  <article class="finding">
+    <h3><span class="badge b-ok">底子還在</span>拿掉 F8 仍明顯贏過大盤</h3>
+    <p>純動能版本全期 7.68 倍、年化 41.3%、回撤 -18.2%，同期大盤 3.16 倍。超額不是只靠 F8 這一個開關。問題是發布用的那組參數，把最近兩年又往上加了一截。</p>
+  </article>
+
+  <h2>不要拿這次數字去下單</h2>
+  <table>
+    <thead><tr><th>口徑</th><th>年化</th><th>回撤</th></tr></thead>
+    <tbody>
+      <tr><td>這次近六年引擎回測</td><td class="num">49.0%</td><td class="num">-20.2%</td></tr>
+      <tr><td>證書標題（19 年 Exec3＋次日補買）</td><td class="num">28.4%</td><td class="num">-27.6%</td></tr>
+      <tr><td>包內 20 輪參數擾動中位數</td><td class="num">約 24.8%（P10 約 20.4%）</td><td class="num">約 -30.8%</td></tr>
+      <tr><td>手冊寫的實盤錨定</td><td class="num">19%～23%</td><td class="num">約 -35%～-40%</td></tr>
+    </tbody>
+  </table>
+  <p class="note">這次回撤只有 -20%，是因為種子沒有 2011–2013 那段。2025–2026 的超高報酬還混有減資、分割日舊價新價接錯，有被放大的可能。實盤假設用最後一列。</p>
+
+  <footer>
+    Zero-XBRL V2 · 2026-12-11 台北 · 本頁是回測診斷，不是交易建議。
+  </footer>
+</div>
+</body>
+</html>
