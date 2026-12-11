@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Zero-XBRL V2 2008 年起回測</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1915;
+    --muted: #5c564c;
+    --line: #e2dbd0;
+    --card: #fffdf9;
+    --warn: #8a5a12;
+    --warn-bg: #fbf3e4;
+    --ok: #1f6b45;
+    --ok-bg: #e8f6ee;
+    --bad: #9f2d2d;
+    --bad-bg: #fdecec;
+    --accent: #1f3d34;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.65 "Iowan Old Style", "Palatino Linotype", Palatino, "Songti TC", "Noto Serif CJK TC", serif;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 40px 22px 72px; }
+  header.top { border-bottom: 1px solid var(--line); padding-bottom: 22px; margin-bottom: 28px; }
+  .kicker {
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  h1 { font-size: 34px; line-height: 1.25; margin: 0 0 8px; font-weight: 650; }
+  h2 { font-size: 22px; margin: 36px 0 12px; font-weight: 650; }
+  h3 { font-size: 17px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; }
+  .meta { color: var(--muted); font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 13px; }
+  .meta a { margin-right: 14px; }
+  a { color: var(--accent); }
+  .verdict {
+    background: var(--accent);
+    color: #f7f3ea;
+    border-radius: 16px;
+    padding: 22px 24px;
+    margin: 8px 0 18px;
+  }
+  .verdict strong { color: #fff; }
+  .verdict p:last-child { margin-bottom: 0; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0 8px; }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .stat span { color: var(--muted); font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 12px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    font-size: 14.5px;
+  }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
+  th {
+    background: #efeae2;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 12px;
+    letter-spacing: .04em;
+    font-weight: 650;
+  }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  td.neg { color: var(--bad); }
+  .finding {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin: 0 0 10px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    margin-right: 6px;
+  }
+  .b-warn { background: var(--warn-bg); color: var(--warn); }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-bad { background: var(--bad-bg); color: var(--bad); }
+  .note { color: var(--muted); font-size: 14px; }
+  code {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: .86em;
+    background: #efeae2;
+    padding: 0 4px;
+    border-radius: 4px;
+  }
+  footer {
+    margin-top: 36px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 13px;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+  }
+  @media (max-width: 760px) {
+    h1 { font-size: 28px; }
+    .cards { grid-template-columns: 1fr; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print {
+    body { background: #fff; }
+    .wrap { max-width: none; padding: 0; }
+    .verdict, .finding, .stat, table { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="kicker">Public-data rerun · Zero-XBRL V2</p>
+    <h1>2008 年起的補資料回測</h1>
+    <p class="meta">2026-12-12（台北） · 審查包引擎重跑 · 股價 Yahoo、營益率 FinMind、月營收公開資訊觀測站 · 第一筆持倉 2008-03-26 · 最後一根 2026-12-10</p>
+    <p class="meta">
+      <a href="./zeroxbrl-v2-audit.html">實盤包審查</a>
+      <a href="./zeroxbrl-v2-overfit.html">近端過擬合檢查</a>
+    </p>
+  </header>
+
+  <section class="verdict">
+    <p><strong>這次真的從 2008 跑到 2026，但 120.9 倍不能拿來確認證書，也不能當實盤預期。</strong></p>
+    <p>年化 28.8%、回撤 -27.7%，數字落在證書（112.8 倍、年化 28.4%、回撤 -27.6%）旁邊。複查後，營益率和月營收跟種子檔對得上；把結果抬高、也把近端弄髒的是存活者偏差，以及 Yahoo 上大量不可能的日漲跌。實盤仍用年化 19%～23%、回撤約 -35%～-40%。</p>
+  </section>
+
+  <div class="cards">
+    <div class="stat"><b>120.9 倍</b><span>2008-01-02 至 2026-12-10 · 年化 28.81% · 回撤 -27.69% · Sharpe 1.25</span></div>
+    <div class="stat"><b>9.46 倍</b><span>只看 2008–2020 · 年化 18.88% · 回撤 -27.69% · 仍缺下市股</span></div>
+    <div class="stat"><b>12.78 倍</b><span>2021 至 2026-11-27 · 年化 54.07% · 回撤 -25.14% · 含壞價</span></div>
+  </div>
+  <p class="note">同期含息加權 8.94 倍、年化 12.26%、回撤 -53.59%。拿掉 F8 之後整段仍有 116.5 倍、年化 28.56%、回撤 -29.77%。倍數主要不是 F8 貢獻的。2026 年只到 12 月 10 日，不是完整年度。</p>
+
+  <h2>和證書放在一起</h2>
+  <table>
+    <thead>
+      <tr><th>項目</th><th class="num">這次公開資料</th><th class="num">包內證書</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>區間</td><td class="num">2008-01-02～2026-12-10</td><td class="num">2008-01-02～2026-11-27</td></tr>
+      <tr><td>倍數</td><td class="num">120.92</td><td class="num">112.82</td></tr>
+      <tr><td>年化</td><td class="num">28.81%</td><td class="num">28.39%</td></tr>
+      <tr><td>最大回撤</td><td class="num">-27.69%</td><td class="num">-27.58%</td></tr>
+      <tr><td>Sharpe</td><td class="num">1.25</td><td class="num">1.38</td></tr>
+      <tr><td>含息大盤倍數</td><td class="num">8.94</td><td class="num">9.03</td></tr>
+      <tr><td>含息大盤回撤</td><td class="num">-53.59%</td><td class="num">-53.59%</td></tr>
+    </tbody>
+  </table>
+  <p class="note">大盤回撤對得上，代表區間和報酬指數沒有接錯。策略倍數更高，是因為股票池和股價不同，不是同一條淨值重算出來的。</p>
+
+  <h2>逐年</h2>
+  <table>
+    <thead>
+      <tr><th>年</th><th class="num">策略</th><th class="num">含息加權</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>2008</td><td class="num">+4.49%</td><td class="num neg">-43.07%</td></tr>
+      <tr><td>2009</td><td class="num">+54.38%</td><td class="num">+83.34%</td></tr>
+      <tr><td>2010</td><td class="num">+39.37%</td><td class="num">+13.57%</td></tr>
+      <tr><td>2011</td><td class="num neg">-14.51%</td><td class="num neg">-17.98%</td></tr>
+      <tr><td>2012</td><td class="num">+1.46%</td><td class="num">+12.94%</td></tr>
+      <tr><td>2013</td><td class="num">+53.69%</td><td class="num">+15.14%</td></tr>
+      <tr><td>2014</td><td class="num">+3.83%</td><td class="num">+11.39%</td></tr>
+      <tr><td>2015</td><td class="num">+1.03%</td><td class="num neg">-6.87%</td></tr>
+      <tr><td>2016</td><td class="num">+20.04%</td><td class="num">+15.59%</td></tr>
+      <tr><td>2017</td><td class="num">+32.61%</td><td class="num">+19.52%</td></tr>
+      <tr><td>2018</td><td class="num neg">-4.58%</td><td class="num neg">-4.83%</td></tr>
+      <tr><td>2019</td><td class="num">+15.25%</td><td class="num">+28.92%</td></tr>
+      <tr><td>2020</td><td class="num">+71.93%</td><td class="num">+27.12%</td></tr>
+      <tr><td>2021</td><td class="num">+55.47%</td><td class="num">+27.06%</td></tr>
+      <tr><td>2022</td><td class="num neg">-15.06%</td><td class="num neg">-18.68%</td></tr>
+      <tr><td>2023</td><td class="num">+120.39%</td><td class="num">+31.48%</td></tr>
+      <tr><td>2024</td><td class="num">+20.72%</td><td class="num">+31.73%</td></tr>
+      <tr><td>2025</td><td class="num">+70.86%</td><td class="num">+29.47%</td></tr>
+      <tr><td>2026 至 12/10</td><td class="num">+112.87%</td><td class="num">+36.43%</td></tr>
+    </tbody>
+  </table>
+  <p class="note">證書裡 2008 年底的淨值大約是 0.97。這次 2008 年是 +4.49%。兩條路徑從第一年就分開。</p>
+
+  <h2>複查後站得住的部分</h2>
+  <div class="finding">
+    <h3><span class="badge b-ok">對過</span>月營收和營益率</h3>
+    <p>2019 年 1 月 1,721 檔、2024 年 6 月 1,924 檔，公開資訊觀測站當月營收除以種子檔，比值中位數 1.00，沒有一檔偏離 2%。營益率重疊 1,972 檔，1,965 檔的誤差中位數是 0。台積電 31 季營益率完全相同，94 個月營收比值 1.00。</p>
+  </div>
+  <div class="finding">
+    <h3><span class="badge b-ok">對過</span>沒有把當月營收提前用上</h3>
+    <p>引擎把 M 月營收放到次月第一個「10 日以後」的交易日，隔日開盤才進帳本。這次沿用同一套，不是用當月 1 日的數字做當月決策。</p>
+  </div>
+  <div class="finding">
+    <h3><span class="badge b-ok">對過</span>大盤與成交值量級</h3>
+    <p>含息加權的最大回撤 -53.59%，與證書相同。台積電 2024-01-02 還原前收盤 593、還原後約 567，成交值約 155 億元，和種子檔的價格水準差約 0.3%。</p>
+  </div>
+
+  <h2>複查後的兩個問題</h2>
+  <div class="finding">
+    <h3><span class="badge b-bad">會改結果</span>Yahoo 有大量不可能的日漲跌</h3>
+    <p>還原價單日漲跌超過 25% 的有 1,165 根，2008 年就有 200 根。前一日股價至少 10 元、前 20 日成交值至少 2,000 萬的「超過 15%」還有 807 根、382 檔。壞價冷卻要到 2015-06-01 才開啟，而且只擋新買、只擋 20 天；已經抱著的壞收盤照樣計入淨值。</p>
+    <p>7780 在 2026-01-02 從 17.95 收到 189.5（+956%），高價維持到 01-08 才回到 18.5。1 月換股若還抱著它，會用這個錯誤高價處理。6949 在 2026-09-01 從 1490 收到 74.5（-95%），隔天停在新價，比較像分割沒還原。1752 在 2025-01-10 Yahoo 收在 3837，種子檔同一天是 37.5。這檔和種子檔的日報酬相關只有 0.006。2021 年以後，相關低於 0.98 的有 98 檔。近端股價比種子檔更髒。</p>
+  </div>
+  <div class="finding">
+    <h3><span class="badge b-bad">會改結果</span>下市股全部缺失</h3>
+    <p>股票池仍是 2026-11-27 凍結的 2,142 檔。Yahoo 抓到 1,984 檔，放進回測的是 1,982 檔。其中 2009 年初就有報價的是 1,195 檔。名單裡 157 檔已下市，Yahoo 一檔都沒有。2008–2015 只能交易「當時存在、而且還活到現在」的公司，早期報酬會被做高。2008–2020 的年化 18.88% 已經是偏高的數字。</p>
+  </div>
+  <div class="finding">
+    <h3><span class="badge b-warn">用法</span>實盤不要用 28.8% 或 54%</h3>
+    <p>全期年化被 2020、2023、2025、2026 拉高。2026 年的 +112.87% 還夾著上面那些壞價。手冊與蒙地卡羅給的實盤錨是年化 19%～23%、回撤約 -35%～-40%。</p>
+  </div>
+
+  <h2>這次怎麼跑</h2>
+  <p>審查包裡的個股價只從 2021-01-04 開始，所以另外抓了公開資料，接上同一套 <code>v43_engine.py</code>：8 檔、開口上限 7%、F8 權重 0.20、本金 300 萬。2006–2007 只做暖機，評估從 2008-01-02 起。12 月 11 日那根是下載完才出現在 Yahoo，這次沒算進去。</p>
+  <p class="note">處置股沿用審查包 2007 至 2026-11-27 的公告。大盤報酬指數用種子檔，最後幾個交易日才用加權指數的漲跌接上。這不是 Bo 桌上那份 <code>quarterly_opm_unified</code> 研究庫，證書附的重跑報告也不在審查包裡。</p>
+
+  <footer>
+    Zero-XBRL V2 公開資料回測 · 2026-12-12 台北 · 研究紀錄，不是下單依據
+  </footer>
+</div>
+</body>
+</html>
