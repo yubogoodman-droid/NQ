@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Zero-XBRL V2 實盤包獨立審查總結</title>
+<style>
+  :root {
+    --bg: #f4f1ea;
+    --ink: #1c1915;
+    --muted: #5c564c;
+    --line: #e2dbd0;
+    --card: #fffdf9;
+    --p0: #9f2d2d;
+    --p0-bg: #fdecec;
+    --p1: #8a5a12;
+    --p1-bg: #fbf3e4;
+    --p2: #3d5270;
+    --p2-bg: #eef3f8;
+    --ok: #1f6b45;
+    --ok-bg: #e8f6ee;
+    --part: #8a5a12;
+    --part-bg: #fbf3e4;
+    --accent: #1f3d34;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font: 16px/1.65 "Iowan Old Style", "Palatino Linotype", Palatino, "Songti TC", "Noto Serif CJK TC", serif;
+  }
+  .wrap { max-width: 980px; margin: 0 auto; padding: 40px 22px 72px; }
+  header.top {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 22px;
+    margin-bottom: 28px;
+  }
+  .kicker {
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 12px;
+    color: var(--muted);
+    margin: 0 0 8px;
+  }
+  h1 { font-size: 34px; line-height: 1.25; margin: 0 0 8px; font-weight: 650; }
+  .meta { color: var(--muted); font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 13px; }
+  h2 {
+    font-size: 22px;
+    margin: 36px 0 12px;
+    font-weight: 650;
+  }
+  h3 { font-size: 17px; margin: 0 0 6px; }
+  p { margin: 0 0 12px; }
+  .verdict {
+    background: var(--accent);
+    color: #f7f3ea;
+    border-radius: 16px;
+    padding: 22px 24px;
+    margin: 8px 0 18px;
+  }
+  .verdict strong { color: #fff; }
+  .verdict p:last-child { margin-bottom: 0; }
+  .fatal {
+    background: var(--p0-bg);
+    border-left: 4px solid var(--p0);
+    border-radius: 0 12px 12px 0;
+    padding: 14px 16px;
+    margin: 0 0 18px;
+  }
+  .grid { display: grid; gap: 12px; }
+  .cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 14px 0 8px; }
+  .stat {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+  }
+  .stat b { display: block; font-size: 22px; line-height: 1.2; }
+  .stat span { color: var(--muted); font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 12px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    overflow: hidden;
+    font-size: 14.5px;
+  }
+  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th {
+    background: #efeae2;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 12px;
+    letter-spacing: .04em;
+    font-weight: 650;
+  }
+  tr:last-child td { border-bottom: 0; }
+  code, .path {
+    font-family: "SF Mono", ui-monospace, Menlo, Consolas, monospace;
+    font-size: .86em;
+    background: #efeae2;
+    padding: 0 4px;
+    border-radius: 4px;
+  }
+  .badge {
+    display: inline-block;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .02em;
+    padding: 2px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .b-ok { background: var(--ok-bg); color: var(--ok); }
+  .b-part { background: var(--part-bg); color: var(--part); }
+  .b-p0 { background: var(--p0-bg); color: var(--p0); }
+  .b-p1 { background: var(--p1-bg); color: var(--p1); }
+  .b-p2 { background: var(--p2-bg); color: var(--p2); }
+  .finding {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 14px 16px;
+    margin: 0 0 10px;
+  }
+  .finding .badge { margin-right: 6px; }
+  ol.fix { margin: 8px 0 0; padding-left: 1.2em; }
+  ol.fix li { margin: 0 0 8px; }
+  .note { color: var(--muted); font-size: 14px; }
+  footer {
+    margin-top: 36px;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 13px;
+    font-family: "Avenir Next", "Segoe UI", sans-serif;
+  }
+  @media (max-width: 760px) {
+    h1 { font-size: 28px; }
+    .cards { grid-template-columns: 1fr; }
+    table { display: block; overflow-x: auto; }
+  }
+  @media print {
+    body { background: #fff; }
+    .wrap { max-width: none; padding: 0; }
+    .verdict, .finding, .stat, table { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="kicker">Independent audit · Zero-XBRL V2</p>
+    <h1>實盤推播包＋倉位試算器<br>獨立審查總結</h1>
+    <p class="meta">審查日 2026-12-11（台北） · 對象 nas_zeroxbrl_v2_live_audit_package · 只讀審查，未改 repo、未開 PR</p>
+  </header>
+
+  <section class="verdict">
+    <p><strong>總評：可以當「只發訊號、不自動下單」的候選，還不能當成 19 年認證已在本機重現、可無保留上線的版本。</strong></p>
+    <p>二審列出的多數程式修補已經在這份碼裡。沒有券商下單程式，也沒有打包進去的金鑰。<code>nas_daemon.py</code> 與 <code>src/nas_daemon.py</code> 位元組一致。</p>
+  </section>
+
+  <div class="fatal">
+    <strong>最致命、仍會漏賣：</strong>
+    換股日若使用者真實庫存與模型影子帳本不一致，Telegram「先賣出」仍不會列出那些股票。網頁有紅色提醒與一鍵改賣，但換股／重返年線日預設仍是「保留帳上」。
+  </div>
+
+  <div class="cards">
+    <div class="stat"><b>只發訊號</b><span>無自動下單、無 .env 私鑰</span></div>
+    <div class="stat"><b>股價自 2021 起</b><span>無法從本包重跑 2008 起的 19 年倍數</span></div>
+    <div class="stat"><b>Node 已實測</b><span>P0-1／P0-2 保護／P0-4 卡片／P1-3 自訂限價</span></div>
+  </div>
+
+  <h2>二審清單對照</h2>
+  <table>
+    <thead>
+      <tr><th>項目</th><th>狀態</th><th>位置與結論</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>P0-1 已記帳舊戶、上月放棄的 HOLD 被藏起來</td>
+        <td><span class="badge b-ok">已修復</span></td>
+        <td><code>web_pos_calc/index.html</code> 2663–2664 把已確認、不在帳上的股票視為 0 股；2869–2871 在持股 0、目標 &gt; 0 時出買進票。Node 實跑通過。</td>
+      </tr>
+      <tr>
+        <td>P0-2 純現股 REENTRY「暫未賣出」00631L 沒扣資金</td>
+        <td><span class="badge b-ok">已修復</span></td>
+        <td>同檔 2743–2751 會計入未賣的 00631L。Node：30,000 股 × 封包價 9.4 = 鎖住 282,000；勾未賣後流出從 1,067,234 降到 784,881。</td>
+      </tr>
+      <tr>
+        <td>P0-3 增量 OPM 未截斷，state 殘留極端值</td>
+        <td><span class="badge b-ok">已修復</span></td>
+        <td><code>src/market_sync_v43.py</code> 2052、2075、3897 皆 clip 到 [−5, +5]。<code>sync_incremental_state.json</code> 的 1,944 格沒有 |OPM| &gt; 5。種子季報剩 3 格（下市股 2841、2443）。</td>
+      </tr>
+      <tr>
+        <td>P0-4 影子帳本 vs 尾盤／隔日補買，孤兒股無賣單</td>
+        <td><span class="badge b-part">部分修復</span></td>
+        <td>網頁 3767–3799 有紅字與一鍵改賣。3764 只有破年線日預設清倉。引擎 1210–1217 仍用開盤 &lt; +7% 決定買沒買到；6127 換股日忽略實際庫存；6173 只賣影子帳本裡的股票。</td>
+      </tr>
+      <tr>
+        <td>P1-1 健康告警鍵名全錯</td>
+        <td><span class="badge b-ok">已修復</span></td>
+        <td><code>src/run_v43_push.py</code> 1328–1387 同時認新舊鍵，休市檔指向 <code>custom_holidays.txt</code>。test_4 通過。</td>
+      </tr>
+      <tr>
+        <td>P1-2 發送前就寫死換股完成日</td>
+        <td><span class="badge b-ok">已修復</span></td>
+        <td>2342 先快照，2436 成功後才提交；2415–2420 確定沒送到就還原。逾時且不確定是否送到時維持 uncertain_error，需 <code>--force-resend</code>。</td>
+      </tr>
+      <tr>
+        <td>P1-3 自訂限價被 +7% 夾死</td>
+        <td><span class="badge b-part">部分修復</span></td>
+        <td>1724：有填自訂限價就用該價。沒填仍用 max(參考價, +7%)。300 萬範例最壞流出 2,998,123，平盤成交仍會留下現金。預設開關沒做。</td>
+      </tr>
+      <tr>
+        <td>P1-4 訊號 JSON 非原子寫入</td>
+        <td><span class="badge b-ok">已修復</span></td>
+        <td><code>run_v43_push.py</code> 2198 改走原子寫入。README 已寫首次先 dry-run。</td>
+      </tr>
+      <tr>
+        <td>P2-1 三處文案矛盾</td>
+        <td><span class="badge b-ok">已修復</span></td>
+        <td>網頁 3684、引擎 6715、排程來源 1543 已對齊。</td>
+      </tr>
+      <tr>
+        <td>P2-2 失敗不重試、.env 說明不足</td>
+        <td><span class="badge b-part">部分修復</span></td>
+        <td><code>nas_daemon.py</code> 443–465 有寬限窗重試，README 有重建容器與股票池說明。寬限窗結束的靜默略過見下方新發現。</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <h2>新發現</h2>
+
+  <article class="finding">
+    <h3><span class="badge b-p1">P1</span>寬限窗一過，失敗時段會被靜默標成已跑完</h3>
+    <p><code>nas_daemon.py</code> 446–452：第一次失敗若看起來還重試得及，就不發 Telegram。466–470：下一輪若已超出寬限（08:32 槽只到 08:54，任務逾時預設 900 秒），直接把該槽寫進已執行，重試與告警都沒有。NAS 若在 08:45 才起來且同步失敗，早盤處置／除權息覆核會整段消失。</p>
+  </article>
+
+  <article class="finding">
+    <h3><span class="badge b-p1">P1</span>減資、分割日的日 K 混用舊價與新價</h3>
+    <p>種子近 252 日有 14 檔單日收盤波動超過 25%。例如 <code>7780</code> 在 2026-01-08 開盤約 17.3、收盤仍約 171.9，隔日收到約 17.5；<code>6949</code> 在 2026-09-01 開盤 74.5、最低／收盤 1490。<code>v43_engine.py</code> 3431–3434 的異常跳動只冷卻 20 日，52 週高與 60 日動能會繼續用這段錯價。<code>6949</code> 近 20 日成交額約 2.56 億，有機會進池。</p>
+  </article>
+
+  <article class="finding">
+    <h3><span class="badge b-p1">P1</span>19 年證書不能從這份 seed_pit 重現</h3>
+    <p>開高低收與成交量都是 1,431 列，日期 2021-01-04 至 2026-11-27。季報從 2019Q1 起。證書窗口是 2008-01-02 至 2026-11-27。引擎 <code>main()</code> 只有 <code>--self-test</code>，包內也沒有當時的重跑報告。網頁曲線終點 112.7 與證書 Exec3＋次日補買 112.6998 一致，但是寫死的數字。增量快取只到 2026-12-03（4 個交易日）。</p>
+  </article>
+
+  <article class="finding">
+    <h3><span class="badge b-p2">P2</span>官方驗證腳本在 Linux 上跑不完前端</h3>
+    <p><code>verify_zeroxbrl_v2_audit.py</code> 第 663 行用 <code>node -e</code> 塞進約 279KB 腳本，超過 Linux 單參數 128KB 上限，<code>test_5</code> 因此中斷。改寫成暫存檔後，語法檢查、7 組示範封包、P0-1、P0-4、P1-3 通過。包內 P0-2 斷言要求鎖住金額 &gt; 50 萬，但範例 00631L 價是 9.4，30,000 股只鎖 282,000，所以這條斷言會紅；保護本身有在扣。頁面要先解鎖才會初始化，官方 DOM 假物件也不夠。</p>
+  </article>
+
+  <article class="finding">
+    <h3><span class="badge b-p2">P2</span>區網試算器的密碼只擋畫面</h3>
+    <p><code>nas_daemon.py</code> 266–277 的 <code>/latest</code> 不驗證就導向帶完整訊號的 <code>/#p=...</code>。密碼 1688 寫在前端，也會出現在開機 Telegram（561 行）。</p>
+  </article>
+
+  <article class="finding">
+    <h3><span class="badge b-p2">P2</span>接縫會改寫整段種子 raw 價</h3>
+    <p>包內沒有 <code>raw_close.parquet</code>，raw 價是 <code>seed_raw_anchor.json</code> 的單一係數乘上調整收盤（<code>market_sync_v43.py</code> 995–1006）。同步時 3368–3371 若重疊到種子日，會把該股種子區間全部改成「調整價 × 新比例」。<code>2431</code> 的係數會從 1.0 變成 1.37，成交額門檻會跟著漂。引擎註解 3617 仍寫開盤濾網 3.5%，常數在 2807 行是 7%，而且用在開盤價，不是下午試撮價。</p>
+  </article>
+
+  <h2>已核對、目前沒有問題的部分</h2>
+  <ul>
+    <li>處置股遮罩（<code>v43_engine.py</code> 359–405）有公告日才生效。</li>
+    <li>季報對齊用法定截止日；早公告不會提前進因子。季報月另有 95% 覆蓋才放行。</li>
+    <li>輸出只有 Telegram 訊號與本機試算器，沒有券商下單 API。</li>
+  </ul>
+
+  <h2>實跑結果</h2>
+  <table>
+    <thead><tr><th>項目</th><th>結果</th></tr></thead>
+    <tbody>
+      <tr><td>test_1 引擎自檢</td><td><span class="badge b-ok">通過</span></td></tr>
+      <tr><td>test_2 OPM 拆單、單位、截斷</td><td><span class="badge b-ok">通過</span> 1,944 格皆在 [−5, +5]</td></tr>
+      <tr><td>test_3 季報 95% 與金控／金融／KY 豁免</td><td><span class="badge b-ok">通過</span></td></tr>
+      <tr><td>test_4 健康告警鍵、發送失敗不鎖死換股</td><td><span class="badge b-ok">通過</span></td></tr>
+      <tr><td>test_5 官方腳本的 Node</td><td><span class="badge b-p0">中斷</span> Argument list too long</td></tr>
+      <tr><td>test_5 改寫成暫存檔後的 Node v22</td><td><span class="badge b-ok">通過</span> 300 萬最壞流出 2,998,123；P0-2 有扣款。官方「&gt; 50 萬」門檻與範例價 9.4 不符</td></tr>
+      <tr><td>test_6 daemon 一致與自檢</td><td><span class="badge b-ok">通過</span></td></tr>
+      <tr><td>test_7 無 .env、證書數字未改</td><td><span class="badge b-ok">通過</span> 112.8187／112.6998／92.5031</td></tr>
+    </tbody>
+  </table>
+  <p class="note">解壓目錄：<span class="path">/tmp/nas_zeroxbrl_v2_audit/nas_zeroxbrl_v2_live_audit_package</span>（四份 zip 含 volume_full.parquet）。</p>
+
+  <h2>修復建議（上線前）</h2>
+  <ol class="fix">
+    <li>換股、重返年線、破年線日，不在本期目標裡的帳上持股預設改為 08:58 賣出，並讓 Telegram「先賣出」用同一份實際庫存。</li>
+    <li><code>nas_daemon.py</code> 466–470：寬限窗結束時若還有未成功的重試，改發一則告警，不要把該槽記成已完成。</li>
+    <li>清掉近一年減資／分割混價（至少 7780、6949、6225、6806），或把異常跳動冷卻拉長到覆蓋 252 日動能窗。</li>
+    <li>19 年數字若要當上線依據，需另附 2008 起的價格與當時的重跑報告。本包只能證明證書檔與網頁文案一致。</li>
+    <li>驗證腳本改為 <code>node 暫存檔</code>，並把 P0-2 改成「鎖住金額 = 股數 × 封包價，且勾未賣後流出下降」。</li>
+  </ol>
+
+  <footer>
+    Zero-XBRL V2 live audit · 2026-12-11 台北 · 本頁為審查結論，不是交易建議。
+  </footer>
+</div>
+</body>
+</html>
