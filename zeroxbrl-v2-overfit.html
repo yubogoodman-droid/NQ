@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Zero-XBRL V2 過擬合與回測</title>
+<title>Zero-XBRL V2 過擬合檢查（從 2008 起）</title>
 <style>
   :root {
     --bg: #f4f1ea;
@@ -41,6 +41,7 @@
   h3 { font-size: 17px; margin: 0 0 6px; }
   p { margin: 0 0 12px; }
   .meta { color: var(--muted); font-family: "Avenir Next", "Segoe UI", sans-serif; font-size: 13px; }
+  .meta a { margin-right: 14px; }
   a { color: var(--accent); }
   .verdict {
     background: var(--accent);
@@ -69,7 +70,7 @@
     overflow: hidden;
     font-size: 14.5px;
   }
-  th, td { text-align: left; vertical-align: top; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  th, td { text-align: left; vertical-align: top; padding: 8px 12px; border-bottom: 1px solid var(--line); }
   th {
     background: #efeae2;
     font-family: "Avenir Next", "Segoe UI", sans-serif;
@@ -78,7 +79,8 @@
     font-weight: 650;
   }
   tr:last-child td { border-bottom: 0; }
-  td.num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+  td.num, th.num { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+  td.neg { color: var(--bad); }
   .finding {
     background: var(--card);
     border: 1px solid var(--line);
@@ -129,107 +131,136 @@
 <body>
 <div class="wrap">
   <header class="top">
-    <p class="kicker">Overfit check · Zero-XBRL V2</p>
-    <h1>過擬合檢查與近端回測</h1>
-    <p class="meta">2026-12-11（台北） · 引擎 <code>v43_engine.py</code> 開盤漲幅帳本 · 種子股價 2021-01-04 至 2026-11-27 · 本金 300 萬、8 檔、F8 權重 20%、濾網 +7%</p>
-    <p class="meta"><a href="./zeroxbrl-v2-audit.html">上一頁：實盤包審查總結</a></p>
+    <p class="kicker">Overfit check · every window starts 2008-01-02</p>
+    <h1>過擬合檢查，全部從 2008 起算</h1>
+    <p class="meta">2026-12-12（台北） · 同一套公開資料與 <code>v43_engine.py</code> · 起點一律 2008-01-02 · 第一筆持倉 2008-03-26 · 終點 2026-12-10</p>
+    <p class="meta">
+      <a href="./zeroxbrl-v2-audit.html">實盤包審查</a>
+      <a href="./zeroxbrl-v2-2008.html">2008 年起回測總結</a>
+    </p>
   </header>
 
   <section class="verdict">
-    <p><strong>有過擬合跡象，但不是「拿掉因子就沒有超額」。</strong></p>
-    <p>近六年策略 10.51 倍、年化 49.0%，含息大盤 3.16 倍、年化 21.6%。多出來的報酬高度集中在 2023、2025 和 2026。這整段都在原本 19 年證書區間裡，不能當成樣本外驗證。實盤不要用 49% 當預期。</p>
+    <p><strong>同一條從 2008 開始的曲線，終點停在 2020 年是年化 18.9%；算到 2026-12-10 才變成 28.8%。</strong></p>
+    <p>最大回撤在 2012 年底就已經是 -27.7%，後面沒有再加深。F8 開或關，全期年化只差 0.25 個百分點。開口 +7% 和只擋漲停，算到 2020 年是同一組數字；收到 +3.5% 才在後面少一截，2026 年差最多。實盤仍用年化 19%～23%、回撤約 -35%～-40%。</p>
   </section>
 
   <div class="cards">
-    <div class="stat"><b>10.51 倍</b><span>2021–2026-11-27 策略 · 年化 49.0% · 回撤 -20.2%</span></div>
-    <div class="stat"><b>3.16 倍</b><span>同期含息大盤 · 年化 21.6% · 回撤 -28.5%</span></div>
-    <div class="stat"><b>19%～23%</b><span>手冊自己寫的實盤年化錨定，不是這次 49%</span></div>
+    <div class="stat"><b>18.9%</b><span>2008-01-02 至 2020-12-31 · 9.46 倍 · 回撤 -27.69%</span></div>
+    <div class="stat"><b>28.8%</b><span>2008-01-02 至 2026-12-10 · 120.9 倍 · 回撤仍是 -27.69%</span></div>
+    <div class="stat"><b>19%～23%</b><span>手冊的實盤年化錨。接近「算到 2020」那一列，不是 28.8%</span></div>
   </div>
 
-  <h2>回測對照</h2>
+  <h2>起點都是 2008-01-02</h2>
   <table>
     <thead>
-      <tr><th>區間</th><th>策略（F8 20%、+7%）</th><th>拿掉 F8</th><th>含息大盤</th></tr>
+      <tr>
+        <th>終點</th>
+        <th class="num">F8 20%、+7%</th>
+        <th class="num">拿掉 F8</th>
+        <th class="num">F8 20%、+3.5%</th>
+        <th class="num">含息加權</th>
+      </tr>
     </thead>
     <tbody>
       <tr>
-        <td>2021–2026-11-27</td>
-        <td class="num">10.51 倍<br>年化 49.0% · 回撤 -20.2% · 夏普 1.75</td>
-        <td class="num">7.68 倍<br>年化 41.3% · 回撤 -18.2%</td>
-        <td class="num">3.16 倍<br>年化 21.6% · 回撤 -28.5%</td>
+        <td>2012-12-31</td>
+        <td class="num">1.95 倍<br>年化 14.3% · 回撤 -27.7%</td>
+        <td class="num">1.82 倍<br>年化 12.7%</td>
+        <td class="num">1.94 倍<br>年化 14.1%</td>
+        <td class="num">1.10 倍<br>年化 1.9%</td>
       </tr>
       <tr>
-        <td>2021–2023</td>
-        <td class="num">1.87 倍<br>年化 23.3% · 回撤 -16.7%</td>
-        <td class="num">1.89 倍<br>年化 23.8%</td>
-        <td class="num">1.34 倍<br>年化 10.4%</td>
+        <td>2016-12-31</td>
+        <td class="num">3.77 倍<br>年化 15.9% · 回撤 -27.7%</td>
+        <td class="num">3.70 倍<br>年化 15.7%</td>
+        <td class="num">3.81 倍<br>年化 16.0%</td>
+        <td class="num">1.52 倍<br>年化 4.7%</td>
       </tr>
       <tr>
-        <td>2024–2026-11-27</td>
-        <td class="num">5.62 倍<br>年化 81.3% · 回撤 -20.2%</td>
-        <td class="num">4.07 倍<br>年化 62.2%</td>
-        <td class="num">2.36 倍<br>年化 34.5%</td>
+        <td>2020-12-31</td>
+        <td class="num">9.46 倍<br>年化 18.9% · 回撤 -27.7%</td>
+        <td class="num">8.85 倍<br>年化 18.3%</td>
+        <td class="num">8.94 倍<br>年化 18.4%</td>
+        <td class="num">2.83 倍<br>年化 8.3%</td>
       </tr>
       <tr>
-        <td>2025–2026-11-27</td>
-        <td class="num">4.59 倍<br>年化 123%</td>
-        <td class="num">3.42 倍<br>年化 91%</td>
-        <td class="num">1.80 倍<br>年化 36.3%</td>
+        <td>2026-12-10</td>
+        <td class="num">120.9 倍<br>年化 28.8% · 回撤 -27.7%</td>
+        <td class="num">116.5 倍<br>年化 28.6%</td>
+        <td class="num">89.8 倍<br>年化 26.8%</td>
+        <td class="num">8.94 倍<br>年化 12.3%</td>
       </tr>
     </tbody>
   </table>
-  <p class="note">2021 報酬約 0%，因為 52 週與均線還在暖機。下表的 2026 是年初到 11 月 27 日，不是完整一年。</p>
+  <p class="note">只擋漲停、不另設 +7% 時，算到 2020-12-31 與上表第一列完全相同（9.46 倍、年化 18.88%）。算到 2026-12-10 是 120.6 倍、年化 28.79%。2008-01-02 當天有報價的是 1,151 檔，該月有營收的 1,103 檔，2008Q1 有營益率的 1,094 檔。</p>
 
-  <h2>逐年報酬（F8 20%、開盤 +7%）</h2>
+  <h2>逐年，從 2008 開始</h2>
   <table>
     <thead>
-      <tr><th>年</th><th>策略</th><th>拿掉 F8</th><th>濾網改 +3.5%</th></tr>
+      <tr>
+        <th>年</th>
+        <th class="num">+7%、F8</th>
+        <th class="num">拿掉 F8</th>
+        <th class="num">+3.5%、F8</th>
+        <th class="num">含息加權</th>
+      </tr>
     </thead>
     <tbody>
-      <tr><td>2022</td><td class="num">-11.7%</td><td class="num">-10.1%</td><td class="num">-11.7%</td></tr>
-      <tr><td>2023</td><td class="num">+111.5%</td><td class="num">+110.0%</td><td class="num">+110.3%</td></tr>
-      <tr><td>2024</td><td class="num">+22.5%</td><td class="num">+19.0%</td><td class="num">+26.1%</td></tr>
-      <tr><td>2025</td><td class="num">+100.3%</td><td class="num">+79.6%</td><td class="num">+84.6%</td></tr>
-      <tr><td>2026 至 11/27</td><td class="num">+129.2%</td><td class="num">+90.4%</td><td class="num">+75.1%</td></tr>
+      <tr><td>2008</td><td class="num">+4.49%</td><td class="num">+3.47%</td><td class="num">+4.78%</td><td class="num neg">-43.07%</td></tr>
+      <tr><td>2009</td><td class="num">+54.38%</td><td class="num">+53.07%</td><td class="num">+54.01%</td><td class="num">+83.34%</td></tr>
+      <tr><td>2010</td><td class="num">+39.37%</td><td class="num">+35.97%</td><td class="num">+38.36%</td><td class="num">+13.57%</td></tr>
+      <tr><td>2011</td><td class="num neg">-14.51%</td><td class="num neg">-16.81%</td><td class="num neg">-14.62%</td><td class="num neg">-17.98%</td></tr>
+      <tr><td>2012</td><td class="num">+1.46%</td><td class="num">+1.35%</td><td class="num">+1.47%</td><td class="num">+12.94%</td></tr>
+      <tr><td>2013</td><td class="num">+53.69%</td><td class="num">+63.32%</td><td class="num">+53.86%</td><td class="num">+15.14%</td></tr>
+      <tr><td>2014</td><td class="num">+3.83%</td><td class="num">+6.36%</td><td class="num">+4.10%</td><td class="num">+11.39%</td></tr>
+      <tr><td>2015</td><td class="num">+1.03%</td><td class="num">+3.08%</td><td class="num">+2.09%</td><td class="num neg">-6.87%</td></tr>
+      <tr><td>2016</td><td class="num">+20.04%</td><td class="num">+13.71%</td><td class="num">+20.35%</td><td class="num">+15.59%</td></tr>
+      <tr><td>2017</td><td class="num">+32.61%</td><td class="num">+30.47%</td><td class="num">+31.42%</td><td class="num">+19.52%</td></tr>
+      <tr><td>2018</td><td class="num neg">-4.58%</td><td class="num neg">-5.87%</td><td class="num neg">-7.69%</td><td class="num neg">-4.83%</td></tr>
+      <tr><td>2019</td><td class="num">+15.25%</td><td class="num">+13.87%</td><td class="num">+16.72%</td><td class="num">+28.92%</td></tr>
+      <tr><td>2020</td><td class="num">+71.93%</td><td class="num">+71.28%</td><td class="num">+65.88%</td><td class="num">+27.12%</td></tr>
+      <tr><td>2021</td><td class="num">+55.47%</td><td class="num">+60.79%</td><td class="num">+56.22%</td><td class="num">+27.06%</td></tr>
+      <tr><td>2022</td><td class="num neg">-15.06%</td><td class="num neg">-12.99%</td><td class="num neg">-15.04%</td><td class="num neg">-18.68%</td></tr>
+      <tr><td>2023</td><td class="num">+120.39%</td><td class="num">+126.19%</td><td class="num">+120.28%</td><td class="num">+31.48%</td></tr>
+      <tr><td>2024</td><td class="num">+20.72%</td><td class="num">+21.51%</td><td class="num">+23.52%</td><td class="num">+31.73%</td></tr>
+      <tr><td>2025</td><td class="num">+70.86%</td><td class="num">+63.19%</td><td class="num">+62.93%</td><td class="num">+29.47%</td></tr>
+      <tr><td>2026 至 12/10</td><td class="num">+112.87%</td><td class="num">+109.69%</td><td class="num">+70.58%</td><td class="num">+36.43%</td></tr>
     </tbody>
   </table>
 
-  <h2>過擬合看在哪</h2>
+  <h2>從 2008 看，過擬合在哪</h2>
   <article class="finding">
-    <h3><span class="badge b-warn">集中</span>獲利堆在三段</h3>
-    <p>2023、2025、2026 年初至今貢獻了幾乎全部倍數。2022 是 -12%。2024 只有 +22.5%，同期大盤後段其實更強。這不是每年穩定多賺一截。</p>
+    <h3><span class="badge b-warn">終點</span>年化跟著終點往後移</h3>
+    <p>起點固定在 2008-01-02。終點放在 2012、2016、2020、2026-12-10，年化是 14.3%、15.9%、18.9%、28.8%。回撤從 2012 年底起就停在 -27.7%。多出來的年化是後面幾年的上漲，不是更深的風險換來的。</p>
   </article>
   <article class="finding">
-    <h3><span class="badge b-warn">新因子</span>F8 的增量幾乎全在最近這段多頭</h3>
-    <p>2021–2023 加不加 F8，年化都在 23% 左右。2025–2026 才從約 91% 拉到 123%。新加的營益率因子，好處剛好出現在樣本最後、也最熱的兩年。</p>
+    <h3><span class="badge b-ok">F8</span>全期幾乎不加分</h3>
+    <p>拿到 2012 年底，有 F8 是年化 14.3%，拿掉是 12.7%。拿到 2026-12-10，是 28.81% 對 28.56%。120.9 倍和 116.5 倍是同一量級。這次長樣本裡，倍數不是靠 F8 堆出來的。</p>
   </article>
   <article class="finding">
-    <h3><span class="badge b-warn">門檻</span>+7% 濾網也是同一段在貢獻</h3>
-    <p>改成 +3.5% 後，2021–2023 幾乎不變，2026 年初至今從 +129% 掉到 +75%。放寬到只擋漲停，全期仍有年化 48.4%，所以 7% 不是一個孤點尖峰；但較緊的門檻明顯較差，代表 7% 是順著近期飆股留下的。</p>
+    <h3><span class="badge b-warn">門檻</span>+7% 與只擋漲停，算到 2020 年相同</h3>
+    <p>兩條線的逐年報酬到 2024 年都一樣。收到 +3.5% 之後，2020 年從 +71.9% 變成 +65.9%，2026 年到 12 月 10 日從 +112.9% 變成 +70.6%。全期倍數從 120.9 降到 89.8。較緊的濾網是在後期才明顯少賺。</p>
   </article>
   <article class="finding">
-    <h3><span class="badge b-bad">不是樣本外</span>這次回測仍在證書區間裡</h3>
-    <p>證書窗口是 2008 至 2026-11-27。種子股價只從 2021 起，所以 19 年的 112.70 倍這次沒有重跑。近六年全部落在原本那份回測裡，不能用來證明「上線之後還會這樣」。</p>
-  </article>
-  <article class="finding">
-    <h3><span class="badge b-ok">底子還在</span>拿掉 F8 仍明顯贏過大盤</h3>
-    <p>純動能版本全期 7.68 倍、年化 41.3%、回撤 -18.2%，同期大盤 3.16 倍。超額不是只靠 F8 這一個開關。問題是發布用的那組參數，把最近兩年又往上加了一截。</p>
+    <h3><span class="badge b-bad">資料</span>從 2008 起算仍然缺下市股，也有壞價</h3>
+    <p>2008-01-02 有價的 1,151 檔，是還能在 Yahoo 查到、而且活在 2026 年名單裡的公司。157 檔已下市的一檔都沒有。還原價單日漲跌超過 25% 的有 1,165 根，其中 2008 年 200 根。7780、6949、1752 的壞價落在 2025–2026，會進到「算到今天」這一列，不會進到「算到 2020」那一列。</p>
   </article>
 
-  <h2>不要拿這次數字去下單</h2>
+  <h2>實盤用哪一列</h2>
   <table>
-    <thead><tr><th>口徑</th><th>年化</th><th>回撤</th></tr></thead>
+    <thead><tr><th>口徑</th><th class="num">年化</th><th class="num">回撤</th></tr></thead>
     <tbody>
-      <tr><td>這次近六年引擎回測</td><td class="num">49.0%</td><td class="num">-20.2%</td></tr>
-      <tr><td>證書標題（19 年 Exec3＋次日補買）</td><td class="num">28.4%</td><td class="num">-27.6%</td></tr>
-      <tr><td>包內 20 輪參數擾動中位數</td><td class="num">約 24.8%（P10 約 20.4%）</td><td class="num">約 -30.8%</td></tr>
+      <tr><td>2008 起算，終點 2020-12-31</td><td class="num">18.9%</td><td class="num">-27.7%</td></tr>
+      <tr><td>2008 起算，終點 2026-12-10</td><td class="num">28.8%</td><td class="num">-27.7%</td></tr>
+      <tr><td>證書標題（19 年）</td><td class="num">28.4%</td><td class="num">-27.6%</td></tr>
       <tr><td>手冊寫的實盤錨定</td><td class="num">19%～23%</td><td class="num">約 -35%～-40%</td></tr>
     </tbody>
   </table>
-  <p class="note">這次回撤只有 -20%，是因為種子沒有 2011–2013 那段。2025–2026 的超高報酬還混有減資、分割日舊價新價接錯，有被放大的可能。實盤假設用最後一列。</p>
+  <p class="note">下單假設用最後一列。28.8% 要把 2020 年以後整段，連同 Yahoo 壞價，都當成還會重現。</p>
 
   <footer>
-    Zero-XBRL V2 · 2026-12-11 台北 · 本頁是回測診斷，不是交易建議。
+    Zero-XBRL V2 · 2026-12-12 台北 · 每一列的起點都是 2008-01-02 · 研究紀錄，不是交易建議
   </footer>
 </div>
 </body>
