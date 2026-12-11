@@ -1,0 +1,38 @@
+name: Publish Zero-XBRL audit page
+
+on:
+  push:
+    branches:
+      - gh-pages
+    paths:
+      - zeroxbrl-v2-audit.html
+      - .github/workflows/publish-zeroxbrl-audit.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages-zeroxbrl-audit
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stage the audit page as the site root
+        run: |
+          mkdir -p _site
+          cp zeroxbrl-v2-audit.html _site/index.html
+          cp zeroxbrl-v2-audit.html _site/zeroxbrl-v2-audit.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deployment
+        uses: actions/deploy-pages@v4
