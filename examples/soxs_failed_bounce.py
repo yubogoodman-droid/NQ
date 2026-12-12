@@ -77,14 +77,19 @@ def backtest(bars: pd.DataFrame, stops: pd.Series, cost_bps: float = 10) -> pd.D
         else:
             break
         gross = 100 * (1 - price / entry)
+        # 獨立評估能否預警大跌，包含提前出場後的走勢；絕不作為篩選或出場依據。
+        window = slice(i, i + HOLD)
+        low_60m = lows[window][traded[window]].min()
         records.append({
             "entry_time": bars.index[i], "exit_bar": bars.index[j],
             "entry": entry, "stop": stop, "target": target, "exit": price,
             "reason": reason, "gross_pct": gross, "net_pct": gross - cost_bps / 100,
+            "drop_60m_pct": 100 * (1 - low_60m / entry),
         })
         available = j if reason == "時間" else j + 1
     return pd.DataFrame(records, columns=[
-        "entry_time", "exit_bar", "entry", "stop", "target", "exit", "reason", "gross_pct", "net_pct"
+        "entry_time", "exit_bar", "entry", "stop", "target", "exit", "reason",
+        "gross_pct", "net_pct", "drop_60m_pct",
     ])
 
 
@@ -100,6 +105,7 @@ def stats(trades: pd.DataFrame) -> dict:
         "PF": net[net > 0].sum() / loss if loss else np.nan,
         "最大回撤%": (cumulative.cummax().clip(lower=0) - cumulative).max(),
         "3R筆數": (trades.reason == "停利").sum(),
+        "60分曾跌2%占比": 100 * (trades.drop_60m_pct >= 2 - 1e-10).mean(),
     }
 
 

@@ -15,7 +15,8 @@ def failed_bounce():
     # 上一根 5m 收上 MA60，下一根 5m 收回下方，最後一分鐘長黑破低。
     bars.loc[bars.index[399], ["high", "close"]] = [100.6, 100.5]
     bars.loc[bars.index[404], ["low", "close"]] = [99.4, 99.5]
-    bars.loc[bars.index[405], ["high", "low", "close"]] = [100.7, 99.2, 99.3]
+    # 確認棒收破前低，但實體不夠長，不是另一根破位棒。
+    bars.loc[bars.index[405], ["open", "high", "low", "close"]] = [99.5, 100.7, 99.2, 99.3]
     return bars
 
 
@@ -64,6 +65,8 @@ class FailedBounceTests(unittest.TestCase):
         self.assertEqual(trades.exit_bar.tolist(), [bars.index[3], bars.index[65]])
         self.assertAlmostEqual(trades.net_pct.iloc[0], 2.9)
         self.assertAlmostEqual(trades.net_pct.iloc[1], -0.1)
+        self.assertAlmostEqual(trades.drop_60m_pct.iloc[1], 0.0)
+        self.assertAlmostEqual(stats(trades)["60分曾跌2%占比"], 50.0)
 
 
 if __name__ == "__main__":
