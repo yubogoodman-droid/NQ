@@ -34,9 +34,13 @@ def archive(cache: Path, period: pd.Period) -> pd.DataFrame:
     return frame
 
 
-def load_bars(start: pd.Timestamp, end: pd.Timestamp, cache: Path) -> pd.DataFrame:
-    """日期為台北時間、右端不含；月檔依 UTC 切分，額外取前一次 5m 判斷所需歷史。"""
+def load_bars(
+    start: pd.Timestamp, end: pd.Timestamp, cache: Path, *, warmup_hours: int = 0
+) -> pd.DataFrame:
+    """台北時間、右端不含；取足前一次 5m 判斷及高週期完整小時的暖機資料。"""
     first = start.floor("5min") - (max(PERIODS) + 1) * 5 * MINUTE
+    if warmup_hours:
+        first = min(first, start.floor("h") - pd.Timedelta(hours=warmup_hours))
     months = pd.period_range(
         first.tz_convert(None), (end - MINUTE).tz_convert(None), freq="M"
     )

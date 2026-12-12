@@ -4,11 +4,45 @@ import unittest
 import numpy as np
 import pandas as pd
 
-from soxs_multiframe import backtest, five_minute, plans
+from soxs_multiframe import (
+    PRIMARY, backtest, five_minute, higher_filters, higher_timeframes, plans,
+)
 from test_soxs_ma_breakdown import flat_bars
 
 
 class MultiframeTests(unittest.TestCase):
+    def test_higher_bars_only_change_on_their_own_close(self):
+        bars = flat_bars(560)
+        bars.loc[bars.index[479], "close"] = 98
+        bars.loc[bars.index[509], "close"] = 97
+        higher = higher_timeframes(bars)
+        self.assertEqual(higher.h1_close.iloc[479], 100)
+        self.assertEqual(higher.h1_close.iloc[480], 98)
+        self.assertEqual(higher.m15_close.iloc[509], 100)
+        self.assertEqual(higher.m15_close.iloc[510], 97)
+        self.assertEqual(higher.h1_close.iloc[510], 98)
+        self.assertTrue(higher_filters(higher)[PRIMARY].iloc[510])
+        bars.loc[bars.index[510]:, "close"] = 150
+        pd.testing.assert_frame_equal(higher.iloc[:511], higher_timeframes(bars).iloc[:511])
+
+    def test_partial_hour_and_flat_averages_do_not_qualify(self):
+        bars = flat_bars(550).iloc[1:]
+        state = higher_timeframes(bars)
+        self.assertTrue(pd.isna(state.h1_close.iloc[59]))
+        self.assertTrue(pd.isna(state.h1_prev_ma7.iloc[479]))
+        self.assertFalse(higher_filters(state).any().any())
+
+    def test_hourly_slope_is_not_hourly_price_below_average(self):
+        bars = flat_bars(530)
+        bars.loc[bars.index[59], "close"] = 105
+        bars.loc[bars.index[479], "close"] = 102
+        bars.loc[bars.index[494], "close"] = 98
+        gates = higher_filters(higher_timeframes(bars))
+        self.assertTrue(gates["加1小時"].iloc[480])
+        self.assertFalse(gates[PRIMARY].iloc[480])
+        self.assertTrue(gates[PRIMARY].iloc[495])
+        self.assertFalse(gates["雙收低"].iloc[495])
+
     def test_closed_state_persists_but_cover_is_one_open_only(self):
         bars = flat_bars(400)
         bars.loc[bars.index[344], "close"] = 101

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""SOXSUSDT：5 分方向搭配 1 分收斂破位，對照 5 分均線回補與移動停利。"""
+"""SOXSUSDT：1 分收斂破位、5 分方向與回補，對照 15 分與 1 小時趨勢。"""
 from __future__ import annotations
 
 import argparse
@@ -11,6 +11,43 @@ import pandas as pd
 from soxs_failed_bounce import backtest, stats
 from soxs_ma_breakdown import TZ, load_bars, signals
 from soxs_squeeze import squeeze_conditions, without_example
+
+WARMUP_HOURS = 26
+PRIMARY = "四週期共振"
+
+
+def higher_timeframes(bars: pd.DataFrame) -> pd.DataFrame:
+    """完整的 15 分與小時 K，標在可使用的收線時刻。不可用未完的最後一根。"""
+    frames = []
+    for minutes, prefix in ((15, "m15"), (60, "h1")):
+        buckets = bars.close.resample(f"{minutes}min", closed="left", label="right")
+        close = buckets.last().where(buckets.count() == minutes)
+        ma7 = close.rolling(7).mean()
+        frame = pd.DataFrame({
+            "close": close,
+            "ma7": ma7,
+            "prev_ma7": ma7.shift(),
+            "ma25": close.rolling(25).mean(),
+        })
+        frames.append(frame.add_prefix(prefix + "_").reindex(bars.index, method="ffill"))
+    return pd.concat(frames, axis=1)
+
+
+def higher_filters(state: pd.DataFrame) -> pd.DataFrame:
+    """逐一對照高週期條件；缺少所需歷史時，不視為通過。"""
+    below = state.m15_close < state.m15_ma7 - 1e-10
+    down = state.h1_ma7 < state.h1_prev_ma7 - 1e-10
+    hour_below = state.h1_close < state.h1_ma7 - 1e-10
+    not_bullish = (state.h1_close <= state.h1_ma7) | (state.h1_ma7 <= state.h1_prev_ma7)
+    return pd.DataFrame({
+        "加15分": below,
+        "加1小時": down,
+        PRIMARY: below & down,
+        "雙收低": below & hour_below,
+        "過濾強多": (state.m15_close < state.m15_ma25 - 1e-10) & not_bullish,
+        "雙破MA25": (state.m15_close < state.m15_ma25 - 1e-10)
+        & (state.h1_close < state.h1_ma25 - 1e-10),
+    })
 
 
 def five_minute(bars: pd.DataFrame) -> pd.DataFrame:
@@ -59,6 +96,10 @@ def compare(
 ) -> pd.DataFrame:
     five = five_minute(bars)
     stops = plans(bars, five, width_pct)
+    higher = higher_timeframes(bars)
+    for name, keep in higher_filters(higher).items():
+        # 只過濾當下原有訊號，不等高週期確認後追進前一波。
+        stops[name] = stops["五分下彎"].where(keep)
     results = []
     # 沿用收斂版的獨立月結與暖機方式，避免跨越前後段分界。
     for _, part in bars.loc[start:].groupby(pd.Grouper(freq="MS")):
@@ -74,6 +115,8 @@ def compare(
     if not results:
         return pd.DataFrame()
     trades = pd.concat(results, ignore_index=True)
+    for col in higher:
+        trades[f"entry_{col}"] = trades.entry_time.map(higher[col])
     for col in ("last_close", "prev_ma60", "ma60"):
         trades[f"entry_5m_{col}"] = trades.entry_time.map(five[col])
     # 僅開盤回補才附當時可見的收線，避免把棒中停損誤讀為均線出場。
@@ -117,7 +160,8 @@ def main() -> None:
         or args.cost_bps < 0 or args.width_pct <= 0
     ):
         parser.error("日期需正序、成本非負、帶寬為正")
-    trades = compare(load_bars(start, end, args.cache), start, args.cost_bps, args.width_pct)
+    bars = load_bars(start, end, args.cache, warmup_hours=WARMUP_HOURS)
+    trades = compare(bars, start, args.cost_bps, args.width_pct)
     if trades.empty:
         print("此期間沒有符合條件且可完整結算的交易。")
         return
