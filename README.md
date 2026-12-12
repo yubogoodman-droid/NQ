@@ -126,6 +126,32 @@ python3 examples/watch_binance_ribbon.py --backtest 7   # 回測近 7 天（原�
 python3 examples/test_watch_binance_ribbon.py           # 離線單元測試
 ```
 
+## SOXSUSDT 永續：1 分與 5 分全均線下方做空
+
+```bash
+python3 examples/soxs_ma_breakdown.py --csv output/soxs_trades.csv
+python3 examples/soxs_ma_breakdown.py --start 2026-07-18 --end 2026-08-01 --hold 30 --cost-bps 10
+python3 examples/test_soxs_ma_breakdown.py  # 離線測試
+```
+
+從 [幣安 USDⓈ-M 公開月檔](https://data.binance.vision/?prefix=data/futures/um/monthly/klines/SOXSUSDT/1m/) 下載 1 分 K，快取於 `~/.cache/nq/binance`。起日含、迄日不含，皆為台北時間；須有已發布的月檔及至少 1,005 分鐘連續暖機資料。
+
+- `1m`、`5m`：各自的收盤價嚴格低於該週期 SMA 7、14、25、30、60、99、120、200。`both` 每分鐘檢查兩者，5 分只用最近已收完的一根。
+- 每組只在條件由否轉是時觸發。`+low20` 另要求觸發的 1 分收盤跌破之前 20 根 1 分 K 最低價（不含觸發棒）。
+- 次分鐘開盤做空，同組持倉不重疊，固定持有後開盤回補，不設停損停利。進場分鐘零成交則放棄；出場零成交則順延，期末無法平倉不計。按進場名目金額扣來回手續費與滑價合計 0.10%，未計資金費率。`mfe_pct` 為持倉期間最大有利跌幅，不是實現報酬。
+
+2026 年 8～11 月全時段，持有 30 分鐘：
+
+| 觸發 | 筆數 | 扣成本勝率 | 每筆平均淨報酬 | 獲利因子 |
+|---|---:|---:|---:|---:|
+| 1m | 2,644 | 39.8% | −0.075% | 0.809 |
+| 5m | 1,277 | 41.0% | −0.063% | 0.842 |
+| both | 1,609 | 40.5% | −0.061% | 0.842 |
+| 1m+low20 | 1,078 | 41.2% | −0.049% | 0.885 |
+| both+low20 | 498 | 45.0% | +0.033% | 1.089 |
+
+`both` 在 5、15、30、60 分鐘都為負。`both+low20` 只有 30 分鐘為正，拿掉最賺兩筆後每筆平均 −0.007%；另用 7/18～7/31 複驗，56 筆平均 −0.207%。這是比較多組規則後的探索結果，不能當作穩定獲利證據。
+
 ## 快速開始
 
 ```bash
