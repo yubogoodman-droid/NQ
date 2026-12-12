@@ -45,8 +45,11 @@ def load_bars(start: pd.Timestamp, end: pd.Timestamp, cache: Path) -> pd.DataFra
     expected = pd.date_range(first, end, freq="min", inclusive="left")
     if not bars.index.equals(expected):
         raise ValueError("1m K 線缺漏、重複或暖機不足，請確認回測日期及月檔")
-    if (not np.isfinite(bars.values).all() or (bars[["open", "low", "close"]] <= 0).any().any()
-            or (bars.volume < 0).any()):
+    if (
+        not np.isfinite(bars.values).all()
+        or (bars[["open", "low", "close"]] <= 0).any().any()
+        or (bars.volume < 0).any()
+    ):
         raise ValueError("1m K 線價格或交易量異常")
     return bars
 
@@ -80,10 +83,11 @@ def simulate(bars: pd.DataFrame, trigger: pd.Series, hold: int, cost_bps: float)
     """各組獨立，固定名目本金，不加碼；無成交不進，時間到無成交延至下一筆開盤。"""
     opens = bars.open.to_numpy()
     lows = bars.low.to_numpy()
-    traded = np.flatnonzero(bars.volume.to_numpy() > 0)
+    has_trade = bars.volume.to_numpy() > 0
+    traded = np.flatnonzero(has_trade)
     trades = []
     available = 0
-    for i in np.flatnonzero(trigger.to_numpy() & (bars.volume.to_numpy() > 0)):
+    for i in np.flatnonzero(trigger.to_numpy() & has_trade):
         if i < available:
             continue
         pos = traded.searchsorted(i + hold)
@@ -92,14 +96,13 @@ def simulate(bars: pd.DataFrame, trigger: pd.Series, hold: int, cost_bps: float)
         j = traded[pos]
         gross = 100 * (1 - opens[j] / opens[i])
         best = min(lows[i:j].min(), opens[j])
-        trades.append((
-            bars.index[i], bars.index[j], opens[i], opens[j], gross,
-            gross - cost_bps / 100, 100 * (1 - best / opens[i]),
-        ))
+        trades.append(
+            (bars.index[i], bars.index[j], opens[i], opens[j], gross,
+             gross - cost_bps / 100, 100 * (1 - best / opens[i]))
+        )
         available = j
-    return pd.DataFrame(trades, columns=[
-        "entry_time", "exit_time", "entry", "exit", "gross_pct", "net_pct", "mfe_pct"
-    ])
+    columns = ["entry_time", "exit_time", "entry", "exit", "gross_pct", "net_pct", "mfe_pct"]
+    return pd.DataFrame(trades, columns=columns)
 
 
 def summary(trades: pd.DataFrame) -> dict:
