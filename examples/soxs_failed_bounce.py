@@ -67,18 +67,20 @@ def backtest(
                 continue
             if j >= i + HOLD:
                 price, reason = opens[j], "時間"
-            elif opens[j] <= target:
+            elif not trailing and opens[j] <= target:
                 price, reason = target, "停利"
             elif highs[j] >= active_stop:
                 # 跳空不以較好的停損價成交；開盤在區間內但同棒雙觸，先算停損。
                 price = max(opens[j], active_stop)
                 reason = "移動停利" if active_stop < stop else "停損"
-            elif lows[j] <= target:
+            elif not trailing and lows[j] <= target:
                 price, reason = target, "停利"
             else:
                 # 先檢查舊停損，再用已收棒低點收緊；新停損最早下一分鐘生效。
                 if trailing and lows[j] <= round(entry - 2 * risk, 8):
-                    active_stop = min(active_stop, round(lows[j] + 1.5 * risk, 8))
+                    # SOXS 報價單位 0.01；半格向上取整，避免高估空單利潤。
+                    next_stop = np.ceil(round((lows[j] + 1.5 * risk) * 100, 6)) / 100
+                    active_stop = min(active_stop, next_stop)
                 continue
             break
         else:

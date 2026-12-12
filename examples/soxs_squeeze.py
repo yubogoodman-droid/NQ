@@ -12,6 +12,7 @@ from soxs_failed_bounce import backtest, setups, stats
 from soxs_ma_breakdown import TZ, load_bars, signals
 
 EXAMPLE_DAY = pd.Timestamp("2026-10-26", tz=TZ)
+CANDIDATES = ("收斂", "活躍收斂")
 
 
 def retest(seed: pd.Series, rejected: pd.Series) -> pd.Series:
@@ -44,13 +45,18 @@ def squeeze_plans(bars: pd.DataFrame, width_pct: float = 0.30) -> pd.DataFrame:
     return pd.DataFrame(plans)
 
 
+def without_example(trades: pd.DataFrame) -> pd.DataFrame:
+    return trades.loc[
+        trades.entry_time.dt.normalize().ne(EXAMPLE_DAY)
+        & trades.exit_bar.dt.normalize().ne(EXAMPLE_DAY)
+    ]
+
+
 def choose(history: pd.DataFrame) -> str | None:
     """只用過去已結束月份。排除指定個案，避免靠單筆極端行情決定下一個月。"""
-    train = history.loc[
-        history.strategy.str.startswith(("收斂", "活躍收斂"))
-        & history.entry_time.dt.normalize().ne(EXAMPLE_DAY)
-        & history.exit_bar.dt.normalize().ne(EXAMPLE_DAY)
-    ]
+    if history.empty:
+        return None
+    train = without_example(history[history.strategy.str.startswith(CANDIDATES)])
     groups = train.groupby("strategy").net_pct.agg(["count", "mean", "sem"])
     eligible = groups.loc[(groups["count"] >= 25) & (groups["mean"] > 0)]
     if eligible.empty:
@@ -59,30 +65,33 @@ def choose(history: pd.DataFrame) -> str | None:
     return (eligible["mean"] - eligible["sem"]).idxmax()
 
 
-def compare(bars: pd.DataFrame, start: pd.Timestamp, cost_bps: float, width_pct: float):
+def compare(
+    bars: pd.DataFrame, start: pd.Timestamp, cost_bps: float, width_pct: float
+) -> tuple[pd.DataFrame, list[dict]]:
     plans = squeeze_plans(bars, width_pct)
     plans["原續跌確認"] = setups(bars)["續跌確認"]
     results, selections = [], []
     # 每月獨立結算，最後 60 分鐘不開新倉；指標暖機跨月保留。
-    for month, part in bars.loc[start:].groupby(pd.Grouper(freq="MS")):
-        if len(results) >= 3:
-            history = pd.concat(results, ignore_index=True)
-            winner = choose(history) if not history.empty else None
+    months = bars.loc[start:].groupby(pd.Grouper(freq="MS"))
+    for index, (month, part) in enumerate(months):
+        winner = None
+        if index >= 3:
+            if results:
+                winner = choose(pd.concat(results, ignore_index=True))
             selections.append({"month": month.strftime("%Y-%m"), "winner": winner or "空手"})
-        batch = []
         for name, stops in plans.loc[part.index].items():
-            exits = (False, True) if name.startswith(("收斂", "活躍收斂")) else (False,)
+            exits = (False, True) if name.startswith(CANDIDATES) else (False,)
             for trailing in exits:
                 trades = backtest(part, stops, cost_bps, trailing=trailing)
                 label = name + ("移動" if trailing else "3R")
-                batch.append(trades.assign(strategy=label, month=month.strftime("%Y-%m")))
-        results.append(pd.concat(batch, ignore_index=True))
-    combined = pd.concat(results, ignore_index=True)
-    combined["selected"] = False
-    for row in selections:
-        mask = combined.month.eq(row["month"]) & combined.strategy.eq(row["winner"])
-        combined.loc[mask, "selected"] = True
-    return combined, selections
+                if not trades.empty:
+                    results.append(trades.assign(
+                        strategy=label, month=month.strftime("%Y-%m"), selected=label == winner
+                    ))
+    if not results:
+        empty = backtest(bars.iloc[:0], plans["收斂"].iloc[:0])
+        return empty.assign(strategy="", month="", selected=False), selections
+    return pd.concat(results, ignore_index=True), selections
 
 
 def main() -> None:
@@ -95,19 +104,31 @@ def main() -> None:
     parser.add_argument("--csv", type=Path, help="逐筆明細，selected 為當月向前驗證入選交易")
     args = parser.parse_args()
     start, end = (pd.Timestamp(day, tz=TZ) for day in (args.start, args.end))
-    if (start >= end or not np.isfinite([args.cost_bps, args.width_pct]).all()
-            or args.cost_bps < 0 or args.width_pct <= 0):
+    if (
+        start >= end or not np.isfinite([args.cost_bps, args.width_pct]).all()
+        or args.cost_bps < 0 or args.width_pct <= 0
+    ):
         parser.error("日期需正序、成本非負、帶寬為正")
     bars = load_bars(start, end, args.cache)
     trades, selections = compare(bars, start, args.cost_bps, args.width_pct)
     print(f"{start} 至 {end}（不含），來回 {args.cost_bps:g} bps，帶寬 {args.width_pct:g}%")
-    rows = [{"策略": name, **stats(t)} for name, t in trades.groupby("strategy")]
+    rows = []
+    for name, group in trades.groupby("strategy"):
+        row = {"策略": name, **stats(group)}
+        if selections:
+            later = group[group.month >= selections[0]["month"]]
+            row["後段筆數"] = len(later)
+            row["後段平均淨%"] = later.net_pct.mean()
+            row["後段排除案例淨%"] = without_example(later).net_pct.mean()
+        rows.append(row)
     selected = trades[trades.selected]
     for row in selections:
         part = selected[selected.month == row["month"]]
         rows.append({"策略": f"{row['month']} {row['winner']}", **stats(part)})
     if selections:
         rows.append({"策略": "向前驗證合計", **stats(selected)})
+    if trades.empty:
+        print("此期間沒有符合條件且可完整結算的交易。")
     with pd.option_context("display.unicode.east_asian_width", True):
         print(pd.DataFrame(rows).to_string(index=False, float_format="{:.3f}".format))
     if args.csv:
