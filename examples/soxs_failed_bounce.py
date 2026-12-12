@@ -42,7 +42,9 @@ def setups(bars: pd.DataFrame) -> pd.DataFrame:
     })
 
 
-def backtest(bars: pd.DataFrame, stops: pd.Series, cost_bps: float = 10) -> pd.DataFrame:
+def backtest(
+    bars: pd.DataFrame, stops: pd.Series, cost_bps: float = 10, *, trailing: bool = False
+) -> pd.DataFrame:
     """固定名目金額、單筆持倉。出場時間標記成交所在的 1 分 K 開盤時間。"""
     opens, highs, lows = (bars[col].to_numpy() for col in ("open", "high", "low"))
     traded = bars.volume.to_numpy() > 0
@@ -58,7 +60,8 @@ def backtest(bars: pd.DataFrame, stops: pd.Series, cost_bps: float = 10) -> pd.D
         risk = stop - entry
         if not 0.004 - 1e-10 <= risk / entry <= 0.015 + 1e-10:
             continue
-        target = round(entry - 3 * risk, 8)
+        target = np.nan if trailing else round(entry - 3 * risk, 8)
+        active_stop = stop
         for j in range(i, len(bars)):
             if not traded[j]:
                 continue
@@ -66,12 +69,16 @@ def backtest(bars: pd.DataFrame, stops: pd.Series, cost_bps: float = 10) -> pd.D
                 price, reason = opens[j], "時間"
             elif opens[j] <= target:
                 price, reason = target, "停利"
-            elif highs[j] >= stop:
+            elif highs[j] >= active_stop:
                 # 跳空不以較好的停損價成交；開盤在區間內但同棒雙觸，先算停損。
-                price, reason = max(opens[j], stop), "停損"
+                price = max(opens[j], active_stop)
+                reason = "移動停利" if active_stop < stop else "停損"
             elif lows[j] <= target:
                 price, reason = target, "停利"
             else:
+                # 先檢查舊停損，再用已收棒低點收緊；新停損最早下一分鐘生效。
+                if trailing and lows[j] <= round(entry - 2 * risk, 8):
+                    active_stop = min(active_stop, round(lows[j] + 1.5 * risk, 8))
                 continue
             break
         else:
