@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0c1016">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 46 46'%3E%3Crect width='46' height='46' rx='12' fill='%23183831'/%3E%3Cpath fill='%2348dbb1' d='M11 13h6v13h-6zm9 6h6v12h-6zm9-8h6v11h-6z'/%3E%3C/svg%3E">
 <title>SOXLUSDT 起跌回測｜交易圖表</title>
 <style>
 :root{color-scheme:dark;--page:#0c1016;--panel:#141a22;--line:#27313d;--soft:#9baaba;--text:#eef3fa;--mint:#48dbb1;--red:#ff7282;--blue:#68aaff;--amber:#f7bc60;--violet:#b59aff}
@@ -124,7 +125,7 @@ body:has(dialog[open]){overflow:hidden}
   .listHead{padding:10px 13px}.tabs{margin-top:8px}.trade{padding:11px 15px}
   #large{padding:9px}#large h2{font-size:15px}.zoomButtons{gap:2px}.zoomButtons button{width:31px}
 }
-@media(max-width:370px){.detailTop .num{display:none}.facts span{font-size:10px}.stat{padding:0 7px}.stat strong{font-size:18px}.logo{display:none}}
+@media(max-width:370px){.tradeHeading,.detailTop{gap:4px}.detailTop h2{font-size:13px}.result{font-size:16px}.facts span{font-size:10px}.stat{padding:0 7px}.stat strong{font-size:18px}.logo{display:none}}
 </style>
 </head>
 <body>
@@ -391,7 +392,7 @@ function drawLarge() {
   $('bigChart').style.width=(zoom*100)+'%';
   $('minus').disabled=zoom===1;$('plus').disabled=zoom===4;
   chart($('bigChart'),interval);
-  scroller.scrollLeft=(scroller.scrollWidth-scroller.clientWidth)*(interval===1?.68:1);
+  scroller.scrollLeft=scroller.scrollWidth-scroller.clientWidth;
 }
 function selectTrade(t,fromList=false) {
   current=t;
@@ -457,7 +458,7 @@ document.querySelectorAll('.expand').forEach(button=>icon(button,'expand'));
 document.querySelectorAll('[data-size]').forEach(button=>{
   button.onclick=()=>{
     interval=Number(button.dataset.size);
-    zoom=mobile.matches && interval===1?2:1;
+    zoom=1;
     $('large').showModal();drawLarge();
   };
 });
