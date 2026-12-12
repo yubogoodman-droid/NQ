@@ -9,7 +9,7 @@ import numpy as np
 import pandas as pd
 
 from soxs_failed_bounce import backtest, stats
-from soxs_ma_breakdown import TZ, signals, load_bars
+from soxs_ma_breakdown import TZ, load_bars, signals
 from soxs_squeeze import squeeze_conditions, without_example
 
 
@@ -27,8 +27,12 @@ def five_minute(bars: pd.DataFrame) -> pd.DataFrame:
         "tight": width.shift().rolling(6).min() <= 0.01 + 1e-10,
         "spread": (ma[7] < ma[14]) & ((ma[14] - ma[7]).diff() > 1e-10),
     }).reindex(close.index, method="ffill", fill_value=False)
+    state["last_close"] = five.reindex(close.index, method="ffill")
+    state["ma60"] = ma[60].reindex(close.index, method="ffill")
+    state["prev_ma60"] = ma[60].shift().reindex(close.index, method="ffill")
     for n in (7, 14):
         state[f"MA{n}"] = (five >= ma[n] - 1e-10).reindex(close.index, fill_value=False)
+        state[f"line{n}"] = ma[n].reindex(close.index, method="ffill")
     return state
 
 
@@ -50,7 +54,9 @@ def plans(bars: pd.DataFrame, five: pd.DataFrame, width_pct: float) -> pd.DataFr
     return entries.apply(lambda hit: stop.where(hit))
 
 
-def compare(bars: pd.DataFrame, start: pd.Timestamp, cost_bps: float, width_pct: float):
+def compare(
+    bars: pd.DataFrame, start: pd.Timestamp, cost_bps: float, width_pct: float
+) -> pd.DataFrame:
     five = five_minute(bars)
     stops = plans(bars, five, width_pct)
     results = []
@@ -67,7 +73,16 @@ def compare(bars: pd.DataFrame, start: pd.Timestamp, cost_bps: float, width_pct:
                     results.append(trades.assign(setup=entry, cover=exit_rule))
     if not results:
         return pd.DataFrame()
-    return pd.concat(results, ignore_index=True)
+    trades = pd.concat(results, ignore_index=True)
+    for col in ("last_close", "prev_ma60", "ma60"):
+        trades[f"entry_5m_{col}"] = trades.entry_time.map(five[col])
+    # 僅開盤回補才附當時可見的收線，避免把棒中停損誤讀為均線出場。
+    recovered = trades.reason == "均線回補"
+    trades["cover_5m_close"] = trades.exit_bar.map(five.last_close).where(recovered)
+    for n in (7, 14):
+        mask = recovered & trades.cover.eq(f"MA{n}")
+        trades.loc[mask, "cover_5m_ma"] = trades.loc[mask, "exit_bar"].map(five[f"line{n}"])
+    return trades
 
 
 def report(trades: pd.DataFrame, split: pd.Timestamp) -> pd.DataFrame:
