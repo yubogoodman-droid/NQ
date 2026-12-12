@@ -99,6 +99,23 @@ python3 examples/test_tw_1h_reclaim.py
 
 月報預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-1h-reclaim-30d/view.html
 
+## SOXL 1214 一分 K 起跌監看
+
+`examples/watch_soxl_1214.py` 只需 Python 3.10 以上，使用幣安 SOXLUSDT 永續公開行情，不需 API Key。全天監看（不限美股盤前），只在終端機提示，不下單。
+
+```bash
+python3 examples/watch_soxl_1214.py --replay 2026-11-04  # 重播台北日期，需幣安已發布的歷史日檔
+python3 examples/watch_soxl_1214.py --once               # 只看最新已收盤的一根及等待狀態
+python3 examples/watch_soxl_1214.py                      # 持續監看，每分鐘收盤後檢查，Ctrl+C 結束
+python3 examples/test_watch_soxl_1214.py                 # 離線測試
+```
+
+- **預警**：MA7/14/25 最寬差距 ≤ 0.35%，當根最高價觸及或高於三線最高值，收盤低於三線及前 10 根最低價，振幅（高低差／收盤）≥ 0.35%，收在振幅下緣 35%。
+- **確認**：預警後第 1～15 根內，MA7 < MA14 < MA25，收盤跌破前 30 根最低價、收在下緣 35%，量 ≥ 前 20 根均量的 1.8 倍。確認一次即解除預警。
+- **取消／逾期**：先收回三線上方就取消；再次預警重新計時，15 根都沒確認就逾期。只看已收盤的 K，價格與均線用當根收盤，前低、均量不含當根。
+
+例如 2026-11-04（台北時間）19:03 K 預警、19:08 K 取消；19:21 K 收 77.63 再預警，19:31 K 收 77.12、量 2.32 倍，跌破 77.30 確認。K 棒以開盤時間標記，因此後者到 19:32 才能判定。回放是訊號核對，不代表能按收盤價成交或保證獲利。
+
 ## 幣安黏帶三幕 Telegram（活盤優化版）
 
 1 分鐘圖：圓 U 吻上 MA99/120/200 黏帶後放量離開。預設啟用**零未來函數優化濾網**，推播時附上 K 線圖、過高觸價進場價與圓底停損價：
