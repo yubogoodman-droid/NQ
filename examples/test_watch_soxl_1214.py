@@ -1,12 +1,16 @@
 """SOXL 1214 離線測試。"""
 import io
 import json
+import sys
 import unittest
 from contextlib import redirect_stdout
 from decimal import Decimal as D
+from pathlib import Path
 from unittest.mock import patch
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import watch_soxl_1214 as soxl
+from backtest_soxl_1214 import compare
 
 
 def candle(i, high="100.1", low="99.9", close="100", volume="100"):
@@ -23,7 +27,7 @@ def breakdown(i, volume="180"):
 
 class TestDetector(unittest.TestCase):
     def setUp(self):
-        self.detector = soxl.Detector()
+        self.detector = soxl.Detector("raw")
         for i in range(30):
             self.assertIsNone(self.detector.update(candle(i)))
 
@@ -70,7 +74,7 @@ class TestDetector(unittest.TestCase):
         bars = [candle(i) for i in range(60)] + [warning(60), breakdown(61)]
         rows = [[b.start, "100", str(b.high), str(b.low), str(b.close), str(b.volume)] for b in bars]
         out = io.StringIO()
-        detector = soxl.Detector()
+        detector = soxl.Detector("raw")
         with patch.object(soxl, "urlopen", side_effect=lambda *a, **kw: io.StringIO(json.dumps(rows))), \
                 patch.object(soxl.time, "time", side_effect=[61 * 60 + 59, 62 * 60, 62 * 60 + 1]), \
                 redirect_stdout(out):
@@ -80,6 +84,55 @@ class TestDetector(unittest.TestCase):
             soxl.poll(detector)
             soxl.poll(detector)
         self.assertEqual(out.getvalue().count("起跌確認"), 1)
+
+
+class TestHigherTimeframes(unittest.TestCase):
+    def test_exact_close_boundaries_and_unfinished_spike(self):
+        bars = [candle(i) for i in range(239)]
+        bars.append(candle(239, "103", "99", "102"))
+        before = soxl.Context.from_bars(bars[:-1])
+        self.assertFalse(before.passes("15m"))
+        self.assertFalse(before.passes("60m"))
+        at_close = soxl.Context.from_bars(bars)
+        self.assertTrue(at_close.passes("both"))
+        self.assertEqual(at_close.ma14, D(1402) / 14)
+        bars.extend(candle(i, "150", "50", "51") for i in range(240, 254))
+        self.assertEqual(soxl.Context.from_bars(bars[-soxl.CONTEXT_BARS:]), at_close)
+        bars.append(candle(254, "150", "50", "51"))
+        new = soxl.Context.from_bars(bars)
+        self.assertFalse(new.passes("15m"))
+        self.assertEqual(new.range60, at_close.range60)
+
+    def test_thresholds_and_insufficient_history(self):
+        ctx = soxl.Context(D(100), D(100), D("0.02"))
+        for mode in ("15m", "60m", "both"):
+            self.assertFalse(ctx.passes(mode))
+        self.assertIsNone(soxl.Context.from_bars([candle(i) for i in range(209)]))
+        detector = soxl.Detector()
+        for i in range(30):
+            detector.update(candle(i))
+        detector.update(warning(30))
+        self.assertEqual(detector.update(breakdown(31)).kind, "過濾")
+        self.assertIsNone(detector.armed)
+
+    def test_same_signal_filtered_by_hour_only_and_next_open_fill(self):
+        bars = [candle(i, "99.1", "98.9", "99") for i in range(180)]
+        bars.extend(candle(i) for i in range(180, 240))
+        bars.extend([warning(240), breakdown(241)])
+        bars.extend(candle(i) for i in range(242, 271))
+        bars.append(candle(271, "100", "96", "97"))
+        rows = [[b.start, "98", b.high, b.low, b.close, b.volume] for b in bars]
+        results = compare(rows, 240 * soxl.MINUTE, 242 * soxl.MINUTE)
+        for mode in soxl.FILTERS:
+            detector = soxl.Detector(mode)
+            for bar in bars[:242]:
+                signal = detector.update(bar)
+            if mode in ("15m", "raw"):
+                self.assertEqual(signal.kind, "起跌確認")
+                self.assertEqual(results[mode], [(241 * soxl.MINUTE, D(1) / 98 * 100 - D("0.08"))])
+            else:
+                self.assertEqual(signal.kind, "過濾")
+                self.assertEqual(results[mode], [])
 
 
 if __name__ == "__main__":
