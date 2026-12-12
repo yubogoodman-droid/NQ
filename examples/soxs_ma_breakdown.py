@@ -12,8 +12,26 @@ import requests
 
 TZ = "Asia/Taipei"
 PERIODS = (7, 14, 25, 30, 60, 99, 120, 200)
-BASE = "https://data.binance.vision/data/futures/um/monthly/klines/SOXSUSDT/1m"
+BASE = "https://data.binance.vision/data/futures/um"
 MINUTE = pd.Timedelta(minutes=1)
+
+
+def archive(cache: Path, period: pd.Period) -> pd.DataFrame:
+    frequency = "monthly" if period.freqstr == "M" else "daily"
+    path = cache / f"SOXSUSDT-1m-{period}.zip"
+    if not path.exists():
+        url = f"{BASE}/{frequency}/klines/SOXSUSDT/1m/{path.name}"
+        response = requests.get(url, timeout=30)
+        response.raise_for_status()
+        source = io.BytesIO(response.content)
+    else:
+        source = path
+    frame = pd.read_csv(
+        source, compression="zip", usecols=["open_time", "open", "high", "low", "close", "volume"]
+    )
+    if isinstance(source, io.BytesIO):
+        path.write_bytes(source.getvalue())
+    return frame
 
 
 def load_bars(start: pd.Timestamp, end: pd.Timestamp, cache: Path) -> pd.DataFrame:
@@ -25,19 +43,15 @@ def load_bars(start: pd.Timestamp, end: pd.Timestamp, cache: Path) -> pd.DataFra
     cache.mkdir(parents=True, exist_ok=True)
     frames = []
     for month in months:
-        path = cache / f"SOXSUSDT-1m-{month}.zip"
-        if not path.exists():
-            response = requests.get(f"{BASE}/{path.name}", timeout=30)
-            response.raise_for_status()
-            source = io.BytesIO(response.content)
-        else:
-            source = path
-        frame = pd.read_csv(
-            source, compression="zip", usecols=["open_time", "open", "low", "close", "volume"]
-        )
-        if isinstance(source, io.BytesIO):
-            path.write_bytes(source.getvalue())
-        frames.append(frame)
+        try:
+            frames.append(archive(cache, month))
+        except requests.HTTPError as error:
+            if error.response.status_code != 404:
+                raise
+            # 尚未發布整月檔時，只下載回測涵蓋的 UTC 日檔。
+            begin = max(month.start_time, first.tz_convert(None))
+            last = min(month.end_time, (end - MINUTE).tz_convert(None))
+            frames.extend(archive(cache, day) for day in pd.period_range(begin, last, freq="D"))
 
     bars = pd.concat(frames, ignore_index=True)
     bars.index = pd.to_datetime(bars.pop("open_time"), unit="ms", utc=True).dt.tz_convert(TZ)
@@ -47,7 +61,9 @@ def load_bars(start: pd.Timestamp, end: pd.Timestamp, cache: Path) -> pd.DataFra
         raise ValueError("1m K 線缺漏、重複或暖機不足，請確認回測日期及月檔")
     if (
         not np.isfinite(bars.values).all()
-        or (bars[["open", "low", "close"]] <= 0).any().any()
+        or (bars.low <= 0).any()
+        or (bars.low > bars[["open", "close"]].min(axis=1)).any()
+        or (bars.high < bars[["open", "close"]].max(axis=1)).any()
         or (bars.volume < 0).any()
     ):
         raise ValueError("1m K 線價格或交易量異常")
@@ -124,7 +140,7 @@ def summary(trades: pd.DataFrame) -> dict:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--start", default="2026-08-01", help="台北起日（含）")
-    parser.add_argument("--end", default="2026-12-01", help="台北迄日（不含），需有幣安月檔")
+    parser.add_argument("--end", default="2026-12-01", help="台北迄日（不含），需有幣安月檔或日檔")
     parser.add_argument("--hold", nargs="+", type=int, default=[5, 15, 30, 60], help="持有分鐘")
     parser.add_argument("--cost-bps", type=float, default=10, help="來回總成本，10 = 0.10%%")
     parser.add_argument("--cache", type=Path, default=Path.home() / ".cache" / "nq" / "binance")

@@ -2,15 +2,20 @@
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 import pandas as pd
+import requests
 
 from soxs_ma_breakdown import TZ, below_all, load_bars, signals, simulate, summary
 
 
 def flat_bars(count=1020):
     index = pd.date_range("2026-10-01", periods=count, freq="min", tz=TZ)
-    return pd.DataFrame({"open": 100.0, "low": 100.0, "close": 100.0, "volume": 1.0}, index=index)
+    return pd.DataFrame(
+        {"open": 100.0, "high": 100.0, "low": 100.0, "close": 100.0, "volume": 1.0},
+        index=index,
+    )
 
 
 class BreakdownTests(unittest.TestCase):
@@ -75,6 +80,18 @@ class BreakdownTests(unittest.TestCase):
             october.drop(bars.index[500]).to_csv(path, index=False)
             with self.assertRaisesRegex(ValueError, "缺漏"):
                 load_bars(bars.index[1005], bars.index[-1], cache)
+
+    def test_missing_month_falls_back_to_utc_days(self):
+        bars = flat_bars()
+        bars["open_time"] = bars.index.as_unit("ms").asi8
+        missing = requests.Response()
+        missing.status_code = 404
+        with tempfile.TemporaryDirectory() as folder, patch("requests.get", return_value=missing):
+            cache = Path(folder)
+            bars.iloc[:480].to_csv(cache / "SOXSUSDT-1m-2026-09-30.zip", index=False)
+            bars.iloc[480:].to_csv(cache / "SOXSUSDT-1m-2026-10-01.zip", index=False)
+            loaded = load_bars(bars.index[1005], bars.index[-1], cache)
+            self.assertEqual(len(loaded), len(bars) - 1)
 
 
 if __name__ == "__main__":
