@@ -22,8 +22,8 @@ def retest(seed: pd.Series, rejected: pd.Series) -> pd.Series:
     return touch & ~touch.shift().rolling(15).max().eq(1)
 
 
-def squeeze_plans(bars: pd.DataFrame, width_pct: float = 0.30) -> pd.DataFrame:
-    """所有條件都在訊號棒收完才知道，輸出按可進場時間排列的停損價。"""
+def squeeze_conditions(bars: pd.DataFrame, width_pct: float) -> pd.DataFrame:
+    """1 分收斂與波動條件，和 signals 一樣對齊可下單的下一分鐘開盤。"""
     close = bars.close
     averages = pd.DataFrame({n: close.rolling(n).mean() for n in (7, 14, 25, 60)})
     width = (averages.max(axis=1) / averages.min(axis=1) - 1) * 100
@@ -33,15 +33,21 @@ def squeeze_plans(bars: pd.DataFrame, width_pct: float = 0.30) -> pd.DataFrame:
     prior_range = bars.high.rolling(120).max() / bars.low.rolling(120).min() - 1
     active = prior_range.shift() >= 0.02 - 1e-10
     rejected = (bars.high >= averages[7]) & (close < averages[7]) & (close < bars.open)
-    stop = bars.high.rolling(5).max().shift()
+    return pd.DataFrame({
+        "release": tight & falling & widening, "active": active, "rejected": rejected,
+    }).shift(fill_value=False)
 
-    # signals 已標在次根開盤，故其餘條件也先對齊該時刻。
+
+def squeeze_plans(bars: pd.DataFrame, width_pct: float = 0.30) -> pd.DataFrame:
+    """所有條件都在訊號棒收完才知道，輸出按可進場時間排列的停損價。"""
+    one = squeeze_conditions(bars, width_pct)
+    stop = bars.high.rolling(5).max().shift()
     cross = signals(bars)["both+low20"]
-    release = cross & (tight & falling & widening).shift(fill_value=False)
+    release = cross & one.release
     plans = {"全破加破低": stop.where(cross)}
-    for name, seed in (("收斂", release), ("活躍收斂", release & active.shift(fill_value=False))):
+    for name, seed in (("收斂", release), ("活躍收斂", release & one.active)):
         plans[name] = stop.where(seed)
-        plans[name + "回抽"] = stop.where(retest(seed, rejected.shift(fill_value=False)))
+        plans[name + "回抽"] = stop.where(retest(seed, one.rejected))
     return pd.DataFrame(plans)
 
 

@@ -43,9 +43,14 @@ def setups(bars: pd.DataFrame) -> pd.DataFrame:
 
 
 def backtest(
-    bars: pd.DataFrame, stops: pd.Series, cost_bps: float = 10, *, trailing: bool = False
+    bars: pd.DataFrame, stops: pd.Series, cost_bps: float = 10, *,
+    trailing: bool = False, cover: pd.Series | None = None,
 ) -> pd.DataFrame:
     """固定名目金額、單筆持倉。出場時間標記成交所在的 1 分 K 開盤時間。"""
+    if trailing and cover is not None:
+        raise ValueError("移動停利與收線回補只能擇一")
+    fixed = not trailing and cover is None
+    cover_at_open = cover.loc[bars.index].to_numpy() if cover is not None else None
     opens, highs, lows = (bars[col].to_numpy() for col in ("open", "high", "low"))
     traded = bars.volume.to_numpy() > 0
     records = []
@@ -60,20 +65,25 @@ def backtest(
         risk = stop - entry
         if not 0.004 - 1e-10 <= risk / entry <= 0.015 + 1e-10:
             continue
-        target = np.nan if trailing else round(entry - 3 * risk, 8)
+        target = round(entry - 3 * risk, 8) if fixed else np.nan
         active_stop = stop
+        pending_cover = False
         for j in range(i, len(bars)):
+            if j > i and cover_at_open is not None and cover_at_open[j]:
+                pending_cover = True
             if not traded[j]:
                 continue
             if j >= i + HOLD:
                 price, reason = opens[j], "時間"
-            elif not trailing and opens[j] <= target:
+            elif pending_cover:
+                price, reason = opens[j], "均線回補"
+            elif fixed and opens[j] <= target:
                 price, reason = target, "停利"
             elif highs[j] >= active_stop:
                 # 跳空不以較好的停損價成交；開盤在區間內但同棒雙觸，先算停損。
                 price = max(opens[j], active_stop)
                 reason = "移動停利" if active_stop < stop else "停損"
-            elif not trailing and lows[j] <= target:
+            elif fixed and lows[j] <= target:
                 price, reason = target, "停利"
             else:
                 # 先檢查舊停損，再用已收棒低點收緊；新停損最早下一分鐘生效。
@@ -95,7 +105,7 @@ def backtest(
             "reason": reason, "gross_pct": gross, "net_pct": gross - cost_bps / 100,
             "drop_60m_pct": 100 * (1 - low_60m / entry),
         })
-        available = j if reason == "時間" else j + 1
+        available = j if reason in ("時間", "均線回補") else j + 1
     return pd.DataFrame(records, columns=[
         "entry_time", "exit_bar", "entry", "stop", "target", "exit", "reason",
         "gross_pct", "net_pct", "drop_60m_pct",
