@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>V4 回測 2026-11-03～2026-12-02（台北時間）</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif}
+.page{max-width:1040px;margin:0 auto;padding:16px 12px 48px}
+h1{font-size:22px;margin:0 0 8px} h2{font-size:16px;margin:22px 0 8px}
+.muted{color:#8b949e;font-size:13px;line-height:1.65}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:12px 0}
+.card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:10px 12px}
+.card span{color:#8b949e;font-size:12px} .card b{display:block;font-size:20px;margin-top:4px}
+.pnl-win{color:#3ddc68} .pnl-loss{color:#ff7b72}
+ol{color:#c9d1d9;font-size:14px;line-height:1.65}
+code{background:#0d1117;padding:1px 5px;border-radius:4px;color:#79c0ff}
+table{width:100%;border-collapse:collapse;font-size:12.5px;background:#0d1117;border:1px solid #21262d}
+th,td{padding:7px 8px;border-bottom:1px solid #21262d;text-align:left;white-space:nowrap}
+th{background:#161b22;color:#8b949e}
+.tbl{overflow-x:auto}
+img{width:100%;height:auto;border-radius:10px;background:#101814}
+.trade-card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:12px;margin:12px 0}
+.trade-card h3{margin:0 0 6px;font-size:16px}
+</style>
+</head>
+<body>
+<div class="page">
+  <h1>V4 策略回測：2026-11-03 ～ 2026-12-02（台北時間）</h1>
+  <p class="muted">只回測、沒有下單。標的是幣安 USDT 永續，24 小時連續交易，不套用台股 09:00–13:30。data.binance.vision 月檔 2026-10、2026-11，加上 www.binance.com 15m K 線補 2026-12-01 之後已收盤棒；成功 190 檔，略過資料不足 0 檔。實際進場窗：2026-11-03 00:00 ～ 2026-12-02 23:45。K 線最後一根已收盤：2026-12-03 08:45（台北時間）。BTC 同期間漲跌 -22.89%。</p>
+
+  <h2>1. 觸發規則</h2>
+  <ol>
+    <li><b>時間框架</b>：訊號用 15 分 K；結構確認用由 15 分 K 合成的 1 小時與 4 小時均線。只做多。</li>
+    <li><b>標的</b>：回測當下幣安 USDT 永續流動性前 190 檔（排除 USDCUSDT、BTCDOMUSDT）。同幣上一筆還沒出場前不重複進場。</li>
+    <li><b>15 分進場條件</b>（全部要成立，且對齊上一根剛突破）：
+      MA99/120/200 黏度 ≤ 1.5%；六線（7/14/25/99/120/200）黏度 ≤ 1.8%；MA200 近 12 根斜率在 -0.15%～+0.40%；前 20 根箱體振幅 0.8%～4.5%，且低點墊高（近 8 根低點高於更早 16 根低點，前段低點在 MA200 之下）；收盤站上長均帶與近 12 根收盤高、離 MA200 在 +0.05%～+1.8%；MA7 &gt; MA14 ≥ MA25 且 MA7 上升；陽線實體收在振幅上方 65% 以上，實體漲幅 ≥ 0.20%；量 ≥ 1.8 倍 20 均量，且 Vol MA5 &gt; Vol MA10。同一根 ≥ 6 檔，或含過去 30 分鐘合計 ≥ 10 檔一起噴出，整段跳過（不看未來）。</li>
+    <li><b>1 小時條件</b>：價格高於 1H MA7/14/25/99/120/200；1H MA99 ≥ 1H MA200；長均黏度 ≤ 3.5%；1H MA99 近 6 根斜率 ≥ -0.05%；近 6 根低點高於更早 15 根低點；距 1H 近 24 根高點 ≥ 1.1%；離 1H MA25 ≤ 2.5%。</li>
+    <li><b>4 小時與相對強弱</b>：價格 &gt; 4H MA99，且 4H MA25 ≥ 4H MA99；近 3 小時相對 BTC ≥ +0.8%；近 24 小時相對 BTC ≥ 0%。</li>
+    <li><b>成交</b>：上述條件用該根 15 分<b>收盤</b>確認，下一根 15 分<b>開盤價</b>進場。每筆扣 0.12%（雙邊手續費與滑價）。</li>
+    <li><b>停損</b>：初始停損取 min(近段低點×0.998, 長均下緣×0.990)，並夾在進場價下方 1.4%～2.5%。未保本前，15 分收盤跌破停損線才出場；盤中若打到 -1.35R 則硬停損。</li>
+    <li><b>停利</b>：浮盈達 1.3R 把停損推到 +0.30R；持倉最高浮盈達 2.5R 之後，收盤跌破 15 分 MA14 就停利；價格觸及 +5.0R 停利。</li>
+    <li><b>時間出場</b>：最長持有 64 根 15 分 K（約 16 小時）。進場滿 24 根（6 小時）若最高浮盈仍不到 +0.3R 且收盤仍虧損，提前剪枝。資料尾端若不夠 16 小時，用最後一根已收盤價結算並標成「資料截止」。</li>
+  </ol>
+
+  <h2>2. 結果</h2>
+  <div class="cards">
+    <div class="card"><span>交易筆數</span><b>2</b></div>
+    <div class="card"><span>勝率（淨額&gt;0）</span><b>50.0%</b><span>1 勝 / 1 敗</span></div>
+    <div class="card"><span>總報酬（淨，單利加總）</span><b class="pnl-win">+10.12%</b><span>毛額 +10.36%</span></div>
+    <div class="card"><span>總 R（淨）</span><b class="pnl-win">+3.87 R</b></div>
+    <div class="card"><span>平均每筆</span><b>+5.06%</b><span>+1.94 R</span></div>
+    <div class="card"><span>最大單筆虧損</span><b class="pnl-loss">-2.26%</b><span>-1.08 R · NIGHTUSDT</span></div>
+    <div class="card"><span>最大回撤（逐筆淨額累計）</span><b class="pnl-loss">-2.26%</b></div>
+  </div>
+  <p class="muted">15 分突破候選 248 筆，去掉齊插針後 206 筆，通過全部 V4 條件 2 筆，實際進場 2 筆（同幣未平倉擋下 0 筆）。</p>
+  <div class="tbl"><table>
+    <thead><tr><th>#</th><th>進場（台北）</th><th>出場（台北）</th><th>標的</th><th>方向</th><th>進場價</th><th>出場價</th><th>停損價</th><th>淨損益</th><th>淨 R</th><th>出場原因</th></tr></thead>
+    <tbody><tr><td>1</td><td>2026-11-25 09:15</td><td>2026-11-25 10:15</td><td><b>NIGHTUSDT</b></td><td>做多</td><td>0.04903</td><td>0.04798</td><td>0.0480036</td><td class='pnl-loss'><b>-2.26%</b></td><td class='pnl-loss'>-1.08 R</td><td>收盤停損(-1R)</td></tr><tr><td>2</td><td>2026-12-01 02:15</td><td>2026-12-01 13:15</td><td><b>FOLKSUSDT</b></td><td>做多</td><td>2.511</td><td>2.82488</td><td>2.44822</td><td class='pnl-win'><b>+12.38%</b></td><td class='pnl-win'>+4.95 R</td><td>達標停利(+5.0R)</td></tr></tbody>
+  </table></div>
+
+  <h2>3. K 線（進場 ▲、出場 ✕）</h2>
+  <h3>BTC 同期背景</h3>
+  <img src="img/btc_1h_context.png" alt="BTC 1H"/>
+  <article class='trade-card'><h3>#1 NIGHTUSDT 做多 <span class='pnl-loss'>-2.26% (-1.08R)</span></h3><p class='muted'>2026-11-25 09:15 進 0.04903 → 2026-11-25 10:15 出 0.04798 · 收盤停損(-1R)</p><img src='img/m1_01_NIGHTUSDT_20261125_0915.png' alt='NIGHTUSDT'/></article><article class='trade-card'><h3>#2 FOLKSUSDT 做多 <span class='pnl-win'>+12.38% (+4.95R)</span></h3><p class='muted'>2026-12-01 02:15 進 2.511 → 2026-12-01 13:15 出 2.82488 · 達標停利(+5.0R)</p><img src='img/m1_02_FOLKSUSDT_20261201_0215.png' alt='FOLKSUSDT'/></article>
+
+  <h2>4. 結論</h2>
+  <p>這個月淨額 +10.12%（+3.87 R），勝率 50.0%。虧損單合計 -2.26%，主要出在「收盤停損(-1R)」。最大單筆是 NIGHTUSDT 2026-11-25 09:15 的 -2.26%。</p>
+</div>
+</body>
+</html>
