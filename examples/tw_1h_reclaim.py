@@ -13,6 +13,7 @@
   • 破底之後 36 根內，第一根同時 收盤 > MA5 MA10 MA20 → 進場／通知。
 
 --strict 只多一道：進場還要 MA5>MA10>MA20 多頭排列。
+--relative-strength：加權近 5 根漲幅須低於 5%，個股同期報酬不得低於加權。
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from collections import Counter
 from dataclasses import asdict, dataclass
 from datetime import datetime, timedelta
 from html import escape
@@ -80,9 +82,11 @@ class ReclaimParams:
     # 第一根合格突破棒的收盤位置 (close - low) / (high - low) 須 >= min_close_pos；
     # 若留超過 35% 長上影線，視為衝高倒貨，整波放棄不追。0 表示不檢查。
     min_close_pos: float = 0.65
+    relative_strength: bool = False
 
 
 INDEX_SYMBOL = "^TWII"
+INDEX_RET_CEILING = 0.05
 
 
 def loose_params(**overrides: Any) -> ReclaimParams:
@@ -132,6 +136,10 @@ class TradeResult:
     fwd_1d: Optional[float] = None
     fwd_3d: Optional[float] = None
     fwd_5d: Optional[float] = None
+
+    @property
+    def pnl_r(self) -> float:
+        return self.pnl_points / (self.entry_price - self.stop_price)
 
 
 @dataclass
@@ -448,6 +456,33 @@ def summarize_trades(trades: Sequence[TradeResult]) -> dict:
     }
 
 
+def _r_curve(by_exit: Dict[pd.Timestamp, float]) -> tuple[float, float]:
+    total = peak = drawdown = 0.0
+    for ts in sorted(by_exit):
+        total += by_exit[ts]
+        peak = max(peak, total)
+        drawdown = max(drawdown, peak - total)
+    return total, drawdown
+
+
+def summarize_hits(hits: Sequence[TwHit]) -> dict:
+    """同時出場先合併，未平按最後一根估值。另試算同根進場均分 1R，不改交易。"""
+    stats = summarize_trades([h.trade for h in hits])
+    batch_size = Counter(h.df.index[h.trade.entry_idx] for h in hits)
+    by_exit: Dict[pd.Timestamp, float] = {}
+    shared: Dict[pd.Timestamp, float] = {}
+    for hit in hits:
+        entry = hit.df.index[hit.trade.entry_idx]
+        exit_ts = hit.df.index[hit.trade.exit_idx]
+        r = hit.trade.pnl_r
+        by_exit[exit_ts] = by_exit.get(exit_ts, 0.0) + r
+        shared[exit_ts] = shared.get(exit_ts, 0.0) + r / batch_size[entry]
+    total, drawdown = _r_curve(by_exit)
+    stats.update(total_r=total, avg_r=total / len(hits) if hits else 0.0, max_drawdown_r=drawdown)
+    stats["shared_total_r"], stats["shared_drawdown_r"] = _r_curve(shared)
+    return stats
+
+
 def filter_entry_window(df: pd.DataFrame, signals: Sequence[Signal], days: int) -> List[Signal]:
     if not len(df) or days <= 0:
         return list(signals)
@@ -498,18 +533,31 @@ def filter_index_return(
     ret_map: Dict[pd.Timestamp, float],
     min_ret: float,
     funnel: Optional[Dict[str, int]] = None,
+    *,
+    comparison_starts: Optional[Dict[pd.Timestamp, pd.Timestamp]] = None,
 ) -> List[Signal]:
-    """進場那根要對得上加權同一根，且 N 根報酬 >= min_ret。對不到或大盤在跌就丟掉。"""
+    """提供加權的回看起點時，另排除過熱和相對弱勢。個股缺 K 不改用更早的價格。"""
     kept: List[Signal] = []
     for sig in signals:
-        ret = ret_map.get(df.index[sig.entry_idx])
-        if ret is None:
+        ts = df.index[sig.entry_idx]
+        ret = ret_map.get(ts)
+        reject = None
+        if ret is None or not np.isfinite(ret):
+            reject = "index_missing"
+        elif ret < min_ret:
+            reject = "index_down"
+        elif comparison_starts is not None:
+            start = comparison_starts.get(ts)
+            prev = df["Close"].get(start) if start is not None and start < ts else None
+            if ret >= INDEX_RET_CEILING:
+                reject = "index_hot"
+            elif prev is None or not np.isfinite(prev) or prev <= 0:
+                reject = "stock_missing"
+            elif sig.entry_price / prev - 1.0 < ret:
+                reject = "relative_weak"
+        if reject:
             if funnel is not None:
-                funnel["index_missing"] = funnel.get("index_missing", 0) + 1
-            continue
-        if ret < min_ret:
-            if funnel is not None:
-                funnel["index_down"] = funnel.get("index_down", 0) + 1
+                funnel[reject] = funnel.get(reject, 0) + 1
             continue
         kept.append(sig)
     return kept
@@ -552,6 +600,13 @@ def fetch_yahoo_1h(symbol: str, range_: str = "2mo") -> pd.DataFrame:
         f"?interval=60m&range={range_}&includePrePost=false"
     )
     return _chart_payload_to_df(_get_json(url))
+
+
+def backtest_bars(df: pd.DataFrame, end: Optional[str], skip_dates: Optional[Sequence[str]]) -> pd.DataFrame:
+    """保留起日前的均線暖機資料；模擬、期末估值和畫圖都不可讀取截止日後的 K。"""
+    if end and not df.empty:
+        df = df.loc[:end]
+    return drop_skip_dates(df, skip_dates)
 
 
 # ---------------------------------------------------------------------------
@@ -683,7 +738,8 @@ def draw_trade_png(
             fontweight="bold",
         )
     if 0 <= xx < len(window):
-        exit_col = "#00c805" if trade.pnl_points > 0 else "#ff5252"
+        is_open = trade.exit_reason == "open"
+        exit_col = "#79c0ff" if is_open else ("#00c805" if trade.pnl_points > 0 else "#ff5252")
         ax.axvline(xx, color=exit_col, ls=":", lw=0.9)
         ax.scatter(
             [xx],
@@ -696,7 +752,7 @@ def draw_trade_png(
             zorder=6,
         )
         ax.annotate(
-            "出",
+            "估" if is_open else "出",
             (xx, trade.exit_price),
             textcoords="offset points",
             xytext=(0, -14),
@@ -771,6 +827,13 @@ def _fmt_fwd(value: Optional[float]) -> str:
     return f"{value*100:+.2f}%"
 
 
+def _market_rule(params: ReclaimParams) -> str:
+    rule = f"加權近 {params.index_ret_bars} 根報酬 ≥ {params.index_ret_min:.0%}"
+    if params.relative_strength:
+        rule += f" 且 &lt; {INDEX_RET_CEILING:.0%}；個股同期報酬 ≥ 加權（起訖時間須對齊，缺價不進）"
+    return rule + "。"
+
+
 def write_tw_html(
     path: Path,
     hits: List[TwHit],
@@ -779,8 +842,9 @@ def write_tw_html(
     date: str,
     funnel: Optional[Dict[str, int]] = None,
     strict: bool = False,
+    params: Optional[ReclaimParams] = None,
 ) -> Path:
-    stats = summarize_trades([h.trade for h in hits])
+    stats = summarize_hits(hits)
     cards: List[str] = []
     for i, hit in enumerate(hits, 1):
         t = hit.trade
@@ -853,16 +917,20 @@ h1{{font-size:18px;margin:0 0 6px}} .muted{{color:#8b949e;font-size:13px;line-he
 <p class="muted">{escape(period)} · 基準日 {escape(date)} · {len(universe)} 檔 · 成交額末名約 {cutoff:.1f} 億
 <br/>跌破 MA20 後待 6～36 根（不准假站上），深度 ≥ 3.5%，最低點為近 16 根新低，破底與翻上不同根，從低點至少彈 3%，再站回 MA20。
 破底後 36 根內第一根收盤 &gt; MA5 / MA10 / MA20 / MA60 且 K 棒收在當根振幅上緣 ≥ 65% 進場（留長上影倒貨棒整波放棄）。
+{_market_rule(params or loose_params())}
 回測出場：停損在破底低（最多離進場 5%）、停利 0.8R、或 20 根時間停。加總％是各筆報酬相加，不是組合複利。</p>
 <p class="muted">漏斗：跌破 {fun.get('cross_below', 0)} → 成波 {fun.get('wave_ok', 0)} → 進場 {fun.get('entry', 0)}
 · 太短 {fun.get('too_short', 0)} · 不夠深 {fun.get('shallow', 0)} · 非破底 {fun.get('not_16h_low', 0)}
 · 假站過多 {fun.get('too_many_fakes', 0)} · 逾時 {fun.get('timeout', 0)} · 沒站上均線 {fun.get('entry_timeout', 0)}
 · 同根錘 {fun.get('same_bar', 0)} · 彈太弱 {fun.get('weak_bounce', 0)} · 壓在 MA60 下 {fun.get('below_trend_ma', 0)} · 長上影 {fun.get('upper_wick', 0)} · 進場價過高 {fun.get('price_cap', 0)}
 · 大盤在跌 {fun.get('index_down', 0)} · 對不到加權 {fun.get('index_missing', 0)}
+· 加權過熱 {fun.get('index_hot', 0)} · 個股落後 {fun.get('relative_weak', 0)} · 缺基期價 {fun.get('stock_missing', 0)}
 <br/>出場：停利 {reasons.get('target', 0)} · 停損 {reasons.get('stop', 0)} · 時間 {reasons.get('time', 0)} · 未平 {reasons.get('open', 0)}
 · 收盤後 +1d {fwd1} · +3d {fwd3} · +5d {fwd5}</p>
 <div class="cards">
 <div class="card">筆數<b>{stats['count']}</b></div>
+<div class="card">總 R（含未平）<b>{stats['total_r']:+.2f}R</b></div>
+<div class="card">最大回撤<b>{stats['max_drawdown_r']:.2f}R</b></div>
 <div class="card">已平勝率<b>{stats['closed_win_rate']:.1f}%</b></div>
 <div class="card">平均<b class="{'pnl-win' if stats['avg_pct']>=0 else 'pnl-loss'}">{stats['avg_pct']*100:+.2f}%</b></div>
 <div class="card">標的<b>{len({h.row['code'] for h in hits})}</b></div>
@@ -915,7 +983,7 @@ def _params_rules_html(
 本回測模式：{mode}；<code>require_stack={params.require_stack}</code>
 （True 才再要求 MA5&gt;MA10&gt;MA20）。</li>
 <li><b>大盤濾網</b>：進場那根要對上加權 <code>{INDEX_SYMBOL}</code> 同一根 1h。
-過去 {params.index_ret_bars} 根報酬 <code>close / close.shift({params.index_ret_bars}) − 1 ≥ {params.index_ret_min:g}</code> 才留。
+{_market_rule(params)}報酬以兩根收盤價相除減一計算。
 對不到同一根，或加權這段在跌，這筆不進。用的是同一根收盤，沒有看到之後的 K。</li>
 <li><b>進場價</b>：進場那根<strong>收盤價</strong>（<code>Signal.entry_price = close[e]</code>）。</li>
 <li><b>停損</b>：先放在波谷低 <code>wave.trough_low</code>。若進場價 − 停損 ≤ 0，改用進場價 × 0.99。
@@ -944,7 +1012,7 @@ def write_embed_html(
     skip_dates: Optional[Sequence[str]] = None,
     max_price: Optional[float] = None,
 ) -> Path:
-    stats = summarize_trades([h.trade for h in hits])
+    stats = summarize_hits(hits)
     best_hit = max(hits, key=lambda h: h.trade.pnl_pct) if hits else None
     worst_hit = min(hits, key=lambda h: h.trade.pnl_pct) if hits else None
 
@@ -978,6 +1046,7 @@ def write_embed_html(
             "</header>"
             f"<div class='tags'><span class='tag tag-info'>{escape(hit.row['symbol'])}</span>"
             f"<span class='tag'>{escape(t.exit_reason)}</span>"
+            f"<span class='tag'>做多 {t.pnl_r:+.2f}R</span>"
             f"<span class='tag'>深度 {w.depth_pct*100:.1f}%</span>"
             f"<span class='tag'>下面 {w.bars_below} 根</span>"
             f"<span class='tag'>彈 {t.entry_price / w.trough_low * 100 - 100:.1f}%</span></div>"
@@ -1037,19 +1106,23 @@ code{{font-size:12px;background:#0d1117;padding:1px 4px;border-radius:4px}}
 <p class="muted">{escape(period)} · 基準日 {escape(date)} · {len(universe)} 檔 · 成交額末名約 {cutoff:.1f} 億</p>
 <h2>觸發規則（對齊 repo 程式，不是口頭版）</h2>
 {rules}
-<p class="note">報酬未扣手續費與交易稅。圖：橘圈「進」＝進場；綠圈「出」＝獲利出場、紅圈「出」＝虧損出場；粉點＝破底；黃／藍／粉／紫線＝MA5／MA10／MA20／MA60；紅點橫線＝停損；綠點橫線＝停利。</p>
+<p class="note">報酬未扣手續費與交易稅。圖：橘圈「進」＝進場；綠圈「出」＝獲利出場、紅圈「出」＝虧損出場；藍圈「估」＝未平估值；粉點＝破底；黃／藍／粉／紫線＝MA5／MA10／MA20／MA60；紅點橫線＝停損；綠點橫線＝停利。時間是 K 線標籤，進場在該根收盤。</p>
 <h2>回測統計</h2>
 <p class="muted">漏斗：跌破 {fun.get('cross_below', 0)} → 成波 {fun.get('wave_ok', 0)} → 進場 {fun.get('entry', 0)}
 · 太短 {fun.get('too_short', 0)} · 不夠深 {fun.get('shallow', 0)} · 非破底 {fun.get('not_16h_low', 0)}
 · 假站過多 {fun.get('too_many_fakes', 0)} · 逾時 {fun.get('timeout', 0)} · 沒站上均線 {fun.get('entry_timeout', 0)}
 · 同根錘 {fun.get('same_bar', 0)} · 彈太弱 {fun.get('weak_bounce', 0)} · 壓在 MA60 下 {fun.get('below_trend_ma', 0)} · 長上影 {fun.get('upper_wick', 0)} · 進場價過高 {fun.get('price_cap', 0)}
 · 大盤在跌 {fun.get('index_down', 0)} · 對不到加權 {fun.get('index_missing', 0)}
+· 加權過熱 {fun.get('index_hot', 0)} · 個股落後 {fun.get('relative_weak', 0)} · 缺基期價 {fun.get('stock_missing', 0)}
 <br/>出場：停利 {reasons.get('target', 0)} · 停損 {reasons.get('stop', 0)} · 時間 {reasons.get('time', 0)} · 未平 {reasons.get('open', 0)}
 · 收盤後 +1d {fwd1} · +3d {fwd3} · +5d {fwd5}
 <br/>最好一筆：{escape(_hit_label(best_hit))}
 <br/>最差一筆：{escape(_hit_label(worst_hit))}</p>
 <div class="cards">
 <div class="card">訊號數<b>{stats['count']}</b></div>
+<div class="card">總 R（含未平）<b>{stats['total_r']:+.2f}R</b></div>
+<div class="card">平均 R<b>{stats['avg_r']:+.2f}R</b></div>
+<div class="card">最大回撤<b>{stats['max_drawdown_r']:.2f}R</b></div>
 <div class="card">勝率<b>{stats['win_rate']:.1f}%</b></div>
 <div class="card">已平勝率<b>{stats['closed_win_rate']:.1f}%</b></div>
 <div class="card">平均<b class="{'pnl-win' if stats['avg_pct']>=0 else 'pnl-loss'}">{stats['avg_pct']*100:+.2f}%</b></div>
@@ -1058,6 +1131,8 @@ code{{font-size:12px;background:#0d1117;padding:1px 4px;border-radius:4px}}
 <div class="card">最差<b class="pnl-loss">{stats['worst_pct']*100:+.2f}%</b></div>
 <div class="card">標的<b>{len({h.row['code'] for h in hits})}</b></div>
 </div>
+<p class="muted">每筆初始風險為 1R；依出場或期末估值的 K 線時間合併累加，計算峰谷回撤。不是投資組合逐時淨值回撤。
+另試算同一根 K 的進場訊號均分 1R：總計 {stats['shared_total_r']:+.2f}R，最大回撤 {stats['shared_drawdown_r']:.2f}R。這不是全帳戶風險上限。</p>
 </section>
 {''.join(cards) or "<div class='empty'>這段期間沒有破底翻訊號</div>"}
 </div></body></html>
@@ -1083,6 +1158,7 @@ def scan_symbol(
     end: Optional[str] = None,
     skip_dates: Optional[Sequence[str]] = None,
     index_returns: Optional[Dict[pd.Timestamp, float]] = None,
+    index_starts: Optional[Dict[pd.Timestamp, pd.Timestamp]] = None,
 ) -> tuple[List[TwHit], dict]:
     meta = {**row, "bars": 0, "error": "", "n_sig": 0, "n_trade": 0}
     try:
@@ -1090,7 +1166,7 @@ def scan_symbol(
     except Exception as exc:  # noqa: BLE001
         meta["error"] = str(exc)[:80]
         return [], meta
-    df = drop_skip_dates(df, skip_dates)
+    df = backtest_bars(df, end, skip_dates)
     meta["bars"] = int(len(df))
     if len(df) < 40:
         meta["error"] = "too_few_bars"
@@ -1108,8 +1184,13 @@ def scan_symbol(
         if n_hi and funnel is not None:
             funnel["price_cap"] = funnel.get("price_cap", 0) + n_hi
         sigs = [s for s in sigs if s.entry_price < max_price]
-    if params.index_ret_bars > 0 and index_returns is not None:
-        sigs = filter_index_return(df, sigs, index_returns, params.index_ret_min, funnel=funnel)
+    if params.index_ret_bars > 0:
+        if index_returns is None or (params.relative_strength and index_starts is None):
+            raise ValueError("缺少加權指數資料，無法套用大盤濾網")
+        sigs = filter_index_return(
+            df, sigs, index_returns, params.index_ret_min, funnel=funnel,
+            comparison_starts=index_starts if params.relative_strength else None,
+        )
     trades = simulate(df, sigs, params)
     meta["n_sig"] = len(sigs)
     meta["n_trade"] = len(trades)
@@ -1135,6 +1216,8 @@ def dump_hits_json(path: Path, hits: List[TwHit], stats: dict, funnel: dict, ext
                 "target": t.target_price,
                 "pnl": t.pnl_points,
                 "pnl_pct": t.pnl_pct,
+                "pnl_r": t.pnl_r,
+                "direction": "long",
                 "reason": t.exit_reason,
                 "depth_pct": w.depth_pct,
                 "trough": w.trough_low,
@@ -1164,18 +1247,19 @@ def main(argv=None) -> int:
     p.add_argument("--max-price", type=float, default=1000, help="股價達此值以上剔除，預設 1000；0 不過濾")
     p.add_argument("--days", type=int, default=14, help="只統計進場落在最近 N 日的訊號；有 --start/--end 時忽略")
     p.add_argument("--start", default="", help="進場日起 YYYY-MM-DD（含）")
-    p.add_argument("--end", default="", help="進場日迄 YYYY-MM-DD（含）")
+    p.add_argument("--end", default="", help="回測截止日 YYYY-MM-DD（含），未平以當時最後收盤估值")
     p.add_argument("--skip-dates", default="", help="休市日 YYYY-MM-DD，逗號分隔")
     p.add_argument("--range", dest="range_", default="2mo", help="Yahoo 1h 下載區間")
     p.add_argument("--sleep", type=float, default=0.18)
     p.add_argument("--strict", action="store_true", help="不准假站上，進場要 MA5>MA10>MA20")
+    p.add_argument("--relative-strength", action="store_true", help="加權近 5 根漲幅低於 5%% 且個股同期不弱於加權")
     p.add_argument("--pages", action="store_true")
     p.add_argument("--embed", action="store_true", help="單一 HTML 內嵌 K 線圖")
     p.add_argument("--html", default="")
     p.add_argument("--json", dest="json_path", default="")
     args = p.parse_args(argv)
 
-    params = strict_params() if args.strict else loose_params()
+    params = (strict_params if args.strict else loose_params)(relative_strength=args.relative_strength)
     date = resolve_twse_date(args.date or last_tw_session_yyyymmdd())
     pool = 0 if args.limit <= 0 else max(args.limit, args.pool if args.max_price else args.limit)
     start = args.start.strip() or None
@@ -1204,9 +1288,13 @@ def main(argv=None) -> int:
         print("no universe", file=sys.stderr)
         return 1
     index_returns: Optional[Dict[pd.Timestamp, float]] = None
+    index_starts = None
     if params.index_ret_bars > 0:
-        index_df = drop_skip_dates(fetch_yahoo_1h(INDEX_SYMBOL, args.range_), skip_dates)
+        index_df = backtest_bars(fetch_yahoo_1h(INDEX_SYMBOL, args.range_), end, skip_dates)
         index_returns = index_return_map(index_df, params.index_ret_bars)
+        if params.relative_strength:
+            times = index_df.index
+            index_starts = dict(zip(times[params.index_ret_bars:], times))
         if len(index_returns) < params.index_ret_bars:
             print(f"index {INDEX_SYMBOL} too short", file=sys.stderr)
             return 1
@@ -1233,6 +1321,7 @@ def main(argv=None) -> int:
             end=end,
             skip_dates=skip_dates,
             index_returns=index_returns,
+            index_starts=index_starts,
         )
         scanned += 1
         if meta["error"]:
@@ -1244,10 +1333,11 @@ def main(argv=None) -> int:
         time.sleep(max(0.05, args.sleep))
 
     hits.sort(key=lambda h: h.df.index[h.trade.entry_idx])
-    stats = summarize_trades([h.trade for h in hits])
+    stats = summarize_hits(hits)
     print(
         f"done scanned={scanned} errors={errors} trades={stats['count']} "
-        f"WR={stats['win_rate']:.1f}% pnl%={stats['total_pct']*100:+.2f} funnel={funnel}"
+        f"WR={stats['win_rate']:.1f}% pnl%={stats['total_pct']*100:+.2f} "
+        f"R={stats['total_r']:+.2f} DD={stats['max_drawdown_r']:.2f}R funnel={funnel}"
     )
     for i, hit in enumerate(hits, 1):
         t = hit.trade
@@ -1264,6 +1354,8 @@ def main(argv=None) -> int:
         "end": end,
         "skip_dates": skip_dates,
         "strict": args.strict,
+        "relative_strength": args.relative_strength,
+        "index_ret_ceiling": INDEX_RET_CEILING if args.relative_strength else None,
         "range": args.range_,
         "limit": args.limit,
         "max_price": args.max_price,
@@ -1297,7 +1389,7 @@ def main(argv=None) -> int:
                 max_price=args.max_price,
             )
         else:
-            out = write_tw_html(html_path, hits, universe, period_label, date, funnel=funnel, strict=args.strict)
+            out = write_tw_html(html_path, hits, universe, period_label, date, funnel=funnel, strict=args.strict, params=params)
             write_view_html(out)
         print(f"html={out}")
     json_path = Path(args.json_path).resolve() if args.json_path else None

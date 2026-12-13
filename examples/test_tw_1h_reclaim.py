@@ -4,8 +4,10 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from datetime import datetime, timedelta
 from pathlib import Path
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -15,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from tw_1h_reclaim import (  # noqa: E402
     TPE,
+    TwHit,
     detect_signals,
     drop_skip_dates,
     filter_entry_range,
@@ -22,9 +25,11 @@ from tw_1h_reclaim import (  # noqa: E402
     filter_index_return,
     index_return_map,
     loose_params,
+    scan_symbol,
     simulate,
     sma,
     strict_params,
+    summarize_hits,
     summarize_trades,
 )
 
@@ -398,6 +403,57 @@ def test_index_return_filter() -> None:
     assert funnel2["index_missing"] == len(sigs)
 
 
+def test_relative_strength() -> None:
+    closes, lows = valid_closes()
+    df = ohlc_from_close(closes, lows=lows)
+    signals = detect_signals(df)
+    i = signals[0].entry_idx
+    ts, start = df.index[i], df.index[i - 5]
+    stock = df.Close.iloc[i] / df.Close.iloc[i - 5] - 1
+    assert 0 < stock < 0.049
+    funnel = {}
+
+    def select(ret, ref=start):
+        return filter_index_return(df, signals, {ts: ret}, 0, funnel, comparison_starts={ts: ref})
+
+    assert select(0) == select(stock) == signals
+    assert not select(stock + 0.001)
+    assert not select(0.05)
+    assert not select(-0.001)
+    assert not select(0, start - pd.Timedelta(minutes=1))
+    assert funnel == {"relative_weak": 1, "index_hot": 1, "index_down": 1, "stock_missing": 1}
+    assert filter_index_return(df, signals, {ts: 0.05}, 0) == signals
+
+
+def test_cutoff_and_r_curve() -> None:
+    closes, lows = valid_closes()
+    df = ohlc_from_close(closes + [110], lows=lows + [101])
+    sig = detect_signals(df)[0]
+    assert simulate(df, [sig])[0].exit_reason == "target"
+    i = sig.entry_idx
+    ts = df.index[i]
+    with patch("tw_1h_reclaim.fetch_yahoo_1h", return_value=df):
+        hits, _ = scan_symbol(
+            {"symbol": "TEST"}, "6mo", loose_params(relative_strength=True), 0,
+            end=str(ts.date()), index_returns={ts: 0}, index_starts={ts: df.index[i - 5]},
+        )
+    assert len(hits) == 1 and hits[0].trade.exit_reason == "open"
+    assert hits[0].df.index[-1] == df.index[-2]
+    assert hits[0].trade.fwd_3d is None
+    t = hits[0].trade
+    risk = t.entry_price - t.stop_price
+    # 同一根進場三筆，兩筆同時出場 (+0.8, -1)，一筆下一根停損。
+    batch = [
+        TwHit({}, replace(t, pnl_points=r * risk, exit_idx=i + lag), df)
+        for r, lag in [(-1, 2), (0.8, 1), (-1, 1)]
+    ]
+    stats = summarize_hits(batch)
+    assert abs(stats["total_r"] + 1.2) < 1e-9
+    assert abs(stats["max_drawdown_r"] - 1.2) < 1e-9
+    assert abs(stats["shared_drawdown_r"] - 0.4) < 1e-9
+    assert summarize_hits([])["total_r"] == 0
+
+
 def test_upper_wick_rejected() -> None:
     """第一根站上均線卻留長上影線（收在當根振幅下緣），整波放棄不追。"""
     closes, lows = valid_closes()
@@ -440,6 +496,8 @@ def main() -> int:
     test_simulate_stop_and_target()
     test_stop_cap_cuts_wide_trough()
     test_index_return_filter()
+    test_relative_strength()
+    test_cutoff_and_r_curve()
     test_upper_wick_rejected()
     test_filter_entry_window()
     test_filter_entry_range_and_skip()
