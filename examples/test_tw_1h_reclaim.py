@@ -20,11 +20,13 @@ from tw_1h_reclaim import (  # noqa: E402
     TwHit,
     detect_signals,
     drop_skip_dates,
+    entry_day_return,
     filter_entry_range,
     filter_entry_window,
     filter_index_return,
     index_return_map,
     loose_params,
+    pattern_rejection,
     scan_symbol,
     simulate,
     sma,
@@ -425,6 +427,54 @@ def test_relative_strength() -> None:
     assert filter_index_return(df, signals, {ts: 0.05}, 0) == signals
 
 
+def test_tight_pattern() -> None:
+    closes, lows = valid_closes()
+    closes[60:60] = [99, 98, 97]
+    lows[60:60] = [98.5, 97.5, 96.5]
+    df = ohlc_from_close(closes, lows=lows)
+    df.index = session_index(len(df), start="2026-06-01 11:00")
+    sig = detect_signals(df)[0]
+    i = sig.entry_idx
+    assert sig.wave.bars_below == 10
+    # 振幅 3，實體 1；收盤與最高價相等。
+    df.loc[df.index[i], ["Open", "Low", "High"]] = [100, 98, 101]
+    assert pattern_rejection(df, sig) is None
+    short = replace(sig, wave=replace(sig.wave, bars_below=9))
+    assert pattern_rejection(df, short) == "short_base"
+    flat = df.copy()
+    flat.loc[df.index[i - 20], "Close"] = sig.entry_price
+    assert pattern_rejection(flat, sig) == "ma20_not_rising"
+    for prices, expected in (
+        ([96, 92, 102], None),  # 收盤位置剛好 90%
+        ([96, 92, 102.1], "weak_close"),
+        ([101, 101, 101], "weak_close"),
+        ([100.1, 98, 101], "small_body"),
+        ([101.1, 98, 101.1], "small_body"),
+    ):
+        df.loc[df.index[i], ["Open", "Low", "High"]] = prices
+        assert pattern_rejection(df, sig) == expected
+
+    def scan(ret):
+        with patch("tw_1h_reclaim.fetch_yahoo_1h", return_value=df):
+            hits, _ = scan_symbol(
+                {"symbol": "TEST"}, "1y", loose_params(tight_pattern=True), 0,
+                index_returns={ts: ret for ts in df.index},
+                index_starts=dict(zip(df.index[5:], df.index)),
+            )
+        return hits
+
+    # 後一根再強也不補進；單用 --tight-pattern 仍須套用相對強度。
+    df.loc[df.index[i + 1], ["Open", "Low", "High"]] = [101, 101, 101.4]
+    assert not scan(0)
+    df.loc[df.index[i], ["Open", "Low", "High"]] = [100, 98, 101]
+    (hit,) = scan(0)
+    # 進場當日已有多根 K；比較基準須為前一交易日末根，不是前一小時。
+    assert df.index[i].hour > 9
+    prev_day = df.loc[df.index.date < df.index[i].date(), "Close"]
+    assert entry_day_return(hit) == sig.entry_price / prev_day.iloc[-1] - 1
+    assert not scan(0.05)
+
+
 def test_cutoff_and_r_curve() -> None:
     closes, lows = valid_closes()
     df = ohlc_from_close(closes + [110], lows=lows + [101])
@@ -497,6 +547,7 @@ def main() -> int:
     test_stop_cap_cuts_wide_trough()
     test_index_return_filter()
     test_relative_strength()
+    test_tight_pattern()
     test_cutoff_and_r_curve()
     test_upper_wick_rejected()
     test_filter_entry_window()

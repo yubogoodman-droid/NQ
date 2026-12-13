@@ -14,6 +14,7 @@
 
 --strict 只多一道：進場還要 MA5>MA10>MA20 多頭排列。
 --relative-strength：加權近 5 根漲幅須低於 5%，個股同期報酬不得低於加權。
+--tight-pattern：相對強度版再篩選盤底長度、MA20 方向、陽線實體與收盤位置。
 """
 
 from __future__ import annotations
@@ -83,10 +84,18 @@ class ReclaimParams:
     # 若留超過 35% 長上影線，視為衝高倒貨，整波放棄不追。0 表示不檢查。
     min_close_pos: float = 0.65
     relative_strength: bool = False
+    tight_pattern: bool = False
+
+    @property
+    def use_relative_strength(self) -> bool:
+        return self.relative_strength or self.tight_pattern
 
 
 INDEX_SYMBOL = "^TWII"
 INDEX_RET_CEILING = 0.05
+TIGHT_MIN_BELOW = 10
+TIGHT_CLOSE_POS = 0.90
+TIGHT_BODY = 1 / 3
 
 
 def loose_params(**overrides: Any) -> ReclaimParams:
@@ -563,6 +572,23 @@ def filter_index_return(
     return kept
 
 
+def pattern_rejection(df: pd.DataFrame, sig: Signal) -> Optional[str]:
+    """只檢驗原訊號當根，不重找後續進場點。回傳第一個不符原因。"""
+    if sig.wave.bars_below < TIGHT_MIN_BELOW:
+        return "short_base"
+    i = sig.entry_idx
+    # MA20[i] - MA20[i-1] = (close[i] - close[i-20]) / 20。
+    if i < 20 or not (sig.entry_price > df["Close"].iat[i - 20]):
+        return "ma20_not_rising"
+    high, low = df["High"].iat[i], df["Low"].iat[i]
+    span = high - low
+    if not (span > 0 and (sig.entry_price - low) / span >= TIGHT_CLOSE_POS):
+        return "weak_close"
+    if not ((sig.entry_price - df["Open"].iat[i]) / span >= TIGHT_BODY):
+        return "small_body"
+    return None
+
+
 def filter_entry_range(
     df: pd.DataFrame,
     signals: Sequence[Signal],
@@ -829,9 +855,58 @@ def _fmt_fwd(value: Optional[float]) -> str:
 
 def _market_rule(params: ReclaimParams) -> str:
     rule = f"加權近 {params.index_ret_bars} 根報酬 ≥ {params.index_ret_min:.0%}"
-    if params.relative_strength:
+    if params.use_relative_strength:
         rule += f" 且 &lt; {INDEX_RET_CEILING:.0%}；個股同期報酬 ≥ 加權（起訖時間須對齊，缺價不進）"
     return rule + "。"
+
+
+def _pattern_rule(params: ReclaimParams) -> str:
+    if not params.tight_pattern:
+        return ""
+    return (
+        f"型態精選：原訊號還須收盤不高於 MA20 至少 {TIGHT_MIN_BELOW} 根，進場時 MA20 高於前一根，"
+        f"收盤位置 ≥ {TIGHT_CLOSE_POS:.0%}，陽線實體（收盤 − 開盤）≥ 振幅的 1/3。"
+        "無振幅或任一項不符就略過，不追後面的 K。"
+    )
+
+
+def _pattern_counts(params: ReclaimParams, fun: Dict[str, int]) -> str:
+    if not params.tight_pattern:
+        return ""
+    return (
+        f"<br/>型態剔除（只計第一項）：盤底太短 {fun.get('short_base', 0)}"
+        f" · MA20 未上揚 {fun.get('ma20_not_rising', 0)}"
+        f" · 收盤不夠高或無振幅 {fun.get('weak_close', 0)} · 陽線實體不足 {fun.get('small_body', 0)}"
+    )
+
+
+def entry_day_return(hit: TwHit) -> Optional[float]:
+    """進場相對上一個有資料交易日末根收盤的漲幅，並非交易所漲停判定。"""
+    df, trade = hit.df, hit.trade
+    first = df.index.searchsorted(df.index[trade.entry_idx].normalize())
+    if first == 0:
+        return None
+    prev = df["Close"].iat[first - 1]
+    return float(trade.entry_price / prev - 1) if prev > 0 else None
+
+
+def _pattern_tags(hit: TwHit) -> str:
+    df, trade = hit.df, hit.trade
+    i = trade.entry_idx
+    bar = df.iloc[i]
+    span = bar["High"] - bar["Low"]
+    if span <= 0:
+        return ""
+    body = (trade.entry_price - bar["Open"]) / span
+    pos = (trade.entry_price - bar["Low"]) / span
+    tags = (
+        f"<span class='tag'>收盤位置 {pos:.1%}</span>"
+        f"<span class='tag'>陽線實體 {body:.1%}</span>"
+    )
+    change = entry_day_return(hit)
+    if change is not None and change >= 0.095:
+        tags += f"<span class='tag' style='color:#f0c14b'>較前日末根 {change:+.2%}・成交風險</span>"
+    return tags
 
 
 def write_tw_html(
@@ -865,6 +940,7 @@ def write_tw_html(
             f"<div class='card-pnl {cls}'>{t.pnl_pct*100:+.2f}%</div>"
             "</header>"
             f"<div class='tags'><span class='tag tag-info'>{escape(hit.row['symbol'])}</span>"
+            f"{_pattern_tags(hit) if params and params.tight_pattern else ''}"
             f"<span class='tag'>{escape(t.exit_reason)}</span>"
             f"<span class='tag'>深度 {w.depth_pct*100:.1f}%</span>"
             f"<span class='tag'>下面 {w.bars_below} 根</span>"
@@ -883,7 +959,8 @@ def write_tw_html(
         )
 
     cutoff = universe[-1]["amount"] / 1e8 if universe else 0
-    mode = "嚴格" if strict else "元晶型"
+    params = params or loose_params()
+    mode = "型態精選" if params.tight_pattern else ("嚴格" if strict else "元晶型")
     fun = funnel or {}
     fwd1 = _fmt_fwd(stats.get("fwd_1d"))
     fwd3 = _fmt_fwd(stats.get("fwd_3d"))
@@ -917,14 +994,15 @@ h1{{font-size:18px;margin:0 0 6px}} .muted{{color:#8b949e;font-size:13px;line-he
 <p class="muted">{escape(period)} · 基準日 {escape(date)} · {len(universe)} 檔 · 成交額末名約 {cutoff:.1f} 億
 <br/>跌破 MA20 後待 6～36 根（不准假站上），深度 ≥ 3.5%，最低點為近 16 根新低，破底與翻上不同根，從低點至少彈 3%，再站回 MA20。
 破底後 36 根內第一根收盤 &gt; MA5 / MA10 / MA20 / MA60 且 K 棒收在當根振幅上緣 ≥ 65% 進場（留長上影倒貨棒整波放棄）。
-{_market_rule(params or loose_params())}
+{_market_rule(params)}{_pattern_rule(params)}
 回測出場：停損在破底低（最多離進場 5%）、停利 0.8R、或 20 根時間停。加總％是各筆報酬相加，不是組合複利。</p>
-<p class="muted">漏斗：跌破 {fun.get('cross_below', 0)} → 成波 {fun.get('wave_ok', 0)} → 進場 {fun.get('entry', 0)}
+<p class="muted">含暖機資料：跌破 {fun.get('cross_below', 0)} → 成波 {fun.get('wave_ok', 0)} → 候選 {fun.get('entry', 0)}
 · 太短 {fun.get('too_short', 0)} · 不夠深 {fun.get('shallow', 0)} · 非破底 {fun.get('not_16h_low', 0)}
 · 假站過多 {fun.get('too_many_fakes', 0)} · 逾時 {fun.get('timeout', 0)} · 沒站上均線 {fun.get('entry_timeout', 0)}
 · 同根錘 {fun.get('same_bar', 0)} · 彈太弱 {fun.get('weak_bounce', 0)} · 壓在 MA60 下 {fun.get('below_trend_ma', 0)} · 長上影 {fun.get('upper_wick', 0)} · 進場價過高 {fun.get('price_cap', 0)}
 · 大盤在跌 {fun.get('index_down', 0)} · 對不到加權 {fun.get('index_missing', 0)}
 · 加權過熱 {fun.get('index_hot', 0)} · 個股落後 {fun.get('relative_weak', 0)} · 缺基期價 {fun.get('stock_missing', 0)}
+{_pattern_counts(params, fun)}
 <br/>出場：停利 {reasons.get('target', 0)} · 停損 {reasons.get('stop', 0)} · 時間 {reasons.get('time', 0)} · 未平 {reasons.get('open', 0)}
 · 收盤後 +1d {fwd1} · +3d {fwd3} · +5d {fwd5}</p>
 <div class="cards">
@@ -956,7 +1034,7 @@ def _params_rules_html(
 ) -> str:
     skip_txt = "、".join(skip_dates) if skip_dates else "無"
     cap = f"收盤價與進場價均須 &lt; {max_price:g}" if max_price else "不限股價"
-    mode = "嚴格（--strict）" if strict else "元晶型預設（未加 --strict）"
+    mode = "均線多頭排列（--strict）" if strict else "不要求均線多頭排列"
     window = f"{start or '—'} ～ {end or '—'}（含）"
     return f"""
 <ol class="rules">
@@ -985,6 +1063,7 @@ def _params_rules_html(
 <li><b>大盤濾網</b>：進場那根要對上加權 <code>{INDEX_SYMBOL}</code> 同一根 1h。
 {_market_rule(params)}報酬以兩根收盤價相除減一計算。
 對不到同一根，或加權這段在跌，這筆不進。用的是同一根收盤，沒有看到之後的 K。</li>
+{f"<li><b>額外篩選</b>：{_pattern_rule(params)}</li>" if params.tight_pattern else ""}
 <li><b>進場價</b>：進場那根<strong>收盤價</strong>（<code>Signal.entry_price = close[e]</code>）。</li>
 <li><b>停損</b>：先放在波谷低 <code>wave.trough_low</code>。若進場價 − 停損 ≤ 0，改用進場價 × 0.99。
 {("若這樣離進場仍超過 %.0f%%，停損改收在進場價下方 %.0f%%（<code>stop_cap</code>）。" % (params.stop_cap*100, params.stop_cap*100)) if params.stop_cap else "不另收緊。"}
@@ -1047,6 +1126,7 @@ def write_embed_html(
             f"<div class='tags'><span class='tag tag-info'>{escape(hit.row['symbol'])}</span>"
             f"<span class='tag'>{escape(t.exit_reason)}</span>"
             f"<span class='tag'>做多 {t.pnl_r:+.2f}R</span>"
+            f"{_pattern_tags(hit) if params.tight_pattern else ''}"
             f"<span class='tag'>深度 {w.depth_pct*100:.1f}%</span>"
             f"<span class='tag'>下面 {w.bars_below} 根</span>"
             f"<span class='tag'>彈 {t.entry_price / w.trough_low * 100 - 100:.1f}%</span></div>"
@@ -1064,7 +1144,7 @@ def write_embed_html(
         )
 
     cutoff = universe[-1]["amount"] / 1e8 if universe else 0
-    mode = "嚴格" if strict else "元晶型"
+    mode = "型態精選" if params.tight_pattern else ("嚴格" if strict else "元晶型")
     fun = funnel or {}
     fwd1 = _fmt_fwd(stats.get("fwd_1d"))
     fwd3 = _fmt_fwd(stats.get("fwd_3d"))
@@ -1108,12 +1188,13 @@ code{{font-size:12px;background:#0d1117;padding:1px 4px;border-radius:4px}}
 {rules}
 <p class="note">報酬未扣手續費與交易稅。圖：橘圈「進」＝進場；綠圈「出」＝獲利出場、紅圈「出」＝虧損出場；藍圈「估」＝未平估值；粉點＝破底；黃／藍／粉／紫線＝MA5／MA10／MA20／MA60；紅點橫線＝停損；綠點橫線＝停利。時間是 K 線標籤，進場在該根收盤。</p>
 <h2>回測統計</h2>
-<p class="muted">漏斗：跌破 {fun.get('cross_below', 0)} → 成波 {fun.get('wave_ok', 0)} → 進場 {fun.get('entry', 0)}
+<p class="muted">含暖機資料：跌破 {fun.get('cross_below', 0)} → 成波 {fun.get('wave_ok', 0)} → 候選 {fun.get('entry', 0)}
 · 太短 {fun.get('too_short', 0)} · 不夠深 {fun.get('shallow', 0)} · 非破底 {fun.get('not_16h_low', 0)}
 · 假站過多 {fun.get('too_many_fakes', 0)} · 逾時 {fun.get('timeout', 0)} · 沒站上均線 {fun.get('entry_timeout', 0)}
 · 同根錘 {fun.get('same_bar', 0)} · 彈太弱 {fun.get('weak_bounce', 0)} · 壓在 MA60 下 {fun.get('below_trend_ma', 0)} · 長上影 {fun.get('upper_wick', 0)} · 進場價過高 {fun.get('price_cap', 0)}
 · 大盤在跌 {fun.get('index_down', 0)} · 對不到加權 {fun.get('index_missing', 0)}
 · 加權過熱 {fun.get('index_hot', 0)} · 個股落後 {fun.get('relative_weak', 0)} · 缺基期價 {fun.get('stock_missing', 0)}
+{_pattern_counts(params, fun)}
 <br/>出場：停利 {reasons.get('target', 0)} · 停損 {reasons.get('stop', 0)} · 時間 {reasons.get('time', 0)} · 未平 {reasons.get('open', 0)}
 · 收盤後 +1d {fwd1} · +3d {fwd3} · +5d {fwd5}
 <br/>最好一筆：{escape(_hit_label(best_hit))}
@@ -1185,12 +1266,21 @@ def scan_symbol(
             funnel["price_cap"] = funnel.get("price_cap", 0) + n_hi
         sigs = [s for s in sigs if s.entry_price < max_price]
     if params.index_ret_bars > 0:
-        if index_returns is None or (params.relative_strength and index_starts is None):
+        if index_returns is None or (params.use_relative_strength and index_starts is None):
             raise ValueError("缺少加權指數資料，無法套用大盤濾網")
         sigs = filter_index_return(
             df, sigs, index_returns, params.index_ret_min, funnel=funnel,
-            comparison_starts=index_starts if params.relative_strength else None,
+            comparison_starts=index_starts if params.use_relative_strength else None,
         )
+    if params.tight_pattern:
+        kept = []
+        for sig in sigs:
+            reason = pattern_rejection(df, sig)
+            if reason is None:
+                kept.append(sig)
+            elif funnel is not None:
+                funnel[reason] = funnel.get(reason, 0) + 1
+        sigs = kept
     trades = simulate(df, sigs, params)
     meta["n_sig"] = len(sigs)
     meta["n_trade"] = len(trades)
@@ -1253,13 +1343,16 @@ def main(argv=None) -> int:
     p.add_argument("--sleep", type=float, default=0.18)
     p.add_argument("--strict", action="store_true", help="不准假站上，進場要 MA5>MA10>MA20")
     p.add_argument("--relative-strength", action="store_true", help="加權近 5 根漲幅低於 5%% 且個股同期不弱於加權")
+    p.add_argument("--tight-pattern", action="store_true", help="含相對強度，再要求盤底 ≥ 10 根、MA20 上揚、陽線實體 ≥ 1/3、收盤位置 ≥ 90%%")
     p.add_argument("--pages", action="store_true")
     p.add_argument("--embed", action="store_true", help="單一 HTML 內嵌 K 線圖")
     p.add_argument("--html", default="")
     p.add_argument("--json", dest="json_path", default="")
     args = p.parse_args(argv)
 
-    params = (strict_params if args.strict else loose_params)(relative_strength=args.relative_strength)
+    params = (strict_params if args.strict else loose_params)(
+        relative_strength=args.relative_strength, tight_pattern=args.tight_pattern
+    )
     date = resolve_twse_date(args.date or last_tw_session_yyyymmdd())
     pool = 0 if args.limit <= 0 else max(args.limit, args.pool if args.max_price else args.limit)
     start = args.start.strip() or None
@@ -1292,7 +1385,7 @@ def main(argv=None) -> int:
     if params.index_ret_bars > 0:
         index_df = backtest_bars(fetch_yahoo_1h(INDEX_SYMBOL, args.range_), end, skip_dates)
         index_returns = index_return_map(index_df, params.index_ret_bars)
-        if params.relative_strength:
+        if params.use_relative_strength:
             times = index_df.index
             index_starts = dict(zip(times[params.index_ret_bars:], times))
         if len(index_returns) < params.index_ret_bars:
@@ -1354,8 +1447,9 @@ def main(argv=None) -> int:
         "end": end,
         "skip_dates": skip_dates,
         "strict": args.strict,
-        "relative_strength": args.relative_strength,
-        "index_ret_ceiling": INDEX_RET_CEILING if args.relative_strength else None,
+        "relative_strength": params.use_relative_strength,
+        "tight_pattern": params.tight_pattern,
+        "index_ret_ceiling": INDEX_RET_CEILING if params.use_relative_strength else None,
         "range": args.range_,
         "limit": args.limit,
         "max_price": args.max_price,
