@@ -68,7 +68,12 @@ python3 examples/scan_tw_ma_reclaim.py --days 30 --max-price 600 --limit 100 --p
 
 可選 `--relative-strength`：加權近 5 根漲幅達 5% 不追，個股同一段報酬低於加權也不進。以加權第 5 根前和當根的時間對齊個股收盤價，缺基期價就跳過，不追下一根。只改進場篩選，預設仍為原版。`--end` 同時截斷出場、估值與圖表；`--date` 決定固定選股名單，做事前驗證請用區間開始前的交易日。
 
+可選 `--tight-pattern`（型態精選）：自動套用相對強度，再要求盤底有 10～36 根收盤不高於 MA20、訊號當根 MA20 高於前一根、收盤位置 ≥ 90%、陽線實體 ≥ 振幅的 1/3。無振幅或不符就放棄該波，不換下一根，出場不變。跟要求均線多頭排列的 `--strict` 是不同選項。
+
 ```bash
+# 型態精選版；改用 --date 20260902 可用事前已知名單比較
+python3 examples/tw_1h_reclaim.py --date 20261202 --start 2026-09-03 --end 2026-12-02 --range 1y --tight-pattern --embed --html /tmp/reclaim-tight/index.html
+
 # 相對強度版；拿掉 --relative-strength 即可重跑同名單原版
 python3 examples/tw_1h_reclaim.py --date 20261202 --start 2026-09-03 --end 2026-12-02 --range 1y --relative-strength --embed --html /tmp/reclaim-rs/index.html
 
@@ -103,6 +108,8 @@ python3 examples/test_tw_1h_reclaim.py
 8. 同一套規則延長到 2026-09-03 → 12-02（K 線截到 12/02 收盤）：**172 筆、已平勝率 69.5%、總報酬 +208.56%（各筆相加）、總 R +42.03、平均 +1.21%／+0.24R**，最大回撤仍是 11/25 的 16.69R。9 月 +16.19R，10 月 −1.01R，11 月以後和一個月報告同一批交易。預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-1h-reclaim-20260903-1202/view.html
 
 9. [相對強度版比較與 K 線](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-1h-reclaim-20260903-1202-rs/view.html) · [逐筆篩選清單](docs/tw-1h-reclaim-20260903-1202-rs/trades.csv) · [各區間名單、缺 K 與統計](docs/tw-1h-reclaim-20260903-1202-rs/comparison.json)。原三個月固定 12/02 名單，172 → 151 筆，已平勝率 69.5% → 75.2%，總 R +42.03 → +51.82，最大回撤 16.69R → 7.20R。這是事後選股；改用 9/02 名單，總 R +28.51 → +34.91。較早區間 6/01～9/02 用 5/29 名單，總 R +40.51 → +40.13。保留驗證 12/03～12/11 用 12/02 名單，兩版皆 10 停損、1 未平，−10.47R，故不取代預設。各段獨立；未扣成本，每筆初始風險 1R，依同根出場或期末估值合計後計回撤，不是帳戶淨值。另列同根進場均分 1R 的試算，不影響勝率。
+
+10. [型態精選版比較與逐筆 K 線](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-1h-reclaim-20260903-1202-tight/view.html) · [逐筆與剔除原因](docs/tw-1h-reclaim-20260903-1202-tight/trades.csv) · [五組回測與缺 K](docs/tw-1h-reclaim-20260903-1202-tight/comparison.json)。原三個月相對強度版 → 精選版：151 → 47 筆，已平勝率 75.2% → 83.0%，每筆 +0.34R → +0.49R，最大回撤 7.20R → 1.00R，但總 R +51.82 → +23.20。這是事後選股、調參結果；改用 9/02 名單，精選版 44 筆、已平勝率 79.1%、+18.54R。固定規則後另驗證 2/02～5/29，精選版 64 筆、73.4%、+21.49R。原名單有 30 筆精選訊號較前一有資料交易日末根漲至少 9.5%，可能無法成交；排除後剩 17 筆、76.5%、+6.40R。未扣費稅及滑價。
 
 月報預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-1h-reclaim-30d/view.html
 
