@@ -188,6 +188,8 @@ class Signal:
     m1_ma5_slope5: float = 0.0
     m1_ma60_slope5: float = 0.0
     m5_ma60_slope5: float = 0.0
+    setup_idx: int = 0
+    limit_price: float = 0.0
 
 
 @dataclass
@@ -593,6 +595,8 @@ def simulate(
     ma60_up_min_gap: float = 25.0,
     ma60_up_buffer: float = 5.0,
     ma60_slope_bars: int = 5,
+    pct_ref: float | None = None,
+    leverage: float = 1.0,
 ) -> List[TradeResult]:
     close = df["Close"].to_numpy(float)
     high = df["High"].to_numpy(float)
@@ -618,19 +622,29 @@ def simulate(
         entry_hour = df.index[entry_idx].hour
         gap200 = float(ma200[entry_idx] - entry) if not np.isnan(ma200[entry_idx]) else 0.0
         dist60e = float(entry - ma60[entry_idx]) if not np.isnan(ma60[entry_idx]) else 0.0
+        scale = 1.0 if pct_ref is None else (entry / float(pct_ref)) * float(leverage)
+        tp_lo = ma200_tp_lo * scale
+        tp_hi = ma200_tp_hi * scale
+        tp_d60 = ma200_tp_d60 * scale
+        near_lo = ma200_near_over_lo * scale
+        near_hi = ma200_near_over_hi * scale
+        near_pts = ma200_near_pts * scale
+        up_near = ma60_up_near * scale
+        up_gap = ma60_up_min_gap * scale
+        up_buf = ma60_up_buffer * scale
         use_ma200_tp_pos = (
             use_ma200_tp
             and entry < float(ma200[entry_idx])
-            and ma200_tp_lo <= gap200 <= ma200_tp_hi
+            and tp_lo <= gap200 <= tp_hi
             and gap200 < 2.0 * risk
-            and dist60e <= -ma200_tp_d60
+            and dist60e <= -tp_d60
         )
         tgt_over_200 = (target - float(ma200[entry_idx])) if not np.isnan(ma200[entry_idx]) else 999.0
         use_ma200_near_pos = (
             use_ma200_near_tp
             and not np.isnan(ma200[entry_idx])
             and entry < float(ma200[entry_idx])
-            and ma200_near_over_lo <= tgt_over_200 <= ma200_near_over_hi
+            and near_lo <= tgt_over_200 <= near_hi
         )
 
         use_ma60_stop = False
@@ -642,9 +656,9 @@ def simulate(
         ):
             slope60 = float(ma60[entry_idx] - ma60[entry_idx - ma60_slope_bars])
             gap_struct = float(ma60[entry_idx] - stop)
-            if slope60 > 0 and abs(dist60e) <= ma60_up_near and gap_struct > ma60_up_min_gap:
+            if slope60 > 0 and abs(dist60e) <= up_near and gap_struct > up_gap:
                 use_ma60_stop = True
-                alt = float(ma60[entry_idx]) - ma60_up_buffer
+                alt = float(ma60[entry_idx]) - up_buf
                 cur_stop = max(stop, min(entry, alt))
 
         limit = min(entry_idx + hard_cap, len(df) - 1)
@@ -660,7 +674,7 @@ def simulate(
                 cur_stop = max(cur_stop, entry + trail_lock_r * risk)
 
             if use_ma60_stop and not np.isnan(ma60[k]):
-                alt = float(ma60[k]) - ma60_up_buffer
+                alt = float(ma60[k]) - up_buf
                 cur_stop = max(cur_stop, min(entry, alt))
 
             et_h = df.index[k].hour
@@ -684,7 +698,7 @@ def simulate(
             if (
                 use_ma200_near_pos
                 and not np.isnan(ma200[k])
-                and high[k] >= float(ma200[k]) - ma200_near_pts
+                and high[k] >= float(ma200[k]) - near_pts
             ):
                 exit_idx, exit_price, exit_reason = (
                     k,
@@ -848,13 +862,59 @@ def draw_trade_png(
         ax.scatter([bx], [sig.break_low], s=38, color="#f472b6", zorder=5)
         ax.annotate("破底", (bx, sig.break_low), textcoords="offset points", xytext=(0, -12),
                     ha="center", color="#f9a8d4", fontsize=8)
+    setup_idx = int(getattr(sig, "setup_idx", 0) or 0)
+    sx = setup_idx - start
+    if setup_idx and 0 <= sx < len(window):
+        setup_px = float(getattr(sig, "ma60", 0.0) or 0.0) or float(c.iloc[sx])
+        ax.scatter([sx], [setup_px], s=36, color="#42a5f5", marker="D", zorder=5)
+        ax.annotate("破MA60", (sx, setup_px), textcoords="offset points", xytext=(0, 10),
+                    ha="center", color="#90caf9", fontsize=8)
+    limit_px = float(getattr(sig, "limit_price", 0.0) or 0.0)
+    if limit_px:
+        ax.axhline(limit_px, color="#42a5f5", ls="-.", lw=0.9, alpha=0.7)
     if 0 <= ex < len(window):
         ax.axvline(ex, color="#3dba7a", ls="--", lw=0.9)
-        ax.scatter([ex], [trade.entry_price], s=42, color="#00e676", marker="^", zorder=6)
+        ax.scatter(
+            [ex],
+            [trade.entry_price],
+            s=320,
+            facecolors="none",
+            edgecolors="#00e676",
+            linewidths=2.2,
+            zorder=7,
+        )
+        ax.scatter([ex], [trade.entry_price], s=46, color="#00e676", marker="o", zorder=8)
+        ax.annotate(
+            "進場",
+            (ex, trade.entry_price),
+            textcoords="offset points",
+            xytext=(10, 8),
+            ha="left",
+            color="#69f0ae",
+            fontsize=9,
+        )
     if 0 <= xx < len(window):
+        exit_col = "#00c805" if trade.pnl_points > 0 else "#ff5252"
         ax.axvline(xx, color="#f0c14b", ls=":", lw=0.9)
-        ax.scatter([xx], [trade.exit_price], s=40, color="#00c805" if trade.pnl_points > 0 else "#ff5252",
-                   marker="x", zorder=6)
+        ax.scatter(
+            [xx],
+            [trade.exit_price],
+            s=320,
+            facecolors="none",
+            edgecolors=exit_col,
+            linewidths=2.2,
+            zorder=7,
+        )
+        ax.scatter([xx], [trade.exit_price], s=46, color=exit_col, marker="o", zorder=8)
+        ax.annotate(
+            "出場",
+            (xx, trade.exit_price),
+            textcoords="offset points",
+            xytext=(10, -12),
+            ha="left",
+            color=exit_col,
+            fontsize=9,
+        )
 
     et = df.index[trade.entry_idx]
     xt = df.index[trade.exit_idx]
@@ -929,7 +989,12 @@ def _render_trade_cards(
             f"exit  {t.exit_price:.2f}  {t.exit_reason}\n"
             f"破底 {t.signal.break_low:.2f} / 2h低 {t.signal.two_hr_low:.2f}\n"
             f"MA5 {t.signal.ma5:.1f} / MA20 {t.signal.ma20:.1f} / MA60 {t.signal.ma60:.1f} / MA200 {t.signal.ma200:.1f}"
-            "</pre>"
+            + (
+                f"\n掛單 MA60 {t.signal.limit_price:.2f}"
+                if getattr(t.signal, "limit_price", 0)
+                else ""
+            )
+            + "</pre>"
             f"<div class='mini-chart'>{chart}</div>"
             "</article>"
         )
@@ -945,6 +1010,8 @@ def write_html_report(
     funnel: Optional[Dict[str, int]] = None,
     extra_trades: Optional[List[TradeResult]] = None,
     extra_title: str = "",
+    title: str = "破底翻 MA Reclaim",
+    rules: str = "",
 ) -> Path:
     stats = summarize_trades(trades)
     pnls = [t.pnl_points for t in trades]
@@ -970,24 +1037,43 @@ def write_html_report(
         )
     funnel_line = ""
     if funnel:
+        mid_key = "setup" if "setup" in funnel else "reclaim_stack"
+        mid_label = "5/20+破MA60" if mid_key == "setup" else "收復+排列"
+        extra_bits = []
+        if mid_key == "setup":
+            extra_bits.append(f"逾時 {funnel.get('expired', 0)}")
+            extra_bits.append(f"掛單中 {funnel.get('pending', 0)}")
+            extra_bits.append(f"糾結 {funnel.get('skip_tangle', 0)}")
+            extra_bits.append(f"五根內 {funnel.get('skip_early', 0)}")
+        else:
+            extra_bits.extend(
+                [
+                    f"hug {funnel.get('skip_hug_ma20', 0)}",
+                    f"MA60 {funnel.get('skip_ma60', 0)}",
+                    f"9點檔 {funnel.get('skip_open_hour', 0)}",
+                    f"量能 {funnel.get('skip_vol', 0)}",
+                    f"風險 {funnel.get('skip_max_risk', 0)}",
+                    f"寬停損 {funnel.get('skip_wide_risk', 0)}",
+                ]
+            )
+        extra = " · ".join(extra_bits)
         funnel_line = (
             f"<p class='muted'>漏斗：破底 {funnel.get('break', 0)} → "
             f"深度夠 {funnel.get('deep_break', 0)} → "
-            f"收復+排列 {funnel.get('reclaim_stack', 0)} → "
+            f"{mid_label} {funnel.get(mid_key, 0)} → "
             f"進場 {funnel.get('taken', 0)}"
-            f"（hug {funnel.get('skip_hug_ma20', 0)} · MA60 {funnel.get('skip_ma60', 0)} · "
-            f"9點檔 {funnel.get('skip_open_hour', 0)} · 量能 {funnel.get('skip_vol', 0)} · "
-            f"風險 {funnel.get('skip_max_risk', 0)} · 寬停損 {funnel.get('skip_wide_risk', 0)}）</p>"
+            f"（{extra}）</p>"
         )
 
     start = df.index[0].strftime("%Y-%m-%d %H:%M")
     end = df.index[-1].strftime("%Y-%m-%d %H:%M")
+    tz_label = "台北" if "Taipei" in str(getattr(df.index, "tz", "") or "") else "ET"
     total_cls = "pnl-win" if stats["total_points"] >= 0 else "pnl-loss"
     html = f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
-<title>{escape(symbol)} 破底翻 MA Reclaim</title>
+<title>{escape(symbol)} {escape(title)}</title>
 <style>
 *{{box-sizing:border-box}}
 body{{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif}}
@@ -1017,8 +1103,9 @@ h1{{font-size:18px;margin:0 0 6px}}
 </style></head><body>
 <div class="page">
 <section class="summary">
-<h1>{escape(symbol)} 破底翻 MA Reclaim</h1>
-<p class="muted">{escape(period)} · {escape(start)} → {escape(end)} ET · bars={len(df)}</p>
+<h1>{escape(symbol)} {escape(title)}</h1>
+<p class="muted">{escape(period)} · {escape(start)} → {escape(end)} {tz_label} · bars={len(df)}</p>
+{f'<p class="muted">{escape(rules)}</p>' if rules else ''}
 <div class="cards">
 <div class="card">筆數<b>{stats['count']}</b></div>
 <div class="card">勝率<b>{stats['win_rate']:.1f}%</b></div>

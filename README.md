@@ -42,6 +42,36 @@ python3 examples/nq_ma_reclaim.py alert
 漏斗：破底 1197 → 深度≥10點 293 → 收復+排列後還被 hug/MA60/9–10點/風險擋掉，只剩 8。  
 關掉 hug／MA60 特例後（核心）變成 **25 筆、+815 點**，但會多出幾筆 −50 停損（含原本要擋的 08-11 12:39）。
 
+## NQ 一分 K：破 2h 低後掛單 MA60 五分鐘
+
+1 分鐘圖：跌破近兩小時低點後，**半小時內**出現 MA5>MA20 多頭排列，且 1 分 K **收盤突破 MA60**。突破後**前 5 根回踩不算**，第 6 根起才在 MA60 掛限價，再留 5 分鐘；沒碰到就取消。短均糾結（帶寬 < 12 點）濾掉。停損在破底低點，目標 2R。
+
+```bash
+python3 examples/nq_ma60_limit.py backtest --period 8d --html output/nq_ma60_limit.html
+python3 examples/nq_ma60_limit.py backtest --period 30d --pages
+python3 examples/nq_ma60_limit.py alert --dry-run --once
+```
+
+TradingView：`pinescript/nq_ma60_limit_1m.pine` 套用至 NQ1! / MNQ1! 一分圖。
+
+Yahoo 1m（2026-08-05 → 09-04）：**35 筆、勝率 48.6%、+500.4 點**。  
+漏斗：破底 1224 → 深度≥10點 202 → 5/20+破MA60 49 → 成交 35（逾時 14 · 糾結濾掉 21）。  
+近 8 天：6 筆、勝率 66.7%、+275.9 點。
+
+預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-ma60-limit-63a8/docs/nq-ma60-limit/view.html
+
+指定區間回測（只回測、不下單）。要求 2026-11-03 → 2026-12-02 台北；Yahoo 1 分 K 只留約 30 天，實際從 **2026-11-09 07:10** 到 **2026-12-02**：**43 筆、勝率 37.2%、+84.4 點、+7.44R**，最大回撤 −492.4 點。
+
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-ma60-limit-63a8/docs/nq-ma60-limit/month-202611/view.html
+
+同一套規則往前要 2026-09-03 → 2026-12-02。Yahoo 1 分 K 仍只留約 30 天，5 分 K 也只留約 60 天，都到不了 9 月。實際從 **2026-11-04 22:00** 到 **2026-12-02**：**52 筆、勝率 34.6%、+116.3 點、+7.24R**，最大回撤 −498.3 點。比上面那個月多出 11/05–11/09 早上 9 筆。
+
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-ma60-limit-63a8/docs/nq-ma60-limit/span-202609/view.html
+
+同一套規則改接 BingX TQQQ 永續 `NCSKTQQQ2USD-USDT`（只讀公開 K 線、不下單）。NQ 點數門檻以 27000 換算成百分比後套在 TQQQ 價格上，不另乘 3。2026-09-03 → 2026-12-02 台北：**252 筆、勝率 30.6%、−6.32%、−3.95R**，最大回撤 −10.3%。
+
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-ma60-limit-63a8/docs/nq-ma60-limit/tqqq-202609/view.html
+
 外網（合併後）：https://yubogoodman-droid.github.io/NQ/nq-ma-reclaim/  
 現在先看圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-ma-reclaim-2484/docs/nq-ma-reclaim/view.html
 
