@@ -1,0 +1,225 @@
+{
+  "symbol": "NQ=F",
+  "fill": "yahoo NQ=F auto_adjust close; stop/target/trail use bar high/low; no fees",
+  "window_tpe": "2026-11-03 00:00 → 2026-12-02 24:00 Asia/Taipei（進場）",
+  "coverage": {
+    "1m": {
+      "bars": 22507,
+      "first_tpe": "2026-11-09 07:10",
+      "last_tpe": "2026-12-03 08:40"
+    },
+    "5m": {
+      "bars": 11374,
+      "first_tpe": "2026-10-05 08:00",
+      "last_tpe": "2026-12-03 08:40"
+    },
+    "1h": {
+      "bars": 1480,
+      "first_tpe": "2026-09-01 08:00",
+      "last_tpe": "2026-12-03 08:00"
+    }
+  },
+  "timeframes": {
+    "1m": {
+      "funnel_full_series": {
+        "m_heads": 300,
+        "skip_not_high": 276,
+        "high_level": 18,
+        "skip_invalidated": 10,
+        "skip_thin_ext": 6,
+        "skip_no_ma60": 3,
+        "taken": 4,
+        "skip_dup_entry": 1
+      },
+      "signals_full": null,
+      "trades_full": 4,
+      "stats": {
+        "trades": 3,
+        "wins": 1,
+        "losses": 2,
+        "win_rate": 0.3333333333333333,
+        "total_points": 2.25,
+        "total_r": 0.022480296154764712,
+        "avg_points": 0.75,
+        "avg_r": 0.0074934320515882375,
+        "max_loss_points": -73.75,
+        "max_dd_points": -92.5,
+        "max_dd_r": -1.1768867924528301
+      },
+      "trades": [
+        {
+          "n": 1,
+          "direction": "short",
+          "entry_tpe": "2026-11-13 08:29",
+          "exit_tpe": "2026-11-13 10:29",
+          "entry_et": "2026-11-12 19:29",
+          "exit_et": "2026-11-12 21:29",
+          "entry": 28509.75,
+          "exit": 28528.5,
+          "stop": 28615.75,
+          "target": 28297.75,
+          "risk": 106.0,
+          "pnl_points": -18.75,
+          "r": -0.17688679245283018,
+          "exit_reason": "time_stop"
+        },
+        {
+          "n": 2,
+          "direction": "short",
+          "entry_tpe": "2026-12-02 21:03",
+          "exit_tpe": "2026-12-02 21:24",
+          "entry_et": "2026-12-02 08:03",
+          "exit_et": "2026-12-02 08:24",
+          "entry": 27376.75,
+          "exit": 27450.5,
+          "stop": 27450.5,
+          "target": 27229.25,
+          "risk": 73.75,
+          "pnl_points": -73.75,
+          "r": -1.0,
+          "exit_reason": "stop_loss"
+        },
+        {
+          "n": 3,
+          "direction": "short",
+          "entry_tpe": "2026-12-02 22:10",
+          "exit_tpe": "2026-12-02 22:41",
+          "entry_et": "2026-12-02 09:10",
+          "exit_et": "2026-12-02 09:41",
+          "entry": 27436.75,
+          "exit": 27342.0,
+          "stop": 27515.75,
+          "target": 27278.75,
+          "risk": 79.0,
+          "pnl_points": 94.75,
+          "r": 1.1993670886075949,
+          "exit_reason": "trail_stop"
+        }
+      ]
+    },
+    "5m": {
+      "funnel_full_series": {
+        "m_heads": 439,
+        "skip_not_high": 350,
+        "high_level": 85,
+        "skip_invalidated": 37,
+        "skip_thin_ext": 4,
+        "taken": 10,
+        "skip_sandwich": 5,
+        "skip_low_r_atr": 9,
+        "skip_no_ma60": 19,
+        "skip_dup_entry": 1,
+        "skip_wide_risk": 3,
+        "skip_far_ma200": 1
+      },
+      "signals_full": null,
+      "trades_full": 10,
+      "stats": {
+        "trades": 4,
+        "wins": 3,
+        "losses": 1,
+        "win_rate": 0.75,
+        "total_points": 446.0,
+        "total_r": 2.6991786447638604,
+        "avg_points": 111.5,
+        "avg_r": 0.6747946611909651,
+        "max_loss_points": -147.5,
+        "max_dd_points": -147.5,
+        "max_dd_r": -1.0
+      },
+      "trades": [
+        {
+          "n": 1,
+          "direction": "short",
+          "entry_tpe": "2026-11-03 20:00",
+          "exit_tpe": "2026-11-03 21:25",
+          "entry_et": "2026-11-03 07:00",
+          "exit_et": "2026-11-03 08:25",
+          "entry": 28164.25,
+          "exit": 28311.75,
+          "stop": 28311.75,
+          "target": 27869.25,
+          "risk": 147.5,
+          "pnl_points": -147.5,
+          "r": -1.0,
+          "exit_reason": "stop_loss"
+        },
+        {
+          "n": 2,
+          "direction": "short",
+          "entry_tpe": "2026-11-09 13:10",
+          "exit_tpe": "2026-11-09 15:45",
+          "entry_et": "2026-11-09 00:10",
+          "exit_et": "2026-11-09 02:45",
+          "entry": 27136.25,
+          "exit": 26760.75,
+          "stop": 27324.0,
+          "target": 26760.75,
+          "risk": 187.75,
+          "pnl_points": 375.5,
+          "r": 2.0,
+          "exit_reason": "take_profit"
+        },
+        {
+          "n": 3,
+          "direction": "short",
+          "entry_tpe": "2026-11-12 19:25",
+          "exit_tpe": "2026-11-12 21:15",
+          "entry_et": "2026-11-12 06:25",
+          "exit_et": "2026-11-12 08:15",
+          "entry": 28227.0,
+          "exit": 28081.0,
+          "stop": 28348.75,
+          "target": 27983.5,
+          "risk": 121.75,
+          "pnl_points": 146.0,
+          "r": 1.1991786447638604,
+          "exit_reason": "trail_stop"
+        },
+        {
+          "n": 4,
+          "direction": "short",
+          "entry_tpe": "2026-11-18 19:20",
+          "exit_tpe": "2026-11-18 20:50",
+          "entry_et": "2026-11-18 06:20",
+          "exit_et": "2026-11-18 07:50",
+          "entry": 27316.5,
+          "exit": 27244.5,
+          "stop": 27460.5,
+          "target": 27028.5,
+          "risk": 144.0,
+          "pnl_points": 72.0,
+          "r": 0.5,
+          "exit_reason": "trail_stop"
+        }
+      ]
+    },
+    "1h": {
+      "funnel_full_series": {
+        "m_heads": 27,
+        "skip_not_high": 22,
+        "high_level": 5,
+        "skip_invalidated": 1,
+        "skip_sandwich": 1,
+        "skip_wide_risk": 1,
+        "skip_no_ma60": 2
+      },
+      "signals_full": null,
+      "trades_full": 0,
+      "stats": {
+        "trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "win_rate": 0.0,
+        "total_points": 0.0,
+        "total_r": 0.0,
+        "avg_points": 0.0,
+        "avg_r": 0.0,
+        "max_loss_points": 0.0,
+        "max_dd_points": 0.0,
+        "max_dd_r": 0.0
+      },
+      "trades": []
+    }
+  }
+}
