@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>SOXS 假突破做空 2026-11-03～12-02</title>
+<style>
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,"Noto Sans TC",sans-serif}
+.page{max-width:760px;margin:0 auto;padding:14px 12px 32px}
+h1{font-size:18px} h2{font-size:15px}
+.card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:12px;margin:12px 0}
+img{width:100%;border-radius:10px}
+.win{color:#00c805} .loss{color:#ff5252}
+.muted{color:#8b949e;font-size:13px;line-height:1.55}
+ol{padding-left:1.2em} li{margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{border-bottom:1px solid #30363d;padding:6px 4px;text-align:right}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+</style></head><body><div class="page">
+<h1>SOXSUSDT 1 分 K 假突破做空</h1>
+<p class="muted">進場窗 2026-11-03 00:00 → 2026-12-02 23:59 台北時間（UTC+8）。實際 K 線 2026-10-17 08:00 → 2026-12-03 08:48（台北），涵蓋整段回測窗與均線熱身。只回測，沒有下單。報酬是 1 倍名目、已扣來回 0.06%，未扣資金費。這不是台股現股，不套用 09:00–13:30。</p>
+<h2>觸發規則</h2>
+<ol>
+<li>時間框架：幣安 U 本位永續 SOXSUSDT，1 分 K。標的已是 3 倍反向 ETF，回測不再加槓桿。</li>
+<li>時段：只在美股早盤週一至週五 09:20–12:00 ET 進場。這段是冬令時間，對應台北 22:20–隔日 01:00。築頂從 08:35 ET 起算。</li>
+<li>進場：近 120 根前高被刺過，超漲 0.2%–3.5%；之後 25 根內收盤同時跌破 MA25、MA30 與前高，且 MA7 已在 MA14 下。假高到跌破至少隔 2 根。跌破後 1–10 根內，前一根收盤仍在 MA25 下，掛空。掛單價取前一根 MA25、以及 MA14 與 MA25 中價的較低者；若低於前一根收盤，改掛在收盤上方 0.02%。當根最高價碰到掛單才成交；開盤已高於掛單則用開盤價。</li>
+<li>過濾：掛單價距前一根 MA99 須在 0.8%–3.5%；前一根收盤相對 24 小時漲幅超過 +20% 不做；前一根 MA25 相對 3 根前漲幅超過 +0.10% 不做。停損距離須在 0.6%–2.5%。</li>
+<li>停損：假高上方 0.2%。同一根先算停損，進場那根只認停損。</li>
+<li>停利：4.0R（進場價往下 4 倍風險）。</li>
+<li>時間出場：最長 30 根。第 30 根收盤若仍在 MA25 下且浮盈至少 +0.8R，保護停損移到 +0.3R，續抱到收盤站回 MA25、打到 4R、碰到保護停損，或最長 60 根。否則第 30 根收盤出場。同時只持有一筆。</li>
+</ol>
+<p class="muted">4 筆 · 勝率 75.0%（3 勝 1 負）· 淨報酬 +9.88% · 合計 +7.71R · 平均每筆 +2.47% · 最大單筆虧損 −1.28% · 最大回撤 1.28%（依每筆淨報酬加總的峰谷，1 倍名目、不複利）</p>
+<table>
+<thead><tr><th>#</th><th>時間（台北）</th><th>方向</th><th>進場</th><th>出場</th><th>原因</th><th>損益</th><th>R</th></tr></thead>
+<tbody>
+<tr><td>1</td><td>11-12 22:27 → 22:35</td><td>空</td><td>50.2012</td><td>47.4798</td><td>target</td><td class="win">+5.36%</td><td>+4.00</td></tr>
+<tr><td>2</td><td>11-30 22:26 → 22:32</td><td>空</td><td>50.7470</td><td>48.6459</td><td>target</td><td class="win">+4.08%</td><td>+4.00</td></tr>
+<tr><td>3</td><td>12-01 22:29 → 22:35</td><td>空</td><td>45.7840</td><td>46.3425</td><td>stop</td><td class="loss">−1.28%</td><td>−1.00</td></tr>
+<tr><td>4</td><td>12-02 23:44 → 12-03 00:18</td><td>空</td><td>45.3791</td><td>44.5700</td><td>runner_ma25</td><td class="win">+1.72%</td><td>+0.71</td></tr>
+</tbody>
+</table>
+<article class="card">
+<h2>#1 空 11-12 22:27 → 22:35 <span class="win">+5.36%</span></h2>
+<p>09:27–09:35 ET · target · +4.00R · 進 50.20 停損 50.88 停利 47.48 出 47.48</p>
+<img src="img/t01_1112_2227.png" alt="#1"/>
+</article>
+<article class="card">
+<h2>#2 空 11-30 22:26 → 22:32 <span class="win">+4.08%</span></h2>
+<p>09:26–09:32 ET · target · +4.00R · 進 50.75 停損 51.27 停利 48.65 出 48.65</p>
+<img src="img/t02_1130_2226.png" alt="#2"/>
+</article>
+<article class="card">
+<h2>#3 空 12-01 22:29 → 22:35 <span class="loss">−1.28%</span></h2>
+<p>09:29–09:35 ET · stop · −1.00R · 進 45.78 停損 46.34 停利 43.55 出 46.34</p>
+<img src="img/t03_1201_2229.png" alt="#3"/>
+</article>
+<article class="card">
+<h2>#4 空 12-02 23:44 → 12-03 00:18 <span class="win">+1.72%</span></h2>
+<p>10:44–11:18 ET · runner_ma25 · +0.71R · 進 45.38 停損 46.51 停利 40.84 出 44.57</p>
+<img src="img/t04_1202_2344.png" alt="#4"/>
+</article>
+<p class="muted">這個月是賺的。唯一的虧損是 12-01 22:29 那筆，回測假高後六分鐘就打到停損；兩筆 4R 目標價貢獻了幾乎全部獲利。</p>
+</div></body></html>
