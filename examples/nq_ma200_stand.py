@@ -272,6 +272,14 @@ def max_under_streak(close: np.ndarray, ma200: np.ndarray, end_idx: int, lookbac
     return best
 
 
+def close_location(high: float, low: float, close: float) -> float:
+    """收盤在這根振幅裡的位置。0＝最低，1＝最高。振幅為 0 時當作中間。"""
+    span = float(high) - float(low)
+    if span <= 0:
+        return 0.5
+    return (float(close) - float(low)) / span
+
+
 def above_ma200_streak(close: np.ndarray, ma200: np.ndarray, j: int, need: int) -> bool:
     if j < need - 1:
         return False
@@ -301,6 +309,7 @@ def detect_signals(
     funnel: Optional[Dict[str, int]] = None,
     point_base: float = 0.0,
     leverage: float = 1.0,
+    max_close_pos: float = 0.0,
 ) -> List[Signal]:
     close = df["Close"].to_numpy(float)
     high = df["High"].to_numpy(float)
@@ -370,6 +379,9 @@ def detect_signals(
             wick_min = price_points(px, min_upper_wick, point_base=point_base, leverage=leverage)
             if is_red_long_upper(float(opn[j]), float(high[j]), float(low[j]), px, wick_min):
                 bump("skip_wick")
+                continue
+            if max_close_pos > 0 and close_location(float(high[j]), float(low[j]), px) > max_close_pos:
+                bump("skip_close_pos")
                 continue
             ribbon = float(m5_ribbon[j])
             all_spread = float(m5_all[j])
@@ -467,6 +479,7 @@ def make_reclaim_reentry(
     parent_exit_price: float = float("nan"),
     point_base: float = 0.0,
     leverage: float = 1.0,
+    max_close_pos: float = 0.0,
 ) -> Optional[Signal]:
     """停損後 window_minutes 內，收盤站回原進場價則再進一次。
 
@@ -474,6 +487,8 @@ def make_reclaim_reentry(
     已合格卻五分全均或短均帶糾結，整次取消。
     """
     close = df["Close"].to_numpy(float)
+    high = df["High"].to_numpy(float)
+    low = df["Low"].to_numpy(float)
     n = len(close)
     reclaim = float(parent.entry_price)
     deadline = df.index[exit_idx] + pd.Timedelta(minutes=int(window_minutes))
@@ -488,6 +503,8 @@ def make_reclaim_reentry(
         if np.isnan(ma200[j]) or np.isnan(ma5[j]) or np.isnan(ma60[j]):
             continue
         if float(close[j]) <= float(ma60[j]):
+            continue
+        if max_close_pos > 0 and close_location(float(high[j]), float(low[j]), float(close[j])) > max_close_pos:
             continue
         entry = float(close[j])
         dist = entry - float(ma200[j])
@@ -638,6 +655,7 @@ def simulate(
     max_dist_ma200: float = MAX_DIST_MA200,
     point_base: float = 0.0,
     leverage: float = 1.0,
+    max_close_pos: float = 0.0,
 ) -> List[TradeResult]:
     high = df["High"].to_numpy(float)
     low = df["Low"].to_numpy(float)
@@ -710,6 +728,7 @@ def simulate(
                 parent_exit_price=trade.exit_price,
                 point_base=point_base,
                 leverage=leverage,
+                max_close_pos=max_close_pos,
             )
             if retry is not None:
                 if funnel is not None:

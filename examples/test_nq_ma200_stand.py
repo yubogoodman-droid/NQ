@@ -27,6 +27,7 @@ from nq_ma200_stand import (  # noqa: E402
     overlay_15m_ma200,
     overlay_5m_all_spread,
     overlay_5m_ribbon,
+    close_location,
     parse_period_days,
     price_points,
     resample_5m,
@@ -759,6 +760,23 @@ def test_pct_mode_scales_stop_and_target() -> None:
     assert 0 < sig.dist_ma200 <= px * 30.0 / 27000.0 * 3.0 + 1e-6
 
 
+def test_close_location() -> None:
+    assert abs(close_location(10.0, 8.0, 10.0) - 1.0) < 1e-9
+    assert abs(close_location(10.0, 8.0, 8.0) - 0.0) < 1e-9
+    assert close_location(9.0, 9.0, 9.0) == 0.5
+
+
+def test_skip_close_at_bar_high() -> None:
+    df = _make_setup_bars()
+    base = detect_signals(df, min_5m_ribbon=0.0)
+    assert base
+    j = base[0].entry_idx
+    # Force the entry bar to close at its high; later bars stay as they were.
+    df.loc[df.index[j], "High"] = float(df["Close"].iloc[j])
+    kept = detect_signals(df, min_5m_ribbon=0.0, max_close_pos=0.90)
+    assert all(sig.entry_idx != j for sig in kept)
+
+
 def test_summarize() -> None:
     class T:
         def __init__(self, pnl: float):
@@ -800,6 +818,8 @@ def main() -> int:
     test_reentry_requires_close_above_ma60()
     test_price_points_nq_base()
     test_pct_mode_scales_stop_and_target()
+    test_close_location()
+    test_skip_close_at_bar_high()
     test_summarize()
     print("ok")
     return 0

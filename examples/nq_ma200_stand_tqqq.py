@@ -13,6 +13,7 @@ import time
 import urllib.parse
 import urllib.request
 from datetime import datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -32,6 +33,11 @@ API = "https://open-api.bingx.com/openApi/swap/v3/quote/klines"
 TPE = ZoneInfo("Asia/Taipei")
 # 主要結果：百分比再乘 3，讓停損停利對應大約同樣的指數波幅。
 LEVERAGE = 3.0
+# 2026-11-19 起的一個月：原規則是 −4.88%。這三項在該月和 9/3–11/18 都有改善。
+# NQ 腳本的預設值沒改。
+OPT_ABOVE_STREAK = 8
+OPT_STOP_BELOW = 30.0  # ×3 後是價格的 0.333%
+OPT_MAX_CLOSE_POS = 0.90  # 收盤落在該根振幅最高 10% 不進
 
 
 def _get(interval: str, start_ms: int, end_ms: int, limit: int = 1440) -> list:
@@ -149,10 +155,10 @@ def _print_trades(df: pd.DataFrame, trades: list, stats: dict) -> None:
 
 
 def main() -> int:
-    load_start = datetime(2026, 8, 30, 0, 0, tzinfo=TPE)
-    report_start = pd.Timestamp("2026-09-03 00:00", tz=TPE)
-    report_end = pd.Timestamp("2026-12-03 00:00", tz=TPE)
-    htf_start = datetime(2026, 7, 1, 0, 0, tzinfo=TPE)
+    load_start = datetime(2026, 11, 10, 0, 0, tzinfo=TPE)
+    report_start = pd.Timestamp("2026-11-19 00:00", tz=TPE)
+    report_end = pd.Timestamp("2026-12-19 22:27", tz=TPE)
+    htf_start = datetime(2026, 10, 1, 0, 0, tzinfo=TPE)
     df = fetch_klines("1m", load_start, report_end.to_pydatetime())
     df15 = fetch_klines("15m", htf_start, report_end.to_pydatetime())
     df = df[df.index < report_end]
@@ -161,13 +167,22 @@ def main() -> int:
         file=sys.stderr,
     )
     rules = (
-        "TQQQ永續。NQ點數÷27000再×3：距MA200≤0.333%，上影≥0.089%，"
-        "五分全均<0.311%或再進短均帶<0.222%不進，15分MA20一小時跌≥0.222%且收在其下≤0.167%不進，"
-        "SL=MA200−0.111%價格，TP=+1.111%，浮盈+0.667%保本。棒數與9:30–10:00 ET不變。"
+        "TQQQ永續。門檻＝NQ點數/27000×3。站上MA200連8根，距MA200≤0.333%，"
+        "收盤不可落在該根振幅最高10%。停損＝MA200下方0.333%價格，停利+1.111%，"
+        "浮盈+0.667%保本。五分糾結、15分MA20下彎、9:30–10:00 ET 不進，維持原規則。"
     )
-    for lev, charts in ((LEVERAGE, True), (1.0, False)):
+    for lev, charts in ((LEVERAGE, True),):
         funnel: dict = {}
-        signals = detect_signals(df, funnel=funnel, df_15m=df15, point_base=NQ_POINT_BASE, leverage=lev)
+        signals = detect_signals(
+            df,
+            funnel=funnel,
+            df_15m=df15,
+            point_base=NQ_POINT_BASE,
+            leverage=lev,
+            above_streak=OPT_ABOVE_STREAK,
+            stop_below_ma200=OPT_STOP_BELOW,
+            max_close_pos=OPT_MAX_CLOSE_POS,
+        )
         trades = simulate(
             df,
             signals,
@@ -175,6 +190,8 @@ def main() -> int:
             funnel=funnel,
             point_base=NQ_POINT_BASE,
             leverage=lev,
+            stop_below_ma200=OPT_STOP_BELOW,
+            max_close_pos=OPT_MAX_CLOSE_POS,
         )
         trades = _window_trades(df, trades, report_start, report_end)
         stats = _stats(trades)
@@ -189,11 +206,11 @@ def main() -> int:
                 "主要結果把 NQ 百分比再乘 3。"
             )
             write_html_report(
-                "docs/nq-ma200-stand/tqqq-2026-09/index.html",
+                str(Path(__file__).resolve().parent.parent / "docs" / "nq-ma200-stand" / "tqqq-2026-11" / "index.html"),
                 df,
                 trades,
                 "TQQQ永續 NCSKTQQQ2USD-USDT",
-                "2026-09-03→12-02 台北；BingX 1m；門檻＝NQ點數/27000×3",
+                "2026-11-19→12-19 台北；BingX 1m；優化規則",
                 funnel=funnel,
                 df_15m=df15,
                 rules_note=rules,

@@ -52,6 +52,8 @@ python3 examples/nq_ma200_stand.py backtest --period 8d --html output/nq_ma200_s
 
 同一段改用 BingX TQQQ 永續（`NCSKTQQQ2USD-USDT`）的完整一分 K。門檻＝NQ 點數 / 27000 × 3。**160 筆 / 勝率 13.8% / 各筆報酬相加 −5.71% / −34.2R**。圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-ma200-stand-1bd0/docs/nq-ma200-stand/tqqq-2026-09/view.html
 
+2026-11-19 → 12-19 台北，TQQQ 原規則 **72 筆 / 12.5% / −4.88% / −17.7R**。改成站上 MA200 連 8 根、停損放到 MA200 下 0.333%、收盤不在該根最高 10% 之後：**43 筆 / 25.6% / −0.24% / +4.25R**。圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-ma200-stand-1bd0/docs/nq-ma200-stand/tqqq-2026-11/view.html
+
 Pine / Telegram Alert 之後再掛。
 
 ## NQ 一分 K 破底翻 MA Reclaim
