@@ -58,6 +58,8 @@ python3 examples/nq_ma_reclaim.py alert
 
 同一套規則改到 BingX TQQQ 永續 `NCSKTQQQ2USD-USDT` 的一分 K（2026-09-03 → 12-02 台北，資料從 09/01 就有）。NQ 的點數門檻用 27000 換算成百分比後直接套上，**沒有再乘 3**：停損緩衝 0.0444%、品質深度 0.0741%、站上 MA200 0.0296%，停利仍是 2R，30 分鐘出場。結果 **17 筆、勝率 70.6%、+3.30%（+2.47R）**，最大單筆虧損與最大回撤都是 1.26%（11/02 23:30 台北那筆）。09/29 在 14:23 台北進場、+0.43%。跟 NQ 最近一個月的 2 筆、−0.36R 比，這段 TQQQ 一分 K 是正的；主要虧損就是 11/02 那一筆 −1.26%。
 
+同一套 TQQQ 規則再回測最近一個完整月：2026-11-19 → 12-18 台北（12/19 當天還沒走完，進場不算進去）。一分 K 從 11/17 00:00 就有，到 12/19 05:59。結果 **4 筆、勝率 75.0%、−1.80%（+0.19R）**，平均每筆 −0.45%，最大單筆虧損與最大回撤都是 3.73%（12/10 22:45 台北，49.66 → 47.81）。四筆都是 30 分鐘時間出場。11/30 08:00 那筆跟三個月回測的最後一筆相同，+0.12%。三個月是 +3.30%、+2.47R；這個月勝率較高，但一筆 −3.73% 把另外三筆的獲利吃掉，報酬轉成負的。
+
 ```bash
 python3 examples/nq_4h_ma200.py backtest --period 8d --pages
 python3 examples/nq_4h_ma200.py backtest --period 30d --pages
@@ -65,6 +67,7 @@ python3 examples/nq_4h_ma200.py backtest --period 90d --pages
 python3 examples/nq_4h_ma200.py backtest --from 2026-11-03 --to 2026-12-02 --pages
 python3 examples/nq_4h_ma200.py backtest --from 2026-09-03 --to 2026-12-02 --pages
 python3 examples/nq_4h_ma200.py backtest --tqqq --from 2026-09-03 --to 2026-12-02 --pages
+python3 examples/nq_4h_ma200.py backtest --tqqq --from 2026-11-19 --to 2026-12-18 --pages
 python3 examples/nq_4h_ma200.py alert --dry-run --once
 python3 examples/nq_4h_ma200.py alert
 python3 examples/test_nq_4h_ma200.py
@@ -73,7 +76,8 @@ python3 examples/test_nq_4h_ma200.py
 預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/view.html  
 11/03–12/02：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/2026-11-03_2026-12-02/view.html  
 09/03–12/02：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/2026-09-03_2026-12-02/view.html  
-TQQQ 三個月：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/tqqq-2026-09-03_2026-12-02/view.html
+TQQQ 三個月：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/tqqq-2026-09-03_2026-12-02/view.html  
+TQQQ 一個月：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-break-bounce-365c/docs/nq-4h-ma200/tqqq-2026-11-19_2026-12-18/view.html
 
 ## 台股成交額前 100 · 同一套破底翻（一週）
 
