@@ -837,6 +837,7 @@ def draw_trade_png(
     trade_no: int,
     df_1h: pd.DataFrame | None = None,
     pnl_as_pct: bool = False,
+    chart_label: str = "一分K",
 ) -> Path:
     """一分 K：進場附近 + 已收盤 1H 水平段。"""
     _setup_mpl()
@@ -907,7 +908,7 @@ def draw_trade_png(
     else:
         dist_txt = f"{sig.peak_dist:.0f}"
     ax.set_title(
-        f"一分K  #{trade_no}  {et.strftime('%m-%d %H:%M')} → {xt.strftime('%H:%M')}  "
+        f"{chart_label}  #{trade_no}  {et.strftime('%m-%d %H:%M')} → {xt.strftime('%H:%M')}  "
         f"{trade.exit_reason}  {_pnl_label(trade, as_pct=pnl_as_pct)}  峰距{dist_txt}",
         color="#e8f0ea",
         fontsize=11,
@@ -1013,6 +1014,7 @@ def write_html_report(
     tz_label: str = "ET",
     rules_line: str | None = None,
     note: str | None = None,
+    chart_label: str = "一分K",
 ) -> Path:
     stats = summarize_trades(trades)
     if pnl_as_pct:
@@ -1055,12 +1057,14 @@ def write_html_report(
             "stop": "tag-sl",
         }.get(t.exit_reason, "tag-time")
         name_1m = _trade_img_name(df, t, i, "1m")
-        png_1m = draw_trade_png(df, t, img_dir / name_1m, i, df_1h=df_1h, pnl_as_pct=pnl_as_pct)
+        png_1m = draw_trade_png(
+            df, t, img_dir / name_1m, i, df_1h=df_1h, pnl_as_pct=pnl_as_pct, chart_label=chart_label,
+        )
         src_1m = _img_data_uri(png_1m) if embed_images else f"img/{escape(name_1m)}"
         charts = (
             "<div class='chart-block'>"
-            "<p class='chart-label'>一分K</p>"
-            f"<img src='{src_1m}' alt='#{i} 一分K' "
+            f"<p class='chart-label'>{escape(chart_label)}</p>"
+            f"<img src='{src_1m}' alt='#{i} {escape(chart_label)}' "
             "style='width:100%;display:block;border-radius:10px'/>"
             "</div>"
         )
