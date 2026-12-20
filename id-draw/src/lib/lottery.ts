@@ -175,29 +175,3 @@ export async function resetAll(): Promise<void> {
   });
 }
 
-export async function lookup(code: string): Promise<{
-  code: string;
-  found: boolean;
-  won: boolean;
-  prizeName: string | null;
-  drawnAt: string | null;
-}> {
-  const rows = await sql<{ code: string; prize_name: string | null; drawn_at: string | null }>(
-    `select p.code, pz.name as prize_name, d.drawn_at
-     from participants p
-     left join draws d on d.participant_id = p.id
-     left join prizes pz on pz.id = d.prize_id
-     where p.code = $1`,
-    [code],
-  );
-  if (!rows.length) {
-    return { code, found: false, won: false, prizeName: null, drawnAt: null };
-  }
-  return {
-    code: rows[0].code,
-    found: true,
-    won: Boolean(rows[0].prize_name),
-    prizeName: rows[0].prize_name,
-    drawnAt: rows[0].drawn_at,
-  };
-}

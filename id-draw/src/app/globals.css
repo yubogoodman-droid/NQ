@@ -88,8 +88,9 @@ button, input, textarea, select {
   display: flex;
   justify-content: center;
   align-items: flex-end;
-  gap: 0.7rem;
+  gap: 0.45rem;
   margin-bottom: 0.35rem;
+  flex-wrap: wrap;
 }
 
 .eyebrow {
@@ -157,8 +158,12 @@ h1 {
 
 .card h2 {
   font-size: 1.02rem;
-  margin-bottom: 0.75rem;
-  color: var(--wood-dark);
+  margin: -1rem -1rem 0.85rem;
+  padding: 0.55rem 1rem;
+  color: #fff8ea;
+  background: linear-gradient(180deg, #c46a2d, #8a5428);
+  border-bottom: 3px solid #5c3416;
+  border-radius: 14px 14px 0 0;
 }
 
 .full { grid-column: 1 / -1; }
@@ -308,14 +313,6 @@ textarea:focus, input:focus, select:focus {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 0.55rem;
-}
-
-.lookup-result {
-  margin-top: 0.75rem;
-  padding: 0.8rem;
-  border-radius: 12px;
-  background: #eaf8e4;
-  border: 2px solid #b7d9a8;
 }
 
 .hint {

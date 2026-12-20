@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { GiftMushroom, MapleLeaf, MiniTree, Snow } from "./Decor";
+import { BlueSnail, GreenSlime, MapleLeaf, MiniTree, OrangeMushroom, Snow } from "./Decor";
 
 type Participant = { id: number; code: string };
 type Prize = { id: number; name: string; quantity: number; remaining: number };
@@ -40,8 +40,6 @@ export default function LotteryApp() {
   const [prizeName, setPrizeName] = useState("");
   const [prizeQty, setPrizeQty] = useState("1");
   const [prizePick, setPrizePick] = useState("");
-  const [lookupCode, setLookupCode] = useState("");
-  const [lookupMsg, setLookupMsg] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [rolling, setRolling] = useState(false);
@@ -192,18 +190,6 @@ export default function LotteryApp() {
     });
   }
 
-  async function lookup(event: FormEvent) {
-    event.preventDefault();
-    await run(async () => {
-      const data = await readJson(
-        await fetch(`/api/lookup?code=${encodeURIComponent(lookupCode.trim())}`, { cache: "no-store" }),
-      );
-      if (!data.found) setLookupMsg(`找不到 ID「${data.code}」`);
-      else if (!data.won) setLookupMsg(`ID「${data.code}」尚未中獎`);
-      else setLookupMsg(`ID「${data.code}」抽中：${data.prizeName}`);
-    });
-  }
-
   return (
     <>
       <Snow />
@@ -212,12 +198,14 @@ export default function LotteryApp() {
       <header className="hero">
         <div className="hero-art">
           <MiniTree />
-          <GiftMushroom />
+          <GreenSlime />
+          <OrangeMushroom />
           <MapleLeaf size={48} />
+          <BlueSnail />
           <MiniTree />
         </div>
-        <p className="eyebrow">MERRY MAPLE CHRISTMAS</p>
-        <h1>聖誕楓葉抽獎</h1>
+        <p className="eyebrow">MAPLESTORY CHRISTMAS EVENT</p>
+        <h1>楓之谷聖誕抽獎</h1>
         <p className="lead">填入參加者 ID 與獎項，抽出今晚的幸運冒險家。知道網址的人都能一起查看與操作。</p>
       </header>
 
@@ -324,25 +312,8 @@ export default function LotteryApp() {
           </div>
         </section>
 
-        <section className="card">
-          <h2>4. 查詢 ID</h2>
-          <form onSubmit={lookup}>
-            <label htmlFor="lookup">輸入自己的 ID</label>
-            <input
-              id="lookup"
-              value={lookupCode}
-              onChange={(e) => setLookupCode(e.target.value)}
-              placeholder="例如 A001"
-            />
-            <div className="row">
-              <button className="btn" disabled={busy} type="submit">查詢結果</button>
-            </div>
-          </form>
-          {lookupMsg && <div className="lookup-result">{lookupMsg}</div>}
-        </section>
-
-        <section className="card">
-          <h2>5. 中獎名單</h2>
+        <section className="card full">
+          <h2>4. 中獎名單</h2>
           <ul className="draw-list">
             {state.draws.length === 0 && <li className="muted">尚未開獎</li>}
             {state.draws.map((d, i) => (
@@ -369,7 +340,7 @@ export default function LotteryApp() {
           </button>
         </div>
       </div>
-      <p className="footer-note">楓葉村聖誕夜 · 祝每位冒險家都抽到喜歡的禮物</p>
+      <p className="footer-note">楓之谷聖誕活動 · 祝每位冒險家都抽到喜歡的禮物</p>
     </div>
     </>
   );

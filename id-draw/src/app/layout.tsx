@@ -2,8 +2,8 @@ import type { Metadata } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "聖誕楓葉抽獎",
-  description: "聖誕楓葉風格的 ID 抽獎，填入參加者與獎項後抽出中獎名單。",
+  title: "楓之谷聖誕抽獎",
+  description: "楓之谷風格的聖誕 ID 抽獎，填入參加者與獎項後抽出中獎名單。",
   icons: { icon: "/favicon.svg" },
 };
 
