@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
+import { GiftMushroom, MapleLeaf, MiniTree, Snow } from "./Decor";
 
 type Participant = { id: number; code: string };
 type Prize = { id: number; name: string; quantity: number; remaining: number };
@@ -45,7 +46,7 @@ export default function LotteryApp() {
   const [busy, setBusy] = useState(false);
   const [rolling, setRolling] = useState(false);
   const [reelId, setReelId] = useState("準備開獎");
-  const [reelPrize, setReelPrize] = useState("填好 ID 與獎項後即可抽出");
+  const [reelPrize, setReelPrize] = useState("把 ID 和禮物放進聖誕袋後即可抽出");
   const [popup, setPopup] = useState<DrawRow | null>(null);
 
   const load = useCallback(async () => {
@@ -187,7 +188,7 @@ export default function LotteryApp() {
       );
       setState(data.state);
       setReelId("準備開獎");
-      setReelPrize("填好 ID 與獎項後即可抽出");
+      setReelPrize("把 ID 和禮物放進聖誕袋後即可抽出");
     });
   }
 
@@ -204,11 +205,20 @@ export default function LotteryApp() {
   }
 
   return (
-    <div className="wrap">
+    <>
+      <Snow />
+      <div className="hills" aria-hidden="true" />
+      <div className="wrap">
       <header className="hero">
-        <p className="eyebrow">LUCKY DRAW</p>
-        <h1>ID 抽獎</h1>
-        <p className="lead">填入參加者 ID 與獎項，抽出中獎名單。知道網址的人都能一起查看與操作。</p>
+        <div className="hero-art">
+          <MiniTree />
+          <GiftMushroom />
+          <MapleLeaf size={48} />
+          <MiniTree />
+        </div>
+        <p className="eyebrow">MERRY MAPLE CHRISTMAS</p>
+        <h1>聖誕楓葉抽獎</h1>
+        <p className="lead">填入參加者 ID 與獎項，抽出今晚的幸運冒險家。知道網址的人都能一起查看與操作。</p>
       </header>
 
       <div className="stats">
@@ -290,7 +300,7 @@ export default function LotteryApp() {
         </section>
 
         <section className="card full">
-          <h2>3. 開獎</h2>
+          <h2>3. 聖誕開獎</h2>
           <div className="stage">
             <div className="reel">
               <div>
@@ -350,14 +360,17 @@ export default function LotteryApp() {
 
       <div className={`overlay ${popup ? "show" : ""}`} onClick={() => setPopup(null)}>
         <div className="popup" onClick={(e) => e.stopPropagation()}>
-          <p className="muted">恭喜中獎</p>
+          <MapleLeaf size={36} />
+          <p className="muted">聖誕禮物送到！</p>
           <div className="big">{popup?.code}</div>
           <p>{popup?.prize_name}</p>
           <button className="btn" type="button" style={{ marginTop: "1rem" }} onClick={() => setPopup(null)}>
-            太棒了
+            收下禮物
           </button>
         </div>
       </div>
+      <p className="footer-note">楓葉村聖誕夜 · 祝每位冒險家都抽到喜歡的禮物</p>
     </div>
+    </>
   );
 }
