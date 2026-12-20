@@ -2,13 +2,8 @@ const WINDOW_MS = 60_000;
 const MAX_WRITES = 80;
 const hits = new Map<string, number[]>();
 
-export function clientKey(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
-  return forwarded || request.headers.get("x-real-ip") || "local";
-}
-
-export function allowWrite(request: Request): boolean {
-  const key = clientKey(request);
+export function allowWrite(viewerKey: string): boolean {
+  const key = viewerKey || "unknown";
   const now = Date.now();
   const recent = (hits.get(key) ?? []).filter((t) => now - t < WINDOW_MS);
   if (recent.length >= MAX_WRITES) {
@@ -67,9 +62,9 @@ export function normalizeQuantity(raw: unknown): number | null {
 }
 
 export function jsonError(message: string, status: number) {
-  return Response.json({ error: message }, { status, headers: { "cache-control": "no-store" } });
+  return Response.json({ error: message }, { status, headers: { "cache-control": "private, no-store" } });
 }
 
 export function jsonOk(data: unknown, status = 200) {
-  return Response.json(data, { status, headers: { "cache-control": "no-store" } });
+  return Response.json(data, { status, headers: { "cache-control": "private, no-store" } });
 }

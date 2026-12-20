@@ -1,3 +1,4 @@
+import { requireOwner } from "@/lib/auth";
 import { addPrize, getState, removePrize } from "@/lib/lottery";
 import {
   allowWrite,
@@ -10,7 +11,9 @@ import {
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  if (!allowWrite(request)) return jsonError("操作太頻繁，請稍後再試", 429);
+  const owner = await requireOwner(request);
+  if (owner instanceof Response) return owner;
+  if (!allowWrite(owner.sub)) return jsonError("操作太頻繁，請稍後再試", 429);
   try {
     const body = (await request.json().catch(() => null)) as
       | { name?: unknown; quantity?: unknown }
@@ -28,7 +31,9 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  if (!allowWrite(request)) return jsonError("操作太頻繁，請稍後再試", 429);
+  const owner = await requireOwner(request);
+  if (owner instanceof Response) return owner;
+  if (!allowWrite(owner.sub)) return jsonError("操作太頻繁，請稍後再試", 429);
   try {
     const body = (await request.json().catch(() => null)) as { id?: unknown } | null;
     const id = typeof body?.id === "number" ? body.id : Number(body?.id);
