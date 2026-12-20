@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "楓之谷聖誕抽獎",
-  description: "楓之谷風格的聖誕 ID 抽獎，填入參加者與獎項後抽出中獎名單。",
+  description: "粉紅櫻花楓之谷風格的聖誕 ID 抽獎，填入參加者與獎項後抽出中獎名單。",
   icons: { icon: "/favicon.svg" },
 };
 

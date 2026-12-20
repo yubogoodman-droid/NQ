@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
-import { BlueSnail, GreenSlime, MapleLeaf, MiniTree, OrangeMushroom, Snow } from "./Decor";
+import { BlossomTree, MapleLeaf, PinkBlob, RoundBuddy, SkyBird, Snow } from "./Decor";
 
 type Participant = { id: number; code: string };
 type Prize = { id: number; name: string; quantity: number; remaining: number };
@@ -197,14 +197,14 @@ export default function LotteryApp() {
       <div className="wrap">
       <header className="hero">
         <div className="hero-art">
-          <MiniTree />
-          <GreenSlime />
-          <OrangeMushroom />
-          <MapleLeaf size={48} />
-          <BlueSnail />
-          <MiniTree />
+          <BlossomTree />
+          <PinkBlob />
+          <RoundBuddy />
+          <MapleLeaf size={46} />
+          <SkyBird />
+          <BlossomTree />
         </div>
-        <p className="eyebrow">MAPLESTORY CHRISTMAS EVENT</p>
+        <p className="eyebrow">MAPLE CHRISTMAS EVENT</p>
         <h1>楓之谷聖誕抽獎</h1>
         <p className="lead">填入參加者 ID 與獎項，抽出今晚的幸運冒險家。知道網址的人都能一起查看與操作。</p>
       </header>
