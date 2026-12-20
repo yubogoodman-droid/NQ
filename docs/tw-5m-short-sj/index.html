@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>台股 5 分 K 放空回測 tw-5m-short-sj</title>
+  <style>
+    body { margin:0; background:#0b0e11; color:#e6edf3; font-family:-apple-system,"Noto Sans TC",sans-serif; }
+    main { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
+    h1 { font-size: 22px; margin: 0 0 8px; }
+    h2 { font-size: 18px; margin: 28px 0 10px; }
+    p, li { line-height: 1.65; color: #c9d1d9; }
+    .warn { background:#3f1d1d; border:1px solid #7f1d1d; padding:12px 14px; border-radius:12px; }
+    .muted { color:#8b949e; font-size: 13px; }
+    table { width:100%; border-collapse: collapse; font-size: 13px; margin: 10px 0 16px; }
+    th, td { border-bottom: 1px solid #30363d; padding: 7px 6px; text-align: right; }
+    th:first-child, td:first-child { text-align: left; }
+    img { width:100%; border-radius: 12px; border:1px solid #30363d; margin: 8px 0 16px; background:#0c1014; }
+    a { color:#79c0ff; }
+    code { color:#ffa657; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>台股 5 分 K 放空（tw-5m-short-sj）回測</h1>
+  <p class="muted">Yahoo 5 分 K · 2026-09-22～2026-12-18 · 成交額前 80 · 192 筆 · 純訊號研究，不下單</p>
+  <p class="warn"><b>建議淘汰／不建議開。</b> 扣成本後淨期望值薄，淨利集中在 2026-11-19；拿掉該日後逐筆淨報酬轉虧。樣本內優化在樣本外沒有勝過原版。</p>
+
+  <h2>原版績效</h2>
+  <table>
+    <tr><th>版本</th><th>筆數</th><th>勝率</th><th>PF</th><th>總報酬</th><th>平均每筆</th><th>MDD</th></tr>
+    <tr><td>毛報酬</td><td>192</td><td>53.1%</td><td>1.99</td><td>+164.93%</td><td>+0.859%</td><td>-41.74%</td></tr>
+    <tr><td>淨報酬</td><td>192</td><td>52.1%</td><td>1.23</td><td>+52.95%</td><td>+0.276%</td><td>-63.99%</td></tr>
+    <tr><td>淨報酬、去掉 11-19</td><td>176</td><td>48.3%</td><td>0.95</td><td>-10.19%</td><td>-0.058%</td><td>-61.16%</td></tr>
+    <tr><td>每日等權淨報酬</td><td>31 日</td><td>勝日 48.4%</td><td>—</td><td>+12.39%</td><td>+0.400%</td><td>-4.41%</td></tr>
+  </table>
+
+  <h2>原版 vs 優化版</h2>
+  <p>樣本內選到「避開 09:20–10:00 + 停損上限 2%」。樣本外原版平均淨 +0.320%，優化版 +0.185%；優化版樣本外每日等權 -1.32%。</p>
+  <img src="img/equity_compare.png" alt="原版與優化版逐筆累加"/>
+  <img src="img/equity_equal_weight.png" alt="每日等權淨報酬"/>
+  <img src="img/drawdown_compare.png" alt="淨報酬回撤"/>
+  <img src="img/daily_pnl.png" alt="每日淨報酬合計"/>
+  <img src="img/pnl_by_time.png" alt="各時段平均淨報酬"/>
+  <img src="img/pnl_by_market.png" alt="加權漲跌與平均淨報酬"/>
+
+  <h2>重現</h2>
+  <p>完整說明見 <a href="REPORT.md">REPORT.md</a>。執行 <code>python3 examples/backtest_tw_5m_short_sj.py --run</code>。</p>
+</main>
+</body>
+</html>

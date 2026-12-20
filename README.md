@@ -113,6 +113,14 @@ python3 examples/test_tw_1h_reclaim.py
 
 月報預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-1h-reclaim-30d/view.html
 
+## 台股 5 分 K 放空回測（tw-5m-short-sj）
+
+原版規則：前一盤站上 MA60，當根 5/10/20 空排下彎且收盤剛跌破 MA60。Yahoo 近 60 日 5 分 K（2026-09-22～12-18）、成交額前 80 的完整回測見 [`docs/tw-5m-short-sj/REPORT.md`](docs/tw-5m-short-sj/REPORT.md)。扣成本後淨期望值薄，且不建議開。只做訊號研究，不下單。
+
+```bash
+python3 examples/backtest_tw_5m_short_sj.py --run
+```
+
 ## 幣安黏帶三幕 Telegram（活盤優化版）
 
 1 分鐘圖：圓 U 吻上 MA99/120/200 黏帶後放量離開。預設啟用**零未來函數優化濾網**，推播時附上 K 線圖、過高觸價進場價與圓底停損價：
