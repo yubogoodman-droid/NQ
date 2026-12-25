@@ -113,6 +113,17 @@ python3 examples/test_tw_1h_reclaim.py
 
 月報預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-1h-reclaim-30d/view.html
 
+## 台股 5 分 K 破底反彈回測
+
+`examples/watch_tw_5m_bounce.py` 的歷史回測與樣本內外檢查。純訊號分析，不含自動下單。
+
+```bash
+python3 examples/backtest_tw_5m_bounce.py all
+python3 examples/test_backtest_tw_5m_bounce.py
+```
+
+報告：`docs/tw-5m-bounce-backtest/REPORT.md`、`docs/tw-5m-bounce-backtest/index.html`。
+
 ## 幣安黏帶三幕 Telegram（活盤優化版）
 
 1 分鐘圖：圓 U 吻上 MA99/120/200 黏帶後放量離開。預設啟用**零未來函數優化濾網**，推播時附上 K 線圖、過高觸價進場價與圓底停損價：

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>台股 5分K 破底反彈 · 回測與優化</title>
+<style>
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,"Noto Sans TC",sans-serif}
+.page{max-width:980px;margin:0 auto;padding:16px 14px 40px}
+h1{font-size:22px;margin:0 0 8px} h2{font-size:17px;margin:22px 0 8px} h3{font-size:14px;margin:14px 0 6px;color:#79c0ff}
+.muted{color:#8b949e;font-size:13px;line-height:1.6}
+.card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin:12px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{text-align:right;padding:7px 6px;border-bottom:1px solid #21262d}
+th:first-child,td:first-child{text-align:left}
+img{width:100%;border-radius:10px;margin:8px 0;background:#101814}
+.verdict{border-color:#f0c14b}
+code{background:#0d1117;padding:1px 4px;border-radius:4px}
+</style></head><body><div class="page">
+<h1>台股 5 分 K 破底反彈 · 完整回測</h1>
+<p class="muted">純訊號分析，不含自動下單。資料：Yahoo Finance 5 分 K，
+20260922～20261218，
+59 個交易日；股票池為每個交易日前一日上市＋上櫃成交額前 80，
+聯集 241 檔，成功取得 K 線 241 檔。
+樣本內進場日 ≤ 2026-11-13，樣本外 ≥ 2026-11-14。</p>
+
+<div class="card verdict"><h2>結論</h2><p>建議淘汰／不建議開。原版全樣本平均每筆淨報酬 -0.47%，樣本內 -1.24%，樣本外 0.85%。樣本內挑出的優化版（優化版：剩8根才做、停利1.2R）樣本內仍為 -1.07%，樣本外 1.01%、56 筆。樣本外轉正主要來自 12 月行情與少數大賺日，樣本內毛報酬已為負，不能把樣本外反彈當成穩定優勢。</p></div>
+
+<h2>原版績效</h2><div style='overflow:auto'><table><thead><tr><th>區間</th><th>筆數</th><th>勝率</th><th>平均</th><th>合計</th><th>PF</th><th>賺賠比</th><th>MDD</th><th>最差單筆</th><th>平均毛報酬</th></tr></thead><tr><td>全樣本淨報酬</td><td>159</td><td>34.0%</td><td>-0.47%</td><td>-74.25%</td><td>0.70</td><td>1.36</td><td>-135.80%</td><td>-9.00%</td><td>0.38%</td></tr><tr><td>全樣本毛報酬</td><td>159</td><td>45.3%</td><td>0.38%</td><td>60.39%</td><td>1.36</td><td>1.45</td><td>-57.44%</td><td>-7.91%</td><td>0.38%</td></tr><tr><td>樣本內淨報酬</td><td>100</td><td>24.0%</td><td>-1.24%</td><td>-124.12%</td><td>0.33</td><td>1.03</td><td>-123.67%</td><td>-9.00%</td><td>-0.41%</td></tr><tr><td>樣本外淨報酬</td><td>59</td><td>50.8%</td><td>0.85%</td><td>49.87%</td><td>1.77</td><td>1.71</td><td>-21.59%</td><td>-6.73%</td><td>1.72%</td></tr></table></div>
+<div class="card">
+<p>原版出場結構：收盤出場 146 筆、
+停損 10 筆、
+跳空停損 3 筆、
+停利 0 筆。</p>
+<p>平均每筆成本（毛−淨）約 0.85%。
+當沖假設：手續費買賣各 0.1425%（未打折）、證交稅 0.15%、滑價各一檔。
+合計％是各筆報酬相加，不是帳戶複利淨值。</p>
+<p>集中度：最賺交易日 2026-12-16 58.43%；
+最虧交易日 2026-10-21 -16.69%；
+拿掉最賺 3 日後合計 -157.89%。
+最賺標的 7765 11.30%；
+最虧標的 6274 -11.15%。
+共 91 檔、43 個進場日。</p>
+</div>
+
+<h2>路徑與 R 倍數</h2>
+<div class="card">
+<p>進場後最大有利幅度中位數 1.36%，
+最大不利幅度中位數 -1.64%。
+單筆風險中位數 5.47%，
+反彈幅度中位數 5.47%。</p>
+<p>觸及 1R 10.1%、1.2R 6.9%、
+1.5R 1.9%、2R 0.0%。
+原版 2R 停利在本樣本沒有成交，多數單抱到收盤。
+訊號落在當日最後一根、依原版規則抱到下一交易日的有 3 筆。</p>
+</div>
+
+<h2>成本敏感度（原版同一批成交）</h2>
+<div style="overflow:auto"><table><thead><tr>
+<th>假設</th><th>平均淨</th><th>合計淨</th><th>勝率</th>
+</tr></thead><tr><td>法定手續費未折</td><td>-0.47%</td><td>-74.25%</td><td>34.0%</td></tr><tr><td>手續費 6 折</td><td>-0.35%</td><td>-56.18%</td><td>35.8%</td></tr><tr><td>手續費 2.8 折</td><td>-0.26%</td><td>-41.72%</td><td>35.8%</td></tr><tr><td>零手續費（仍扣稅與滑價）</td><td>-0.18%</td><td>-29.05%</td><td>37.7%</td></tr></table></div>
+<h2>長均線熱身敏感度</h2><p class='muted'>Yahoo 60 日樣本開頭幾天長均線尚未完整。若要求進場前至少 240 根 5 分 K：</p><div style='overflow:auto'><table><thead><tr><th>區間</th><th>筆數</th><th>勝率</th><th>平均</th><th>合計</th><th>PF</th><th>賺賠比</th><th>MDD</th><th>最差單筆</th><th>平均毛報酬</th></tr></thead><tr><td>熱身後全樣本淨</td><td>144</td><td>37.5%</td><td>-0.33%</td><td>-48.06%</td><td>0.78</td><td>1.31</td><td>-120.43%</td><td>-9.00%</td><td>0.52%</td></tr><tr><td>熱身後樣本內淨</td><td>85</td><td>28.2%</td><td>-1.15%</td><td>-97.94%</td><td>0.38</td><td>0.96</td><td>-108.31%</td><td>-9.00%</td><td>-0.32%</td></tr><tr><td>熱身後樣本外淨</td><td>59</td><td>50.8%</td><td>0.85%</td><td>49.87%</td><td>1.77</td><td>1.71</td><td>-21.59%</td><td>-6.73%</td><td>1.72%</td></tr></table></div>
+
+<h2>優化版績效 · 優化版：剩8根才做、停利1.2R</h2><div style='overflow:auto'><table><thead><tr><th>區間</th><th>筆數</th><th>勝率</th><th>平均</th><th>合計</th><th>PF</th><th>賺賠比</th><th>MDD</th><th>最差單筆</th><th>平均毛報酬</th></tr></thead><tr><td>全樣本淨報酬</td><td>150</td><td>36.0%</td><td>-0.29%</td><td>-43.73%</td><td>0.81</td><td>1.43</td><td>-112.05%</td><td>-9.00%</td><td>0.56%</td></tr><tr><td>全樣本毛報酬</td><td>150</td><td>47.3%</td><td>0.56%</td><td>83.65%</td><td>1.55</td><td>1.55</td><td>-43.09%</td><td>-7.91%</td><td>0.56%</td></tr><tr><td>樣本內淨報酬</td><td>94</td><td>26.6%</td><td>-1.07%</td><td>-100.37%</td><td>0.40</td><td>1.11</td><td>-99.92%</td><td>-9.00%</td><td>-0.23%</td></tr><tr><td>樣本外淨報酬</td><td>56</td><td>51.8%</td><td>1.01%</td><td>56.65%</td><td>2.00</td><td>1.86</td><td>-15.88%</td><td>-6.73%</td><td>1.89%</td></tr></table></div>
+
+<h2>對照圖</h2>
+<img src="img/equity_overlay.png" alt="權益曲線對照"/>
+<img src="img/original_gross_vs_net.png" alt="毛淨對照"/>
+<img src="img/train_test_avg.png" alt="樣本內外"/>
+<img src="img/hour_buckets.png" alt="時段"/>
+<img src="img/original_daily_pnl.png" alt="每日損益"/>
+
+<h2>原版虧損來源</h2>
+<h3>進場時段</h3><div style='overflow:auto'><table><thead><tr><th>分組</th><th>筆數</th><th>勝率</th><th>平均淨</th><th>合計淨</th><th>PF</th></tr></thead><tr><td>09:30-09:59</td><td>67</td><td>31.3%</td><td>-1.04%</td><td>-70.00%</td><td>0.36</td></tr><tr><td>10:00-10:59</td><td>68</td><td>35.3%</td><td>0.02%</td><td>1.12%</td><td>1.01</td></tr><tr><td>11:00-11:59</td><td>6</td><td>66.7%</td><td>1.66%</td><td>9.94%</td><td>2.79</td></tr><tr><td>12:00-12:59</td><td>11</td><td>36.4%</td><td>0.12%</td><td>1.33%</td><td>1.10</td></tr><tr><td>13:00-13:30</td><td>7</td><td>14.3%</td><td>-2.38%</td><td>-16.63%</td><td>0.09</td></tr></table></div><h3>出場原因</h3><div style='overflow:auto'><table><thead><tr><th>分組</th><th>筆數</th><th>勝率</th><th>平均淨</th><th>合計淨</th><th>PF</th></tr></thead><tr><td>eod</td><td>146</td><td>37.0%</td><td>-0.05%</td><td>-6.76%</td><td>0.96</td></tr><tr><td>stop</td><td>10</td><td>0.0%</td><td>-5.07%</td><td>-50.69%</td><td>0.00</td></tr><tr><td>stop_gap</td><td>3</td><td>0.0%</td><td>-5.60%</td><td>-16.79%</td><td>0.00</td></tr></table></div><h3>加權是否站上 20 根均線</h3><div style='overflow:auto'><table><thead><tr><th>分組</th><th>筆數</th><th>勝率</th><th>平均淨</th><th>合計淨</th><th>PF</th></tr></thead><tr><td>加權&gt;MA20</td><td>117</td><td>37.6%</td><td>-0.23%</td><td>-26.88%</td><td>0.83</td></tr><tr><td>加權≤MA20</td><td>42</td><td>23.8%</td><td>-1.13%</td><td>-47.37%</td><td>0.45</td></tr></table></div><h3>加權當日是否翻紅</h3><div style='overflow:auto'><table><thead><tr><th>分組</th><th>筆數</th><th>勝率</th><th>平均淨</th><th>合計淨</th><th>PF</th></tr></thead><tr><td>加權當日&lt;0</td><td>50</td><td>34.0%</td><td>-0.56%</td><td>-28.23%</td><td>0.70</td></tr><tr><td>加權當日≥0</td><td>109</td><td>33.9%</td><td>-0.42%</td><td>-46.02%</td><td>0.70</td></tr></table></div><h3>單筆風險（進場到停損）</h3><div style='overflow:auto'><table><thead><tr><th>分組</th><th>筆數</th><th>勝率</th><th>平均淨</th><th>合計淨</th><th>PF</th></tr></thead><tr><td>風險1.5-2.5%</td><td>8</td><td>12.5%</td><td>-2.00%</td><td>-16.01%</td><td>0.06</td></tr><tr><td>風險≥2.5%</td><td>151</td><td>35.1%</td><td>-0.39%</td><td>-58.23%</td><td>0.75</td></tr></table></div><h3>當日急殺跌幅</h3><div style='overflow:auto'><table><thead><tr><th>分組</th><th>筆數</th><th>勝率</th><th>平均淨</th><th>合計淨</th><th>PF</th></tr></thead><tr><td>跌幅2-3%</td><td>37</td><td>32.4%</td><td>-1.08%</td><td>-39.85%</td><td>0.29</td></tr><tr><td>跌幅3-5%</td><td>60</td><td>20.0%</td><td>-0.87%</td><td>-52.19%</td><td>0.45</td></tr><tr><td>跌幅≥5%</td><td>62</td><td>48.4%</td><td>0.29%</td><td>17.79%</td><td>1.18</td></tr></table></div><h3>破底後反彈幅度</h3><div style='overflow:auto'><table><thead><tr><th>分組</th><th>筆數</th><th>勝率</th><th>平均淨</th><th>合計淨</th><th>PF</th></tr></thead><tr><td>反彈1-2%</td><td>3</td><td>0.0%</td><td>-2.67%</td><td>-8.00%</td><td>0.00</td></tr><tr><td>反彈2-3.5%</td><td>31</td><td>22.6%</td><td>-1.30%</td><td>-40.25%</td><td>0.19</td></tr><tr><td>反彈≥3.5%</td><td>125</td><td>37.6%</td><td>-0.21%</td><td>-25.99%</td><td>0.86</td></tr></table></div><h3>持有根數</h3><div style='overflow:auto'><table><thead><tr><th>分組</th><th>筆數</th><th>勝率</th><th>平均淨</th><th>合計淨</th><th>PF</th></tr></thead><tr><td>持有7-18根</td><td>14</td><td>28.6%</td><td>-1.26%</td><td>-17.57%</td><td>0.45</td></tr><tr><td>持有&gt;18根</td><td>136</td><td>36.0%</td><td>-0.24%</td><td>-32.70%</td><td>0.83</td></tr><tr><td>持有≤6根</td><td>9</td><td>11.1%</td><td>-2.66%</td><td>-23.97%</td><td>0.07</td></tr></table></div><h3>月份</h3><div style='overflow:auto'><table><thead><tr><th>分組</th><th>筆數</th><th>勝率</th><th>平均淨</th><th>合計淨</th><th>PF</th></tr></thead><tr><td>2026-09</td><td>15</td><td>0.0%</td><td>-1.75%</td><td>-26.18%</td><td>0.00</td></tr><tr><td>2026-10</td><td>53</td><td>22.6%</td><td>-1.17%</td><td>-62.22%</td><td>0.28</td></tr><tr><td>2026-11</td><td>47</td><td>40.4%</td><td>-0.83%</td><td>-39.00%</td><td>0.59</td></tr><tr><td>2026-12</td><td>44</td><td>52.3%</td><td>1.21%</td><td>53.16%</td><td>2.34</td></tr></table></div>
+
+<h2>候選規則（樣本內挑選，樣本外只驗證）</h2>
+<div style="overflow:auto"><table><thead><tr>
+<th>規則</th><th>內筆數</th><th>內平均淨</th><th>內PF</th>
+<th>外筆數</th><th>外平均淨</th><th>外PF</th>
+</tr></thead><tr><td>原版</td><td>100</td><td>-1.24%</td><td>0.33</td><td>59</td><td>0.85%</td><td>1.77</td></tr><tr><td>12:30 後不新開</td><td>88</td><td>-1.33%</td><td>0.29</td><td>55</td><td>1.02%</td><td>1.98</td></tr><tr><td>12:00 後不新開</td><td>86</td><td>-1.34%</td><td>0.28</td><td>55</td><td>1.02%</td><td>1.98</td></tr><tr><td>至少剩 8 根才進</td><td>94</td><td>-1.18%</td><td>0.35</td><td>56</td><td>1.00%</td><td>1.98</td></tr><tr><td>加權站上 MA20</td><td>72</td><td>-1.24%</td><td>0.29</td><td>45</td><td>1.38%</td><td>2.68</td></tr><tr><td>加權當日翻紅才做</td><td>65</td><td>-1.33%</td><td>0.26</td><td>44</td><td>0.91%</td><td>2.07</td></tr><tr><td>風險上限 2.5%</td><td>5</td><td>-1.67%</td><td>0.11</td><td>3</td><td>-2.55%</td><td>0.00</td></tr><tr><td>風險上限 2.0%</td><td>2</td><td>-3.31%</td><td>0.00</td><td>0</td><td>0.00%</td><td>—</td></tr><tr><td>反彈超過 3.5% 不追</td><td>25</td><td>-1.42%</td><td>0.16</td><td>9</td><td>-1.42%</td><td>0.18</td></tr><tr><td>停利改 1.5R</td><td>100</td><td>-1.21%</td><td>0.34</td><td>59</td><td>0.84%</td><td>1.77</td></tr><tr><td>停利改 1.2R</td><td>100</td><td>-1.07%</td><td>0.40</td><td>59</td><td>0.86%</td><td>1.79</td></tr><tr><td>停損改破底低點</td><td>100</td><td>-1.26%</td><td>0.32</td><td>59</td><td>0.85%</td><td>1.78</td></tr><tr><td>停損放寬到 0.994</td><td>100</td><td>-1.26%</td><td>0.32</td><td>59</td><td>0.83%</td><td>1.75</td></tr><tr><td>同股同日只做一次</td><td>100</td><td>-1.24%</td><td>0.33</td><td>59</td><td>0.85%</td><td>1.77</td></tr></table></div>
+
+<h2>Walk-forward</h2>
+<div style="overflow:auto"><table><thead><tr>
+<th>訓練窗</th><th>訓練筆數</th><th>訓練平均淨</th>
+<th>測試窗</th><th>測試筆數</th><th>測試平均淨</th><th>該窗選出的規則</th>
+</tr></thead><tr><td>20261001–20261029</td><td>52</td><td>-0.98%</td><td>20261030–20261124</td><td>46</td><td>-0.60%</td><td>target_1p2r</td></tr><tr><td>20261030–20261124</td><td>25</td><td>0.26%</td><td>20261125–20261218</td><td>33</td><td>0.88%</td><td>twii_open_ge0</td></tr></table></div>
+
+<h2>規則對齊</h2>
+<ul class="muted">
+<li>已收盤 5 分 K；Yahoo <code>includePrePost=false</code>，並只留 09:00–13:30，排除試搓。</li>
+<li>原版 09:30 前不進場；急殺破近 48 根低或當日低，跌幅 ≥ 2%；破底 K 下方不可有均線。</li>
+<li>24 根內第一次出現漂亮的 5&gt;10&gt;20；站上 60MA；破底爆量 ≥ 2 倍；反彈帶量 ≥ 1 倍；蓋子規則保留。</li>
+<li>進場價＝訊號 K 收盤。停損＝破底低 × 0.997，停利＝2R，否則當日最後一根收盤出場。同根先停損。</li>
+<li>股票池不用期末排名回看，每個交易日只用前一日成交額前 80。</li>
+</ul>
+<p class="muted">重跑：<code>python3 examples/backtest_tw_5m_bounce.py all</code></p>
+</div></body></html>
