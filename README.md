@@ -140,6 +140,20 @@ python3 examples/watch_binance_ribbon.py --backtest 7   # 回測近 7 天（原�
 python3 examples/test_watch_binance_ribbon.py           # 離線單元測試
 ```
 
+## 幣安 15 分 K：7/14/25 空頭排列，同時跌破 MA99/120 做空
+
+15 分收盤時 **MA7 < MA14 < MA25**，且前一根收盤仍在 **MA99 與 MA120** 之上、這一根收盤同時落到兩條之下，做空。進場價＝訊號收盤。均線用 SMA。
+
+回測出場（原規則沒寫出場）：停損＝訊號 K 高點上方 0.1%，停利 2R，最多 32 根（8 小時）。同一檔持倉中不重複進。
+
+```bash
+python3 examples/test_binance_15m_ma99120_short.py
+python3 examples/binance_15m_ma99120_short.py --days 7 --pages
+python3 examples/binance_15m_ma99120_short.py --symbol CLOUSDT --days 7
+```
+
+近一週（2026-12-18 23:00 → 12-25 23:00 台北，219 檔 USDT 永續，成交額 ≥ 500 萬並納入 CLO）：**343 筆、勝率 25.9%、平均 −0.47%、中位數 −0.67%、加總 −162.71%**（停損 228、2R 50、時間 42、未平估值 23）。扣來回 0.08% 後平均 −0.55%。進場後 8 小時平均仍是 −0.66%。截圖標的 CLO 這週 1 筆：12-20 12:00 空，8 小時時間停 **+0.40%**。報告：`docs/binance-15m-ma99120-short-7d/index.html`。未計資金費與滑價。
+
 ## 快速開始
 
 ```bash
