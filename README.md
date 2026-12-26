@@ -244,6 +244,10 @@ python3 examples/chart_today.py
 | `min_bars_between_lows` | 5 | 兩低點最少間隔 |
 | `max_bars_between_lows` | 60 | 兩低點最多間隔（約 5 小時） |
 
+## 台股 5 分 K 站上 MA240 回測
+
+原版「5 分 K 收盤站上 MA240 且 MA5>MA10>MA20」的歷史回測、成本與樣本內外優化見 [`docs/tw-5m-ma240/REPORT.md`](docs/tw-5m-ma240/REPORT.md)。純訊號研究，不含下單。
+
 ## 風險提示
 
 本策略僅供學習與回測，不構成投資建議。實盤請搭配流動性時段、滑價、保證金與個人風控。
