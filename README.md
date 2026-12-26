@@ -113,6 +113,34 @@ python3 examples/test_tw_1h_reclaim.py
 
 月報預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-1h-reclaim-30d/view.html
 
+## 台股日線「爆量後量縮回踩五日線 / 空中加油」雙軌策略
+
+改編自《社畜的財務自由計畫》p.142–143（零未來函數、事前選股名單、同日先判停損保守成交），依台股 ±10% 制度實證拆為兩條互斥軌道：
+
+- **主軌預設 `--preset liquid`（主流流動性回踩五日線）**：爆量日 `≥ 4x` 前日量、`≥ 2x` 前 20 日均量且**成交額 `≥ 2 億`**；5 日內量縮至爆量日 `≤ 35%`、最低價貼近或碰到上彎 `MA5`（`≤ +1.5%`）且收盤不破 `MA5`；大盤 `^TWII > MA20`；停損守爆量紅 K 低點（限制 `3%～7%`），`1.5R` 停利或 `5` 日時間出場。
+  - 半年事前（2026-06-25～12-24，`20260624` 1,793 檔）：**89 筆、已平勝率 46.1%、+9.09R（平均 +0.10R / +0.45%）、+5d 平均 +1.34%**（對照書本窄停損版為 −15.68R）。
+  - 全年事前（2026-01-26～12-24，`20260123` 1,794 檔）：**190 筆、已平勝率 43.2%、+17.47R、+5d 平均 +1.82%**。
+- **副軌狙擊 `--preset air_refuel`（極致鎖碼・高姿態空中加油）**：爆量日 `≥ 6x`（`≥ 5,000 萬`）後 5 日內極致縮量至 `≤ 25%`，**完全不碰五日線**（`Low > MA5×1.015` 且 `Close ≥ MA5×1.055`）、排除漲跌停鎖死棒；`^TWII > MA20`。
+  - 全年事前（2026-01-26～12-24）：**8 筆、已平勝率 75.0%、+6.02R（最大回撤 1.00R）、平均 +5.27%、隔日 +4.76%**（半年 2 筆 100%、+1.79R）。
+
+```bash
+# 預設主軌（主流流動性版）＋ 產出 K 線報告
+python3 examples/tw_vol_shrink_ma5.py --preset liquid --date 20260624 --start 2026-06-25 --end 2026-12-24 --pages
+
+# 副軌狙擊（高姿態空中加油版）＋ 產出 K 線報告
+python3 examples/tw_vol_shrink_ma5.py --preset air_refuel --date 20260123 --start 2026-01-26 --end 2026-12-24 --pages
+
+# 書本標準版（>=6x、<=25% 碰五日線）＋ 量縮×MA5距離二維實證矩陣
+python3 examples/tw_vol_shrink_ma5.py --preset book --date 20260624 --start 2026-06-25 --end 2026-12-24 --grid --pages
+
+# 離線單元測試（不打網路）
+python3 examples/test_tw_vol_shrink_ma5.py
+```
+
+- [主軌 `liquid` 半年 89 筆 K 線預覽](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-vol-shrink-liquid/view.html) · [hits.json](docs/tw-vol-shrink-liquid/hits.json)
+- [副軌 `air_refuel` 全年 8 筆 K 線預覽](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-vol-shrink-air/view.html) · [hits.json](docs/tw-vol-shrink-air/hits.json)
+- [書本標準版 `ma5` 半年 58 筆 K 線＋二維矩陣預覽](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-vol-shrink-ma5/view.html) · [半年／全年 7 組交叉比較](docs/tw-vol-shrink-ma5/comparison_6m_1y.json)
+
 ## 幣安黏帶三幕 Telegram（活盤優化版）
 
 1 分鐘圖：圓 U 吻上 MA99/120/200 黏帶後放量離開。預設啟用**零未來函數優化濾網**，推播時附上 K 線圖、過高觸價進場價與圓底停損價：

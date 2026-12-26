@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>台股日線 · 極致鎖碼・高姿態量縮不碰線（空中加油）</title>
+<style>
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,"Noto Sans TC",sans-serif}
+.page{max-width:880px;margin:0 auto;padding:14px 12px 36px}
+.summary{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+h1{font-size:19px;margin:0 0 6px} h2{font-size:15px;margin:16px 0 8px;color:#f0f6fc}
+.muted{color:#8b949e;font-size:13px;line-height:1.6}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.card{background:#0d1117;padding:10px 12px;border-radius:10px;min-width:96px;border:1px solid #21262d}
+.card b{display:block;font-size:18px;margin-top:4px}
+.trade-card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px;margin-bottom:14px}
+.card-header{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.trade-no{font-weight:700} .trade-time{font-size:12px;color:#8b949e;display:block}
+.card-pnl{font-weight:700} .pnl-win{color:#00c805} .pnl-loss{color:#ff5252} .pnl-flat{color:#8b949e}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tag{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid #30363d;color:#79c0ff}
+.trade-detail{background:#0d1117;padding:10px;border-radius:10px;font-size:12px;white-space:pre-wrap;overflow-x:auto}
+.empty{text-align:center;color:#8b949e;padding:40px 12px;border:1px solid #30363d;border-radius:14px}
+.rules{margin:0;padding-left:1.25em;color:#c9d1d9;font-size:13px;line-height:1.65}
+.rules li{margin-bottom:5px}
+code{font-size:12px;background:#0d1117;padding:1px 5px;border-radius:4px;color:#f9a8d4}
+.note{margin-top:8px;padding:8px 10px;background:#0d1117;border-radius:8px;color:#f0c14b;font-size:12px}
+.table-wrap{overflow-x:auto;margin-top:8px}
+.grid-table{width:100%;border-collapse:collapse;font-size:12px}
+.grid-table th,.grid-table td{padding:7px 8px;border-bottom:1px solid #21262d;text-align:left;white-space:nowrap}
+.grid-table th{color:#8b949e;background:#0d1117;font-weight:600}
+</style></head><body>
+<div class="page">
+<section class="summary">
+<h1>台股日線「極致鎖碼・高姿態量縮不碰線（空中加油）」回測報告</h1>
+<p class="muted">2026-01-26～2026-12-24 · Yahoo 1y 日K · 事前選股基準日 20260123 · 掃描 1794 檔普通股（末名基準日成交額約 0.00 億）</p>
+<h2>量化規則（零未來函數對齊版）</h2>
+<ol class="rules">
+<li><b>爆量起漲日 (t0)</b>：日成交量 <code>Vol[t0] ≥ 6 × Vol[t0−1]</code>（比前日增加 500% 以上），
+且 <code>Vol[t0] ≥ 2 × 前20日均量</code>、當日成交額 <code>≥ 0.50 億</code>；
+當日收紅 K、漲幅 <code>≥ 3.5%</code>、收盤站上 MA5 且收在振幅 <code>≥ 50%</code>（不限前 20 日漲幅）。</li>
+<li><b>量縮整理日 (t ∈ t0+1..t0+5)</b>：相對 t0 爆量日成交量 <code>≤ 25%</code>；
+期間收盤不得跌破爆量日最低價或五日線下方 <code>1.0%</code>；排除單日漲跌幅 <code>≥ 9.5%</code> 的漲跌停鎖死無量棒。</li>
+<li><b>五日線高姿態鎖碼（空中加油）</b>：粉色五日線 <code>MA5[t] &gt; MA5[t−1]</code> 上彎，當日最低價<strong>完全不碰五日線</strong>（<code>Low[t]/MA5[t]−1 &gt; +1.5%</code>），且收盤強勢高掛於五日線上方（<code>Close[t]/MA5[t]−1 ≥ +5.5%</code>），代表爆量後主力完全鎖碼不給五日線低接機會。</li>
+<li><b>大盤多頭濾網</b>：訊號當日加權指數 <code>^TWII 收盤 &gt; MA20</code>（排除大盤空頭段逆勢接刀，零未來函數）。</li>
+<li><b>進出場與風控</b>：進場方式 <code>close</code>；初始停損設於 爆量長紅最低點 <code>spike_low</code>（限制於進場價下方 <code>3.0%～7.0%</code>，跳空跌破以開盤價成交）；停利 1.5R 或持有 5 日收盤時間出場。</li>
+</ol>
+<p class="note">未扣手續費與交易稅。圖中粉紅粗線＝五日線（MA5），紅K＝上漲、藍K＝下跌；下方成交量橘柱＝t0 爆量日、粉紅柱＝量縮進場日，並標示爆量日 25% 與 12% 量縮水位線。</p>
+<h2>主策略回測統計（量縮 ≤ 25% + 高掛不碰五日線 ≥ +5.5%）</h2>
+<p class="muted">漏斗：原始倍量 7429 → 通過爆量起漲 742 → 出現量縮 290 → 原始訊號 13 → 區間與大盤濾網後成交 8
+（均量不足 3035 · 成交額不足 2943 · 非強勢紅K 644 · 長上影 56 · 位階過高 0 · 離MA5太遠 0 · 未達高姿態 60 · 跌破MA5 340 · MA5未上彎 18 · 破爆量低 143 · 漲停鎖量 74 · 逾時 80 · 大盤MA下剔除 5）
+<br/>出場分佈：停利 4 · 停損 2 · 破MA5 0 · 時間 2 · 未平 0
+<br/>進場後順向表現：隔日上漲率 62.5% · +1d +4.76% · +3d +7.04% · +5d +1.40% · +10d +19.83%</p>
+<div class="cards">
+<div class="card">訊號筆數<b>8</b></div>
+<div class="card">總 R<b>+6.02R</b></div>
+<div class="card">平均期望 R<b>+0.75R</b></div>
+<div class="card">最大回撤<b>1.00R</b></div>
+<div class="card">已平勝率<b>75.0%</b></div>
+<div class="card">平均報酬<b class="pnl-win">+5.27%</b></div>
+<div class="card">中位數<b class="pnl-win">+6.25%</b></div>
+<div class="card">最佳單筆<b class="pnl-win">+20.67%</b></div>
+<div class="card">最差單筆<b class="pnl-loss">-7.00%</b></div>
+<div class="card">觸發檔數<b>7</b></div>
+</div>
+<p class="muted">同日進場均分 1R 試算：總計 +6.02R，最大回撤 1.00R。</p>
+</section>
+
+<article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#1 · 4764 雙鍵</span><span class='trade-time'>爆量 2026-04-15 → 進場 2026-04-16 → 出場 04-20</span></div><div class='card-pnl pnl-win'>+20.67% (+2.95R)</div></header><div class='tags'><span class='tag'>4764.TW</span><span class='tag'>target</span><span class='tag'>爆量 10.5x (+4.3%)</span><span class='tag' style='color:#f472b6'>量縮至 12.4% (前日比 12.4%)</span><span class='tag'>等 1 日</span><span class='tag'>Low距MA5 +2.55% / 收距MA5 +7.26%</span><span class='tag'>前20d +15.7%</span></div><pre class='trade-detail'>entry 193.50  stop 179.95 (−13.55 / 7.0%)  target 213.82  exit 233.50 (target)
+爆量日 2026-04-15 收 195.50 低 177.00 成交額 25.26億 (3.2x MA20量)
+五日線 MA5 180.40 / MA10 155.80 / MA20 145.75
+順向報酬 +1d +9.82%  +3d +26.36%  +5d +2.84%  +10d +33.33%</pre><div class='mini-chart'><img src='img/t01_4764_20260416.png' alt='4764 雙鍵' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#2 · 3714 富采</span><span class='trade-time'>爆量 2026-04-16 → 進場 2026-04-20 → 出場 04-21</span></div><div class='card-pnl pnl-loss'>-7.00% (-1.00R)</div></header><div class='tags'><span class='tag'>3714.TW</span><span class='tag'>stop</span><span class='tag'>爆量 24.2x (+10.0%)</span><span class='tag' style='color:#f472b6'>量縮至 13.0% (前日比 15.3%)</span><span class='tag'>等 2 日</span><span class='tag'>Low距MA5 +2.53% / 收距MA5 +6.52%</span><span class='tag'>前20d +47.0%</span></div><pre class='trade-detail'>entry 142.79  stop 132.80 (−10.00 / 7.0%)  target 157.78  exit 132.80 (stop)
+爆量日 2026-04-16 收 140.21 低 127.29 成交額 136.22億 (6.4x MA20量)
+五日線 MA5 134.05 / MA10 116.51 / MA20 103.06
+順向報酬 +1d -4.91%  +3d -9.56%  +5d -16.15%  +10d -3.62%</pre><div class='mini-chart'><img src='img/t02_3714_20260420.png' alt='3714 富采' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#3 · 8042 金山電</span><span class='trade-time'>爆量 2026-05-06 → 進場 2026-05-11 → 出場 05-13</span></div><div class='card-pnl pnl-win'>+12.15% (+1.74R)</div></header><div class='tags'><span class='tag'>8042.TWO</span><span class='tag'>target</span><span class='tag'>爆量 10.8x (+9.2%)</span><span class='tag' style='color:#f472b6'>量縮至 14.8% (前日比 14.3%)</span><span class='tag'>等 3 日</span><span class='tag'>Low距MA5 +1.70% / 收距MA5 +9.46%</span><span class='tag'>前20d +38.8%</span></div><pre class='trade-detail'>entry 88.90  stop 82.68 (−6.22 / 7.0%)  target 98.23  exit 99.70 (target)
+爆量日 2026-05-06 收 77.30 低 71.50 成交額 19.52億 (7.7x MA20量)
+五日線 MA5 81.22 / MA10 70.34 / MA20 66.84
+順向報酬 +1d +9.90%  +3d +22.61%  +5d +20.92%  +10d +51.86%</pre><div class='mini-chart'><img src='img/t03_8042_20260511.png' alt='8042 金山電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#4 · 6173 信昌電</span><span class='trade-time'>爆量 2026-05-06 → 進場 2026-05-13 → 出場 05-20</span></div><div class='card-pnl pnl-win'>+0.31% (+0.04R)</div></header><div class='tags'><span class='tag'>6173.TWO</span><span class='tag'>time</span><span class='tag'>爆量 8.0x (+9.5%)</span><span class='tag' style='color:#f472b6'>量縮至 9.2% (前日比 48.6%)</span><span class='tag'>等 5 日</span><span class='tag'>Low距MA5 +4.75% / 收距MA5 +18.13%</span><span class='tag'>前20d +61.5%</span></div><pre class='trade-detail'>entry 169.15  stop 157.31 (−11.84 / 7.0%)  target 186.91  exit 169.68 (time)
+爆量日 2026-05-06 收 107.45 低 96.06 成交額 36.48億 (3.4x MA20量)
+五日線 MA5 143.19 / MA10 119.78 / MA20 104.57
+順向報酬 +1d +8.18%  +3d +4.40%  +5d +0.31%  +10d +42.14%</pre><div class='mini-chart'><img src='img/t04_6173_20260513.png' alt='6173 信昌電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#5 · 6182 合晶</span><span class='trade-time'>爆量 2026-05-27 → 進場 2026-05-28 → 出場 06-01</span></div><div class='card-pnl pnl-win'>+10.50% (+1.50R)</div></header><div class='tags'><span class='tag'>6182.TWO</span><span class='tag'>target</span><span class='tag'>爆量 9.4x (+6.9%)</span><span class='tag' style='color:#f472b6'>量縮至 8.1% (前日比 8.1%)</span><span class='tag'>等 1 日</span><span class='tag'>Low距MA5 +8.62% / 收距MA5 +10.07%</span><span class='tag'>前20d +109.4%</span></div><pre class='trade-detail'>entry 90.70  stop 84.35 (−6.35 / 7.0%)  target 100.22  exit 100.22 (target)
+爆量日 2026-05-27 收 90.20 低 79.30 成交額 188.40億 (4.7x MA20量)
+五日線 MA5 82.40 / MA10 69.92 / MA20 61.13
+順向報酬 +1d +9.70%  +3d -0.66%  +5d +0.22%  +10d -10.80%</pre><div class='mini-chart'><img src='img/t05_6182_20260528.png' alt='6182 合晶' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#6 · 6173 信昌電</span><span class='trade-time'>爆量 2026-06-11 → 進場 2026-06-18 → 出場 06-23</span></div><div class='card-pnl pnl-loss'>-7.00% (-1.00R)</div></header><div class='tags'><span class='tag'>6173.TWO</span><span class='tag'>stop</span><span class='tag'>爆量 12.8x (+9.8%)</span><span class='tag' style='color:#f472b6'>量縮至 6.8% (前日比 98.3%)</span><span class='tag'>等 5 日</span><span class='tag'>Low距MA5 +1.75% / 收距MA5 +6.47%</span><span class='tag'>前20d +44.0%</span></div><pre class='trade-detail'>entry 336.17  stop 312.64 (−23.53 / 7.0%)  target 371.47  exit 312.64 (stop)
+爆量日 2026-06-11 收 267.55 低 222.34 成交額 96.93億 (22.7x MA20量)
+五日線 MA5 315.74 / MA10 279.52 / MA20 258.11
+順向報酬 +1d -3.32%  +3d -3.48%  +5d -12.66%  +10d +10.92%</pre><div class='mini-chart'><img src='img/t06_6173_20260618.png' alt='6173 信昌電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#7 · 6877 鏵友益</span><span class='trade-time'>爆量 2026-08-03 → 進場 2026-08-05 → 出場 08-12</span></div><div class='card-pnl pnl-win'>+2.00% (+0.29R)</div></header><div class='tags'><span class='tag'>6877.TWO</span><span class='tag'>time</span><span class='tag'>爆量 7.6x (+7.6%)</span><span class='tag' style='color:#f472b6'>量縮至 18.3% (前日比 39.6%)</span><span class='tag'>等 2 日</span><span class='tag'>Low距MA5 +3.79% / 收距MA5 +7.67%</span><span class='tag'>前20d -19.4%</span></div><pre class='trade-detail'>entry 125.00  stop 116.25 (−8.75 / 7.0%)  target 138.13  exit 127.50 (time)
+爆量日 2026-08-03 收 120.50 低 115.00 成交額 0.54億 (4.2x MA20量)
+五日線 MA5 116.10 / MA10 117.85 / MA20 123.80
+順向報酬 +1d +0.00%  +3d +2.00%  +5d +2.00%  +10d -4.00%</pre><div class='mini-chart'><img src='img/t07_6877_20260805.png' alt='6877 鏵友益' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#8 · 6538 倉和</span><span class='trade-time'>爆量 2026-09-04 → 進場 2026-09-08 → 出場 09-11</span></div><div class='card-pnl pnl-win'>+10.50% (+1.50R)</div></header><div class='tags'><span class='tag'>6538.TWO</span><span class='tag'>target</span><span class='tag'>爆量 19.1x (+9.9%)</span><span class='tag' style='color:#f472b6'>量縮至 10.6% (前日比 17.2%)</span><span class='tag'>等 2 日</span><span class='tag'>Low距MA5 +3.28% / 收距MA5 +10.88%</span><span class='tag'>前20d +82.0%</span></div><pre class='trade-detail'>entry 321.00  stop 298.53 (−22.47 / 7.0%)  target 354.71  exit 354.71 (target)
+爆量日 2026-09-04 收 300.00 低 257.50 成交額 28.43億 (3.8x MA20量)
+五日線 MA5 289.50 / MA10 251.30 / MA20 219.95
+順向報酬 +1d +8.72%  +3d +14.64%  +5d +13.71%  +10d +38.79%</pre><div class='mini-chart'><img src='img/t08_6538_20260908.png' alt='6538 倉和' style='width:100%;display:block;border-radius:10px'/></div></article>
+</div></body></html>
