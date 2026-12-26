@@ -247,3 +247,14 @@ python3 examples/chart_today.py
 ## 風險提示
 
 本策略僅供學習與回測，不構成投資建議。實盤請搭配流動性時段、滑價、保證金與個人風控。
+
+## 智原 3035 5 分 K MA60 回測
+
+附件策略 `tw-3035-5m-ma60` 的歷史回測、成本、樣本內外與泛化研究。純訊號分析，不含自動下單。
+
+```bash
+python3 examples/test_tw_3035_5m_ma60.py
+python3 -m tw_3035_5m_ma60.research
+```
+
+報告：[`docs/tw-3035-5m-ma60/REPORT.md`](docs/tw-3035-5m-ma60/REPORT.md) · [`docs/tw-3035-5m-ma60/index.html`](docs/tw-3035-5m-ma60/index.html)
