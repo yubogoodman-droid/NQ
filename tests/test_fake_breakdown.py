@@ -41,7 +41,7 @@ class FakeBreakdownTests(unittest.TestCase):
         self.assertLess(p.spring_low, p.support)
         self.assertGreater(p.resistance, p.support)
         self.assertGreater(p.break_pct, 0.005)
-        self.assertLess(p.break_pct, 0.03)
+        self.assertLess(p.break_pct, 0.007)
         self.assertIsNotNone(p.breakout_idx)
         self.assertGreater(df["close"].iloc[p.breakout_idx], p.resistance)
         self.assertGreater(p.volume_ratio, 1.3)
@@ -55,8 +55,8 @@ class FakeBreakdownTests(unittest.TestCase):
     def test_catches_delayed_breakout_like_jinju(self) -> None:
         """8358 金居 2026-08-14：09:35 站回、09:53 才收盤站上箱頂（約 18 根）。"""
         rows = _flat(50, 420.0)
-        rows.append((418.0, 418.5, 413.0, 414.0, 180))
-        rows.append((414.0, 420.5, 413.5, 420.2, 190))
+        rows.append((418.6, 419.0, 417.2, 417.6, 180))
+        rows.append((417.8, 420.5, 417.4, 420.2, 190))
         for _ in range(17):
             rows.append((420.1, 420.2, 419.6, 420.0, 200))
         rows.append((420.2, 426.0, 420.0, 425.0, 520))
@@ -82,7 +82,7 @@ class FakeBreakdownTests(unittest.TestCase):
 
     def test_ignores_too_deep_breakdown(self) -> None:
         rows = _flat(50, 420.0)
-        # 跌超過 3%（約 12.6 點）再拉回，視為真跌破
+        # 跌超過 0.7% 再拉回，視為真跌破
         for px in (410.0, 405.0, 400.0, 406.0, 421.0, 425.0):
             vol = 500 if px >= 421 else 180
             rows.append((px + 1, px + 1.5, px - 0.5, px, vol))

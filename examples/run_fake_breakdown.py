@@ -20,7 +20,7 @@ from nq.strategy import FakeBreakdownStrategy
 def make_sample_fake_breakdown_bars(seed: int = 7) -> pd.DataFrame:
     """
     產生類似 8358 金居 1 分 K 的假跌破後噴出：
-    先在 419–421 盤整，假跌到 413，站回後放量上拉。
+    先在 419–421 盤整，假跌約 0.6%，站回後放量上拉。
     """
     rng = np.random.default_rng(seed)
     rows: list[tuple[float, float, float, float, int]] = []
@@ -41,7 +41,7 @@ def make_sample_fake_breakdown_bars(seed: int = 7) -> pd.DataFrame:
         price = min(max(price, 419.4), 420.6)
         add_bar(price, high_off=0.35, low_off=0.35, volume=int(rng.integers(160, 220)), open_off=float(rng.normal(0, 0.1)))
 
-    spring = [418.6, 417.2, 415.4, 413.2, 413.0, 414.8, 417.5]
+    spring = [418.8, 418.2, 417.4, 416.7, 416.6, 417.6, 418.8]
     for i, px in enumerate(spring):
         add_bar(
             px,

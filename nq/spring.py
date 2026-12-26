@@ -115,7 +115,7 @@ def detect_fake_breakdowns(
     ma_periods: tuple[int, ...] = (5, 10, 20),
     ma_cluster_pct: float = 0.012,
     min_break_pct: float = 0.005,
-    max_break_pct: float = 0.03,
+    max_break_pct: float = 0.007,
     max_spring_bars: int = 15,
     max_reclaim_bars: int = 10,
     max_breakout_bars: int = 24,
