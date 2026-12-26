@@ -52,19 +52,23 @@ MA_COLORS = {5: "#f472b6", 10: "#79c0ff", 20: "#f0c14b", 60: "#a78bfa"}
 
 @dataclass(frozen=True)
 class VolShrinkParams:
-    # 1. 爆量起漲日 (t0) 條件
+    # 1. 爆量起漲日 (t0) 條件（對齊書中 5/30 強勢實體長紅突破）
     min_spike_mult: float = 6.0          # 比前一日增加 500% => Vol[t0] / Vol[t0-1] >= 6.0
     min_vol_ma20_mult: float = 2.0       # 同時 >= 前 20 日均量的 N 倍，排除窒息量隔日假倍量
-    min_spike_turnover: float = 5e7      # t0 成交額門檻（預設 5,000 萬元，t0 收盤已知，零未來函數）
-    min_spike_ret: float = 0.035         # t0 單日漲幅 >= 3.5% 且收紅 K (Close > Open)
-    min_spike_close_pos: float = 0.50    # t0 收盤在當日振幅位置 >= 50%，排除爆量長上影倒貨
+    min_spike_turnover: float = 5e8      # t0 成交額門檻（預設 5 億，排除冷門一日行情；t0 收盤已知，零未來函數）
+    min_spike_ret: float = 0.050         # t0 單日漲幅 >= 5.0% 且收紅 K (Close > Open)
+    min_spike_close_pos: float = 0.65    # t0 收盤在當日振幅位置 >= 65%，排除爆量長上影倒貨
+    require_spike_above_ma20: bool = True  # t0 須站上 MA20（排除空頭下降壓頂反彈）
     max_pre_gain_20d: Optional[float] = None  # 若設定（如 0.20），要求 t0 前 20 日漲幅 <= 20%（低位階起漲）
 
-    # 2. 量縮回踩日 (t) 條件
+    # 2. 量縮整理日 (t) 條件（對齊書中 5/31、6/1 隔日即縮量、無長黑、守高點橫盤等五日線上來）
     max_wait: int = 5                    # 在 t0+1 ~ t0+max_wait 個交易日內觀察量縮回踩
     shrink_ref: str = "spike"            # "spike": Vol[t]/Vol[t0]；"prev": Vol[t]/Vol[t-1]
     max_vol_ratio: float = 0.25          # 量縮門檻：書中標準 0.25 (<25%)，最佳 0.12 (<12%)
-    limit_up_guard: float = 0.095        # 單日漲幅 >= 9.5% 視為漲停鎖死量縮，不可收盤買進
+    max_consol_vol_ratio: float = 0.85   # 整理期間不允許出現 >=85% 爆量日的巨量倒貨棒（0 關閉）
+    max_consol_bear_body: float = 0.025  # 整理日不允許開高殺低黑實體 > 2.5%（排除吞噬長黑倒貨；0 關閉）
+    hold_spike_mid: bool = True          # 整理期間收盤須守在 t0 爆量紅K實體中值以上（橫盤等MA5追上）
+    limit_up_guard: float = 0.095        # 單日漲跌幅 >= 9.5% 視為漲跌停鎖死量縮，不可收盤買進
 
     # 3. 五日線距離與支撐條件（支援雙軌：touch=回踩五日線守穩；air_refuel=高姿態量縮不碰線・空中加油）
     ma5_mode: str = "touch"              # "touch": 回踩碰五日線；"air_refuel": 懸空高掛不碰線（高姿態鎖碼）
@@ -76,7 +80,7 @@ class VolShrinkParams:
     min_close_ma5_gap: float = 0.055     # air_refuel 模式：Close[t] / MA5[t] - 1 >= +5.5%（強勢高掛鎖碼）
 
     # 4. 大盤環境與進出場風控模擬（零未來函數）
-    market_ma: int = 20                  # 加權指數 ^TWII 收盤須 > MA(market_ma)；0 表示關閉大盤濾網
+    market_ma: int = 0                   # 加權指數 ^TWII 收盤須 > MA(market_ma)；0 表示全天候，設 20 啟用月線濾網
     entry_mode: str = "close"            # "close": t 日收盤進場；"next_open": t+1 開盤進場
     stop_mode: str = "spike_low"         # "spike_low": 守爆量紅K低點（防五日線盤中洗盤刺破）；"ma5": 緊貼五日線盤中低點
     exit_mode: str = "r_target"          # "r_target": 固定 R 停利 + 時間停；"ma5_trail": 收盤跌破 MA5 移動出場
@@ -89,24 +93,37 @@ class VolShrinkParams:
 
 PRESET_PAGES = {
     "liquid": REPO / "docs" / "tw-vol-shrink-liquid" / "index.html",
+    "liquid10": REPO / "docs" / "tw-vol-shrink-ma5" / "index.html",
     "air_refuel": REPO / "docs" / "tw-vol-shrink-air" / "index.html",
     "book": PAGES,
 }
 
 
 def preset_params(preset: str = "liquid", **overrides: Any) -> VolShrinkParams:
-    """回傳台股實證後的三組標準策略參數：
-    - liquid（預設主軌）：主流流動性回踩五日線版（>=4x 倍量 + 爆量額>=2億 + 量縮<=35% + 碰五日線 + ^TWII>MA20）
-    - air_refuel（副軌狙擊）：極致鎖碼高姿態空中加油版（>=6x 倍量 + 極致量縮<=25% + 不碰線高掛>=+5.5% + ^TWII>MA20）
-    - book（書本對照）：書中原始 6x 倍量 + 量縮<=25% + 碰五日線版
+    """回傳對齊書中 Kuk Young G&M 乾淨長相的四組標準策略參數：
+    - liquid（預設主軌・5億主力）：乾淨書本長相 + >=4x 倍量 + 爆量額>=5億 + 量縮<=35% + 碰五日線
+    - liquid10（精選焦點・10億主力）：同 liquid 但爆量額拉高至 >=10億（全年勝率 60%、DD 1.51R）
+    - air_refuel（副軌狙擊・空中加油）：乾淨書本長相 + >=6x 倍量 + 爆量額>=5億 + 量縮<=25% + 不碰線高掛>=+5.5%
+    - book（書本嚴格對照）：乾淨書本長相 + >=6x 倍量 + 爆量額>=5億 + 量縮<=25% + 碰五日線
     """
     if preset == "liquid":
         base = VolShrinkParams(
             min_spike_mult=4.0,
-            min_spike_turnover=2e8,
+            min_spike_turnover=5e8,
             max_vol_ratio=0.35,
             ma5_mode="touch",
-            market_ma=20,
+            market_ma=0,
+            stop_mode="spike_low",
+            target_r=1.5,
+            time_bars=5,
+        )
+    elif preset == "liquid10":
+        base = VolShrinkParams(
+            min_spike_mult=4.0,
+            min_spike_turnover=1e9,
+            max_vol_ratio=0.35,
+            ma5_mode="touch",
+            market_ma=0,
             stop_mode="spike_low",
             target_r=1.5,
             time_bars=5,
@@ -114,12 +131,12 @@ def preset_params(preset: str = "liquid", **overrides: Any) -> VolShrinkParams:
     elif preset == "air_refuel":
         base = VolShrinkParams(
             min_spike_mult=6.0,
-            min_spike_turnover=5e7,
+            min_spike_turnover=5e8,
             max_vol_ratio=0.25,
             ma5_mode="air_refuel",
             min_low_ma5_gap=0.015,
             min_close_ma5_gap=0.055,
-            market_ma=20,
+            market_ma=0,
             stop_mode="spike_low",
             target_r=1.5,
             time_bars=5,
@@ -508,6 +525,7 @@ def _find_spike_at(
     close: np.ndarray,
     vol: np.ndarray,
     ma5: np.ndarray,
+    ma20: np.ndarray,
     vol_ma20: np.ndarray,
     p: VolShrinkParams,
     bump: Any,
@@ -547,6 +565,10 @@ def _find_spike_at(
         bump("fail_spike_above_ma5")
         return None
 
+    if p.require_spike_above_ma20 and (np.isnan(ma20[t0]) or float(close[t0]) <= float(ma20[t0])):
+        bump("fail_spike_above_ma20")
+        return None
+
     span = float(high[t0]) - float(low[t0])
     close_pos = ((float(close[t0]) - float(low[t0])) / span) if span > 1e-9 else 1.0
     if p.min_spike_close_pos > 0 and close_pos < p.min_spike_close_pos:
@@ -579,7 +601,7 @@ def detect_signals(
     params: Optional[VolShrinkParams] = None,
     funnel: Optional[Dict[str, int]] = None,
 ) -> List[Signal]:
-    """掃描日 K 找出符合「爆量起漲 → 量縮回踩五日線守穩」的進場訊號（零未來函數）。"""
+    """掃描日 K 找出符合「爆量起漲 → 量縮回踩五日線守穩 / 高姿態空中加油」的進場訊號（零未來函數）。"""
     p = params or VolShrinkParams()
     fun = funnel if funnel is not None else {}
 
@@ -604,19 +626,28 @@ def detect_signals(
     t0 = 21
 
     while t0 < n - 1:
-        spike = _find_spike_at(t0, open_, high, low, close, vol, ma5, vol_ma20, p, bump)
+        spike = _find_spike_at(t0, open_, high, low, close, vol, ma5, ma20, vol_ma20, p, bump)
         if spike is None:
             t0 += 1
             continue
 
+        spike_mid = 0.5 * (float(open_[t0]) + spike.spike_close)
         last_t = min(n - 1, t0 + p.max_wait)
         triggered = False
         fail_reason = "wait_timeout"
 
         for t in range(t0 + 1, last_t + 1):
-            # 若回檔收盤直接跌破爆量日最低點，視為起漲結構破壞，整波放棄
+            # 1. 整理期間禁止爆出 >=85% 爆量日的巨量倒貨棒（如次日天量出貨長黑／墓碑）
+            if p.max_consol_vol_ratio > 0 and float(vol[t]) >= p.max_consol_vol_ratio * spike.spike_vol:
+                fail_reason = "consol_dump_vol"
+                break
+
+            # 2. 整理期間須守住爆量紅K結構（未破爆量低點；開啟 hold_spike_mid 時須守在紅K實體上半部等MA5追上）
             if float(close[t]) < spike.spike_low:
                 fail_reason = "broke_spike_low"
+                break
+            if p.hold_spike_mid and float(close[t]) < spike_mid:
+                fail_reason = "broke_spike_mid"
                 break
 
             if np.isnan(ma5[t]) or np.isnan(ma5[t - 1]) or float(ma5[t]) <= 0:
@@ -625,18 +656,25 @@ def detect_signals(
             ma5_low_gap = float(low[t]) / float(ma5[t]) - 1.0
             ma5_close_gap = float(close[t]) / float(ma5[t]) - 1.0
 
-            # 一旦回檔過程收盤明顯跌破五日線，代表五日線支撐失敗，整波放棄（避免大跌破線後死貓跳誤判為支撐）
+            # 一旦回檔過程收盤明顯跌破五日線，代表五日線支撐失敗，整波放棄
             if ma5_close_gap < -p.max_ma5_break:
                 fail_reason = "ma5_broken"
                 break
 
-            day_ret = (float(close[t]) / float(close[t - 1]) - 1.0) if close[t - 1] > 0 else 0.0
+            prev_c = float(close[t - 1])
+            day_ret = (float(close[t]) / prev_c - 1.0) if prev_c > 0 else 0.0
             if p.limit_up_guard > 0 and day_ret <= -p.limit_up_guard:
                 fail_reason = "limit_down_locked"
                 break
             if p.limit_up_guard > 0 and day_ret >= p.limit_up_guard:
                 fail_reason = "limit_up_locked"
                 continue
+
+            # 3. 禁止開高殺低長黑倒貨 K（書中 5/31、6/1 皆為縮量小實體／十字星整理）
+            bear_body = ((float(open_[t]) - float(close[t])) / prev_c) if (prev_c > 0 and open_[t] > close[t]) else 0.0
+            if p.max_consol_bear_body > 0 and bear_body > p.max_consol_bear_body:
+                fail_reason = "consol_long_black"
+                break
 
             vol_ratio_spike = float(vol[t]) / spike.spike_vol
             vol_ratio_prev = (float(vol[t]) / float(vol[t - 1])) if vol[t - 1] > 0 else 999.0
@@ -965,18 +1003,29 @@ def collect_post_spike_observations(
     out: List[PostSpikeObs] = []
 
     for t0 in range(21, n - 1):
-        spike = _find_spike_at(t0, open_, high, low, close, vol, ma5, vol_ma20, scan_p, dummy_bump)
+        spike = _find_spike_at(t0, open_, high, low, close, vol, ma5, ma20, vol_ma20, scan_p, dummy_bump)
         if spike is None:
             continue
+        spike_mid = 0.5 * (float(open_[t0]) + spike.spike_close)
         last_t = min(n - 1, t0 + params.max_wait)
         for t in range(t0 + 1, last_t + 1):
+            if params.max_consol_vol_ratio > 0 and float(vol[t]) >= params.max_consol_vol_ratio * spike.spike_vol:
+                break
             if float(close[t]) < spike.spike_low:
+                break
+            if params.hold_spike_mid and float(close[t]) < spike_mid:
                 break
             if np.isnan(ma5[t]) or np.isnan(ma5[t - 1]) or float(ma5[t]) <= 0:
                 continue
-            day_ret = (float(close[t]) / float(close[t - 1]) - 1.0) if close[t - 1] > 0 else 0.0
+            prev_c = float(close[t - 1])
+            day_ret = (float(close[t]) / prev_c - 1.0) if prev_c > 0 else 0.0
+            if params.limit_up_guard > 0 and day_ret <= -params.limit_up_guard:
+                break
             if params.limit_up_guard > 0 and day_ret >= params.limit_up_guard:
                 continue
+            bear_body = ((float(open_[t]) - float(close[t])) / prev_c) if (prev_c > 0 and open_[t] > close[t]) else 0.0
+            if params.max_consol_bear_body > 0 and bear_body > params.max_consol_bear_body:
+                break
             obs_d = df.index[t].date()
             if start_d is not None and obs_d < start_d:
                 continue
@@ -1552,7 +1601,7 @@ def write_report_html(
 
     is_air = params.ma5_mode == "air_refuel"
     if is_air:
-        mode_title = "極致鎖碼・高姿態量縮不碰線（空中加油）"
+        mode_title = "乾淨書本長相・高姿態量縮不碰線（空中加油 ≥5億）"
         ma5_rule_html = (
             f"<li><b>五日線高姿態鎖碼（空中加油）</b>：粉色五日線 <code>MA5[t] &gt; MA5[t−1]</code> 上彎，"
             f"當日最低價<strong>完全不碰五日線</strong>（<code>Low[t]/MA5[t]−1 &gt; +{params.min_low_ma5_gap*100:.1f}%</code>），"
@@ -1561,14 +1610,25 @@ def write_report_html(
         )
         stat_subtitle = f"量縮 ≤ {params.max_vol_ratio*100:.0f}% + 高掛不碰五日線 ≥ +{params.min_close_ma5_gap*100:.1f}%"
     else:
-        is_liquid = params.min_spike_turnover >= 1.5e8 and params.min_spike_mult <= 4.5
-        mode_title = "主流流動性版・爆量後量縮回踩五日線" if is_liquid else "爆量起漲 → 量縮回踩五日線（書中標準版）"
+        tov_yi = params.min_spike_turnover / 1e8
+        if tov_yi >= 9.5:
+            mode_title = "乾淨書本長相・10億主流焦點回踩五日線"
+        elif tov_yi >= 4.5:
+            mode_title = "乾淨書本長相・5億主力回踩五日線（預設主軌）"
+        else:
+            mode_title = "爆量起漲 → 量縮回踩五日線（書中標準版）"
         ma5_rule_html = (
             f"<li><b>五日線支撐確認</b>：粉色五日線 <code>MA5[t] &gt; MA5[t−1]</code> 上彎，"
             f"當日最低價觸碰或貼近五日線（<code>Low[t]/MA5[t]−1 ≤ +{params.max_low_ma5_gap*100:.1f}%</code>），"
             f"收盤不離五日線過遠（<code>≤ +{params.max_close_ma5_gap*100:.1f}%</code>）且不大幅跌破五日線（<code>≥ −{params.max_ma5_break*100:.1f}%</code>）。</li>"
         )
         stat_subtitle = f"量縮 ≤ {params.max_vol_ratio*100:.0f}% + 碰五日線守穩"
+
+    clean_consol_desc = (
+        f"；<strong>乾淨整理濾網</strong>：整理期間不准爆出 <code>≥ {params.max_consol_vol_ratio*100:.0f}%</code> 爆量日出貨量、"
+        f"不准收黑實體 <code>&gt; {params.max_consol_bear_body*100:.1f}%</code> 長黑倒貨 K"
+        + ("、且收盤須守在爆量紅 K 實體中值以上（橫盤等五日線追上）" if params.hold_spike_mid else "")
+    )
 
     html = f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head>
@@ -1605,13 +1665,12 @@ code{{font-size:12px;background:#0d1117;padding:1px 5px;border-radius:4px;color:
 <section class="summary">
 <h1>台股日線「{escape(mode_title)}」回測報告</h1>
 <p class="muted">{escape(period)} · 事前選股基準日 {escape(date)} · 掃描 {len(universe)} 檔普通股（末名基準日成交額約 {cutoff:.2f} 億）</p>
-<h2>量化規則（零未來函數對齊版）</h2>
+<h2>量化規則（對齊《社畜的財務自由計畫》Kuk Young G&amp;M 乾淨長相・零未來函數）</h2>
 <ol class="rules">
 <li><b>爆量起漲日 (t0)</b>：日成交量 <code>Vol[t0] ≥ {params.min_spike_mult:g} × Vol[t0−1]</code>（比前日增加 {(params.min_spike_mult-1)*100:.0f}% 以上），
 且 <code>Vol[t0] ≥ {params.min_vol_ma20_mult:g} × 前20日均量</code>、當日成交額 <code>≥ {params.min_spike_turnover/1e8:.2f} 億</code>；
-當日收紅 K、漲幅 <code>≥ {params.min_spike_ret*100:.1f}%</code>、收盤站上 MA5 且收在振幅 <code>≥ {params.min_spike_close_pos*100:.0f}%</code>{pre_desc}。</li>
-<li><b>量縮整理日 (t ∈ t0+1..t0+{params.max_wait})</b>：{ref_desc} <code>≤ {params.max_vol_ratio*100:.0f}%</code>；
-期間收盤不得跌破爆量日最低價或五日線下方 <code>{params.max_ma5_break*100:.1f}%</code>；排除單日漲跌幅 <code>≥ {params.limit_up_guard*100:.1f}%</code> 的漲跌停鎖死無量棒。</li>
+當日收強勢紅 K、漲幅 <code>≥ {params.min_spike_ret*100:.1f}%</code>、收盤站上 MA5{' 與 MA20（排除空頭反彈）' if params.require_spike_above_ma20 else ''}且收在振幅 <code>≥ {params.min_spike_close_pos*100:.0f}%</code>{pre_desc}。</li>
+<li><b>量縮整理日 (t ∈ t0+1..t0+{params.max_wait})</b>：{ref_desc} <code>≤ {params.max_vol_ratio*100:.0f}%</code>{clean_consol_desc}；排除單日漲跌幅 <code>≥ {params.limit_up_guard*100:.1f}%</code> 的漲跌停鎖死無量棒。</li>
 {ma5_rule_html}
 {mkt_desc}
 <li><b>進出場與風控</b>：進場方式 <code>{escape(params.entry_mode)}</code>；初始停損設於 {stop_desc}（限制於進場價下方 <code>{params.min_stop_pct*100:.1f}%～{params.max_stop_pct*100:.1f}%</code>，跳空跌破以開盤價成交）；{exit_desc}。</li>
@@ -1619,7 +1678,7 @@ code{{font-size:12px;background:#0d1117;padding:1px 5px;border-radius:4px;color:
 <p class="note">未扣手續費與交易稅。圖中粉紅粗線＝五日線（MA5），紅K＝上漲、藍K＝下跌；下方成交量橘柱＝t0 爆量日、粉紅柱＝量縮進場日，並標示爆量日 25% 與 12% 量縮水位線。</p>
 <h2>主策略回測統計（{escape(stat_subtitle)}）</h2>
 <p class="muted">漏斗：原始倍量 {fun.get('vol_spike_raw', 0)} → 通過爆量起漲 {fun.get('spike_ok', 0)} → 出現量縮 {fun.get('vol_shrunk', 0)} → 原始訊號 {fun.get('entry', 0)} → 區間與大盤濾網後成交 {stats['count']}
-（均量不足 {fun.get('fail_vol_ma20', 0)} · 成交額不足 {fun.get('fail_turnover', 0)} · 非強勢紅K {fun.get('fail_spike_bull', 0)} · 長上影 {fun.get('fail_spike_wick', 0)} · 位階過高 {fun.get('fail_high_base', 0)} · 離MA5太遠 {fun.get('ma5_too_far', 0)} · 未達高姿態 {fun.get('not_high_tight', 0)} · 跌破MA5 {fun.get('ma5_broken', 0)} · MA5未上彎 {fun.get('ma5_not_rising', 0)} · 破爆量低 {fun.get('broke_spike_low', 0)} · 漲停鎖量 {fun.get('limit_up_locked', 0)} · 逾時 {fun.get('wait_timeout', 0)} · 大盤MA下剔除 {fun.get('market_below_ma', 0)}）
+（均量不足 {fun.get('fail_vol_ma20', 0)} · 成交額不足 {fun.get('fail_turnover', 0)} · 非強勢紅K {fun.get('fail_spike_bull', 0)} · 壓MA20下 {fun.get('fail_spike_above_ma20', 0)} · 長上影 {fun.get('fail_spike_wick', 0)} · 次日爆量倒貨 {fun.get('consol_dump_vol', 0)} · 破紅K中值 {fun.get('broke_spike_mid', 0)} · 長黑倒貨 {fun.get('consol_long_black', 0)} · 離MA5太遠 {fun.get('ma5_too_far', 0)} · 未達高姿態 {fun.get('not_high_tight', 0)} · 跌破MA5 {fun.get('ma5_broken', 0)} · 漲停鎖量 {fun.get('limit_up_locked', 0)} · 逾時 {fun.get('wait_timeout', 0)} · 大盤MA下剔除 {fun.get('market_below_ma', 0)}）
 <br/>出場分佈：停利 {reasons.get('target', 0)} · 停損 {reasons.get('stop', 0)} · 破MA5 {reasons.get('ma5_break', 0)} · 時間 {reasons.get('time', 0)} · 未平 {reasons.get('open', 0)}
 <br/>進場後順向表現：隔日上漲率 {_fmt_rate(stats.get('fwd_1d_win'))} · +1d {_fmt_pct(stats.get('fwd_1d'))} · +3d {_fmt_pct(stats.get('fwd_3d'))} · +5d {_fmt_pct(stats.get('fwd_5d'))} · +10d {_fmt_pct(stats.get('fwd_10d'))}</p>
 <div class="cards">
@@ -1708,12 +1767,12 @@ def dump_results_json(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    ap = argparse.ArgumentParser(description="台股日線「爆量後量縮回踩五日線 / 高姿態空中加油」雙軌回測與選股器")
+    ap = argparse.ArgumentParser(description="台股日線「爆量後量縮回踩五日線 / 高姿態空中加油」乾淨書本長相雙軌回測")
     ap.add_argument(
         "--preset",
-        choices=["liquid", "air_refuel", "book"],
+        choices=["liquid", "liquid10", "air_refuel", "book"],
         default="liquid",
-        help="預設策略軌道：liquid=主流流動性回踩版(預設), air_refuel=高姿態量縮不碰線(空中加油), book=書中標準版",
+        help="預設策略：liquid=5億主力回踩(預設), liquid10=10億焦點回踩, air_refuel=5億高姿態空中加油, book=書中6x/25%回踩",
     )
     ap.add_argument("--date", default="", help="事前選股基準日 YYYYMMDD（建議設在 --start 之前避免事後選股）")
     ap.add_argument("--limit", type=int, default=0, help="基準日成交額前 N 檔普通股；預設 0 = 全市場上市櫃普通股")

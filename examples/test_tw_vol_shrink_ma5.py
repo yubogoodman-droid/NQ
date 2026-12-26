@@ -137,7 +137,7 @@ def test_ma5_broken_is_rejected() -> None:
         df.iloc[idx, df.columns.get_loc("Close")] = 101.0
         df.iloc[idx, df.columns.get_loc("Low")] = 100.5
     funnel: dict[str, int] = {}
-    sigs = detect_signals(df, VolShrinkParams(), funnel=funnel)
+    sigs = detect_signals(df, VolShrinkParams(hold_spike_mid=False), funnel=funnel)
     assert len(sigs) == 0
     assert funnel.get("ma5_broken", 0) >= 1
 
@@ -233,25 +233,56 @@ def test_presets_liquid_and_air_refuel() -> None:
     #    - air_refuel 模式則會精準在 index 24 捕捉「極致量縮高姿態空中加油」！
     df = kuk_young_archetype_df()
     p_air = preset_params("air_refuel")
+    assert p_air.min_spike_turnover == 5e8
     sigs_air = detect_signals(df, p_air)
     assert len(sigs_air) == 1
     assert sigs_air[0].entry_idx == 24
     assert sigs_air[0].ma5_close_gap >= 0.055
     assert sigs_air[0].ma5_low_gap > 0.015
 
-    # 2. liquid 預設主軌要求爆量 >= 4x 且成交額 >= 2 億
+    # 2. liquid 預設主軌要求爆量 >= 4x 且成交額 >= 5 億；liquid10 要求 >= 10 億
     p_liq = preset_params("liquid")
+    p_liq10 = preset_params("liquid10")
     assert p_liq.min_spike_mult == 4.0
-    assert p_liq.min_spike_turnover == 2e8
+    assert p_liq.min_spike_turnover == 5e8
+    assert p_liq10.min_spike_turnover == 1e9
     assert p_liq.max_vol_ratio == 0.35
-    # 原測試股 index 23 成交額 8.72 億 (>= 2 億) 在 index 25 (10%量縮) 觸發第一波，
-    # 隨後 index 26 二次爆量 6.25x 後等 MA5 追上，在 index 30 (32%量縮 <= 35%) 觸發第二波回踩！
+    # 原測試股 index 23 成交額 8.72 億 (>= 5 億但 < 10 億)：liquid 應命中，liquid10 應濾除
     sigs_liq = detect_signals(df, p_liq)
     assert [s.entry_idx for s in sigs_liq] == [25, 30]
-    # 若爆量日成交額低於 2 億則應被 liquid 濾除
+    assert len(detect_signals(df, p_liq10)) == 0
+    # 若爆量日成交額降至 0.87 億 < 5 億，liquid 也應濾除
     df_small = df.copy()
-    df_small["Volume"] = df_small["Volume"] * 0.1  # 爆量日成交額降至 0.87 億 < 2 億
+    df_small["Volume"] = df_small["Volume"] * 0.1
     assert len(detect_signals(df_small, p_liq)) == 0
+
+
+def test_clean_pattern_rejections() -> None:
+    """驗證 4 項乾淨書本長相濾網：次日巨量倒貨、整理日長黑、跌破爆量紅K中值、空頭壓在MA20下。"""
+    p = VolShrinkParams()
+
+    # 1. 次日巨量倒貨（如 5392 能率 / 1617 榮星：t0+1 爆出 >=85% 爆量日天量）
+    df_dump = kuk_young_archetype_df()
+    df_dump.iloc[24, df_dump.columns.get_loc("Volume")] = 9_000_000.0
+    fun: dict[str, int] = {}
+    assert len(detect_signals(df_dump, p, funnel=fun)) == 0
+    assert fun.get("consol_dump_vol", 0) >= 1
+
+    # 2. 整理日開高殺低長黑倒貨（如 3051 力特 / 4174 浩鼎：黑實體 > 2.5%）
+    df_blk = kuk_young_archetype_df()
+    df_blk.iloc[25, df_blk.columns.get_loc("Open")] = 110.2
+    df_blk.iloc[25, df_blk.columns.get_loc("Close")] = 106.3  # 黑實體 (110.2-106.3)/109.5 = 3.56% > 2.5%
+    fun = {}
+    assert len(detect_signals(df_blk, p, funnel=fun)) == 0
+    assert fun.get("consol_long_black", 0) >= 1
+
+    # 3. 整理收盤跌破爆量紅K實體中值 (Open=100.5, Close=109.0 -> mid=104.75)
+    df_mid = kuk_young_archetype_df()
+    df_mid.iloc[25, df_mid.columns.get_loc("Open")] = 105.0
+    df_mid.iloc[25, df_mid.columns.get_loc("Close")] = 104.5
+    fun = {}
+    assert len(detect_signals(df_mid, p, funnel=fun)) == 0
+    assert fun.get("broke_spike_mid", 0) >= 1
 
 
 if __name__ == "__main__":
@@ -262,4 +293,5 @@ if __name__ == "__main__":
     test_daily_payload_dedup_and_grid_and_report()
     test_market_filter_and_stop_modes()
     test_presets_liquid_and_air_refuel()
+    test_clean_pattern_rejections()
     print("ok")
