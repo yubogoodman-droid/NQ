@@ -1,0 +1,35 @@
+{
+  "window_tpe": "2026-09-03 00:00 .. 2026-12-02 23:59",
+  "label": "三個月",
+  "last_bar_tpe": "2026-12-03 21:00",
+  "scanned": 302,
+  "short": 4,
+  "failed": 0,
+  "closed": 28,
+  "open": 0,
+  "wins": 22,
+  "win_rate_pct": 78.57,
+  "sum_pnl_pct": 67.0469,
+  "sum_r": 18.1807,
+  "avg_pnl_pct": 2.3945,
+  "worst_pnl_pct": -8.5471,
+  "additive_dd_pct_pts": 10.106,
+  "one_at_a_time_final_100": 158.42,
+  "one_at_a_time_max_dd_pct": 4.1,
+  "one_at_a_time_trades": 16,
+  "by_reason": {
+    "timeout": {
+      "n": 24,
+      "sum": 79.1696
+    },
+    "lost_ma25": {
+      "n": 2,
+      "sum": 0.4928
+    },
+    "stop": {
+      "n": 2,
+      "sum": -12.6155
+    }
+  },
+  "orders_sent": 0
+}
