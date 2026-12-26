@@ -469,7 +469,6 @@ def draw_hit_png(
     if 0 <= ex < len(window):
         ax.axvline(ex, color="#00e676", ls="--", lw=0.9)
         ax.scatter([ex], [sig.close], s=46, color="#00e676", marker="^", zorder=6)
-        ax.axhline(sig.ma60, color="#e6edf3", ls=":", lw=0.8, alpha=0.7)
     exit_px = None
     if exit_idx is not None and start <= exit_idx <= end:
         xx = exit_idx - start

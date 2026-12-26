@@ -12,6 +12,7 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from tw_1h_reclaim import align_tw_hourly  # noqa: E402
 from tw_1h_stack_ma60 import (  # noqa: E402
     TPE,
     above_ma60_at,
@@ -195,6 +196,50 @@ def test_filter_recent_keeps_last_n() -> None:
     assert [s.idx for s in got] == [78, 79]
 
 
+def test_align_tw_hourly_uses_official_close() -> None:
+    idx = pd.to_datetime(
+        [
+            "2026-12-14 09:00",
+            "2026-12-14 13:00",
+            "2026-12-24 09:00",
+            "2026-12-24 13:00",
+            "2026-12-24 13:30",
+        ]
+    ).tz_localize(TPE)
+    hourly = pd.DataFrame(
+        {
+            "Open": [168.0, 151.5, 74.4, 77.2, 76.6],
+            "High": [171.5, 152.0, 77.2, 77.4, 76.6],
+            "Low": [150.0, 148.5, 73.5, 76.9, 76.6],
+            "Close": [153.0, 149.5, 76.6, 77.2, 76.6],
+            "Volume": [0.0, 100.0, 0.0, 50.0, 0.0],
+        },
+        index=idx,
+    )
+    daily = pd.DataFrame(
+        {
+            "Open": [168.0, 74.4],
+            "High": [171.5, 77.6],
+            "Low": [148.5, 73.5],
+            "Close": [154.0, 76.6],
+            "Volume": [1000.0, 400.0],
+        },
+        index=pd.to_datetime(["2026-12-14 09:00", "2026-12-24 09:00"]).tz_localize(TPE),
+    )
+    got = align_tw_hourly(hourly, daily)
+    assert list(got.index.strftime("%m-%d %H:%M")) == [
+        "12-14 09:00",
+        "12-14 13:00",
+        "12-24 09:00",
+        "12-24 13:00",
+    ]
+    assert float(got.loc[pd.Timestamp("2026-12-14 13:00", tz=TPE), "Close"]) == 154.0
+    assert float(got.loc[pd.Timestamp("2026-12-14 13:00", tz=TPE), "High"]) == 154.0
+    assert float(got.loc[pd.Timestamp("2026-12-24 13:00", tz=TPE), "Close"]) == 76.6
+    assert float(got.loc[pd.Timestamp("2026-12-14 09:00", tz=TPE), "Volume"]) == 900.0
+    assert float(got.loc[pd.Timestamp("2026-12-24 09:00", tz=TPE), "Volume"]) == 350.0
+
+
 def test_drop_forming_hourly_and_1330() -> None:
     df = ohlc_from_close(uptrend_closes(10))
     last = df.index[-1]
@@ -262,6 +307,7 @@ def main() -> int:
         test_below_ma60_is_not_current,
         test_current_setup_when_standing,
         test_filter_recent_keeps_last_n,
+        test_align_tw_hourly_uses_official_close,
         test_drop_forming_hourly_and_1330,
         test_next_scan_skips_weekend,
         test_hit_key_stable,

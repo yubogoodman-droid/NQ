@@ -425,12 +425,102 @@ def filter_entry_window(df: pd.DataFrame, signals: Sequence[Signal], days: int) 
 # ---------------------------------------------------------------------------
 
 
+def _daily_payload_to_df(payload: dict) -> pd.DataFrame:
+    """Yahoo 日 K。時間戳是台北 09:00，不能套用分鐘線的 session_mask。"""
+    result = (payload.get("chart") or {}).get("result")
+    if not result:
+        return pd.DataFrame()
+    ts = result[0].get("timestamp") or []
+    quote = result[0]["indicators"]["quote"][0]
+    df = pd.DataFrame(
+        {
+            "Open": quote.get("open"),
+            "High": quote.get("high"),
+            "Low": quote.get("low"),
+            "Close": quote.get("close"),
+            "Volume": quote.get("volume"),
+        },
+        index=pd.to_datetime(ts, unit="s", utc=True).tz_convert(TPE),
+    )
+    df = df.dropna(subset=["Close"])
+    df["Volume"] = df["Volume"].fillna(0)
+    return df[~df.index.duplicated(keep="last")].sort_index()
+
+
+def align_tw_hourly(hourly: pd.DataFrame, daily: pd.DataFrame | None = None) -> pd.DataFrame:
+    """把台股小時 K 補成一般盤收盤。
+
+    Yahoo 60m 的 13:00 這根停在 13:25 前的連續撮合，正式收盤是 13:30
+    集合競價。最新一天有時多一根 13:30 平盤，歷史日則直接缺這筆。
+    有日 K 時，把當天最後一根的收盤改成日收盤，並把落在這根高低之外的
+    收盤價擴進高低。09:00 成交量若是 0，而日成交量大於小時加總，把差額
+    補回 09:00。
+    """
+    if hourly is None or hourly.empty:
+        return hourly
+    df = hourly.copy()
+    drop: list[pd.Timestamp] = []
+    for ts in df.index:
+        if not (ts.hour == 13 and ts.minute == 30):
+            continue
+        prev = df.index[(df.index.date == ts.date()) & (df.index < ts)]
+        if len(prev):
+            last = prev[-1]
+            close = float(df.at[ts, "Close"])
+            df.at[last, "Close"] = close
+            df.at[last, "High"] = max(float(df.at[last, "High"]), float(df.at[ts, "High"]), close)
+            df.at[last, "Low"] = min(float(df.at[last, "Low"]), float(df.at[ts, "Low"]), close)
+            df.at[last, "Volume"] = float(df.at[last, "Volume"] or 0) + float(df.at[ts, "Volume"] or 0)
+        drop.append(ts)
+    if drop:
+        df = df.drop(index=drop)
+
+    if daily is None or daily.empty or df.empty:
+        return df
+
+    by_date = {pd.Timestamp(ts).tz_convert(TPE).date(): row for ts, row in daily.iterrows()}
+    for day, grp in df.groupby(df.index.date):
+        row = by_date.get(day)
+        if row is None:
+            continue
+        last = grp.index[-1]
+        first = grp.index[0]
+        close = row.get("Close")
+        if pd.notna(close):
+            close = float(close)
+            df.at[last, "Close"] = close
+            df.at[last, "High"] = max(float(df.at[last, "High"]), close)
+            df.at[last, "Low"] = min(float(df.at[last, "Low"]), close)
+        vol = row.get("Volume")
+        if (
+            pd.notna(vol)
+            and first.hour == 9
+            and first.minute == 0
+            and float(df.at[first, "Volume"] or 0) == 0
+        ):
+            short = float(vol) - float(df.loc[grp.index, "Volume"].fillna(0).sum())
+            if short > 0:
+                df.at[first, "Volume"] = short
+    return df
+
+
 def fetch_yahoo_1h(symbol: str, range_: str = "2mo") -> pd.DataFrame:
     url = (
         f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
         f"?interval=60m&range={range_}&includePrePost=false"
     )
-    return _chart_payload_to_df(_get_json(url))
+    hourly = _chart_payload_to_df(_get_json(url))
+    if hourly.empty:
+        return hourly
+    daily_url = (
+        f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
+        f"?interval=1d&range={range_}&includePrePost=false"
+    )
+    try:
+        daily = _daily_payload_to_df(_get_json(daily_url))
+    except Exception:  # noqa: BLE001
+        daily = pd.DataFrame()
+    return align_tw_hourly(hourly, daily)
 
 
 # ---------------------------------------------------------------------------
