@@ -252,6 +252,25 @@ def test_rows_from_symbols_and_watch() -> None:
     assert "2330" in {r["code"] for r in uni}
 
 
+def _hit_at(code: str, stamp: str) -> Hit:
+    idx = pd.DatetimeIndex([pd.Timestamp(stamp, tz=TPE)])
+    df = pd.DataFrame({"Close": [10.0]}, index=idx)
+    sig = Signal(idx=0, close=10.0, ma5=3.0, ma10=2.0, ma20=1.0, ma240=9.0)
+    return Hit({"code": code, "name": code}, sig, df)
+
+
+def test_crowded_bar_of_seven_is_skipped() -> None:
+    from tw_1h_stack_ma240 import drop_crowded_hits
+
+    seven = [_hit_at(str(i), "2026-12-04 09:00") for i in range(7)]
+    assert drop_crowded_hits(seven) == []
+    six = seven[:6]
+    assert [h.row["code"] for h in drop_crowded_hits(six)] == [str(i) for i in range(6)]
+    other = _hit_at("3035", "2026-12-04 10:00")
+    kept = drop_crowded_hits(seven + [other])
+    assert [h.row["code"] for h in kept] == ["3035"]
+
+
 def test_default_universe_is_top200_without_backfill() -> None:
     from tw_1h_stack_ma240 import build_parser
 
@@ -290,6 +309,7 @@ def main() -> int:
         test_hit_key_stable,
         test_fill_fwd_uses_next_sessions,
         test_rows_from_symbols_and_watch,
+        test_crowded_bar_of_seven_is_skipped,
         test_default_universe_is_top200_without_backfill,
         test_resolve_symbols_defaults_to_universe,
     ]

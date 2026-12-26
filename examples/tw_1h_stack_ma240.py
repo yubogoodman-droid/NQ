@@ -8,6 +8,7 @@
 
 已經站在 MA240 上面、只是短均才排好的不算。
 貼線雜訊（例如收盤只比 MA240 高 0.01、不到 1 檔）不算站上。
+同一根小時 K 若有 7 檔以上同時站上，這批全部不通知。11/13、12/04 那種一起站上、隔日一起跌的群聚，單檔條件擋不住。
 預設只掃成交額前 200，股價達 1000 的剔除、不往後遞補，並固定把 3035 智原放進池子。
 `--symbols 3035` 只盯智原。每根小時 K 收盤後掃一次；GitHub Actions 在盤中整點代跑。
 
@@ -76,6 +77,8 @@ SCAN_LAG = timedelta(minutes=2)
 HOUR_CLOSES = ((10, 0), (11, 0), (12, 0), (13, 0), (13, 30))
 KNOWN_NAMES = {"3035": "智原"}
 WATCH_CODES = ("3035",)
+# 同一根同時站上達此次數，視為群聚，整批略過。
+CLUSTER_MIN = 7
 
 
 @dataclass(frozen=True)
@@ -831,6 +834,30 @@ def scan_universe(
     return frames, errors
 
 
+def drop_crowded_hits(hits: Sequence[Hit], minimum: int = CLUSTER_MIN) -> List[Hit]:
+    """同一根小時 K 同時站上的檔數達到 minimum，整批拿掉。"""
+    if minimum <= 1 or not hits:
+        return list(hits)
+    counts: dict = {}
+    for hit in hits:
+        key = hit.df.index[hit.signal.idx]
+        counts[key] = counts.get(key, 0) + 1
+    kept: List[Hit] = []
+    skipped = 0
+    for hit in hits:
+        key = hit.df.index[hit.signal.idx]
+        if counts[key] >= minimum:
+            skipped += 1
+            continue
+        kept.append(hit)
+    if skipped:
+        print(
+            f"skip crowded bars: {skipped} hits on bars with >= {minimum} stands",
+            flush=True,
+        )
+    return kept
+
+
 def collect_hits(
     frames: Sequence[tuple[dict, pd.DataFrame]],
     *,
@@ -854,7 +881,7 @@ def collect_hits(
         for sig in sigs:
             hits.append(fill_fwd(Hit(row, sig, df)))
     hits.sort(key=lambda h: h.df.index[h.signal.idx])
-    return hits
+    return drop_crowded_hits(hits)
 
 
 def notify_hits(
