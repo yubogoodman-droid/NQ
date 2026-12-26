@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """台股成交額前 200：一小時 K 收盤站上 MA60，Telegram 跳通知。
 
-**1815 富喬預設必抓**。上一根 1H 收在 60MA 下方（或貼著），這根收盤站上，就推一則（帶圖）。
-預設濾掉股價 >700 與金融股。盤中在 10:00 / 11:00 / 12:00 / 13:00 / 13:30 收完後掃。
+**1815 富喬預設必抓**。預設只通知過濾後的站上：上一根收在 60MA 下、這根收盤站上，
+且當根 5MA > 20MA > 60MA，且前一個交易日收盤高於日線 20MA。
+停損為進場價下方 2%，停利為上方 3%。只通知，不下單。
+`--raw-cross` 可改回不過濾的原始站上。預設濾掉股價 >700 與金融股。
+盤中在 10:00 / 11:00 / 12:00 / 13:00 / 13:30 收完後掃。
 
 用法:
   python3 examples/watch_tw_1h_ma60.py --test
@@ -71,6 +74,8 @@ MA_COLORS = {
     60: "#c084fc",
 }
 KEEP_DEFAULT = ("1815",)
+STOP_PCT = 0.02
+TARGET_PCT = 0.03
 KNOWN_MARKET = {"1815": "otc"}
 KNOWN_NAME = {"1815": "富喬"}
 # 上櫃金融保險（產業別 17）；上市另抓 TWSE type=17
@@ -282,6 +287,121 @@ def detect_stand_above(
     return hits
 
 
+def _session_date(ts) -> date:
+    t = pd.Timestamp(ts)
+    if t.tzinfo is not None:
+        t = t.tz_convert(TPE)
+    return t.date()
+
+
+def prior_day_above_ma20(df: pd.DataFrame, i: int, *, ma_n: int = 20) -> bool:
+    """前一個交易日收盤高於「截至該日」的日線 MA20。不用當天尚未走完的日收。"""
+    if df is None or i <= 0 or i >= len(df):
+        return False
+    day = _session_date(df.index[i])
+    daily: dict[date, float] = {}
+    order: list[date] = []
+    for k in range(i):
+        d = _session_date(df.index[k])
+        if d >= day:
+            break
+        px = float(df["Close"].iloc[k])
+        if not np.isfinite(px):
+            continue
+        if d not in daily:
+            order.append(d)
+        daily[d] = px
+    if len(order) < ma_n:
+        return False
+    window = [daily[d] for d in order[-ma_n:]]
+    ma = float(sum(window) / ma_n)
+    return daily[order[-1]] > ma
+
+
+def ma_stack_ok(df: pd.DataFrame, i: int) -> bool:
+    """當根一小時 5MA > 20MA > 60MA。"""
+    if df is None or i < 0 or i >= len(df):
+        return False
+    work = df if "MA60" in df.columns and "MA5" in df.columns else add_mas(df)
+    ma5 = float(work["MA5"].iloc[i])
+    ma20 = float(work["MA20"].iloc[i])
+    ma60 = float(work["MA60"].iloc[i])
+    if not all(np.isfinite(x) and x > 0 for x in (ma5, ma20, ma60)):
+        return False
+    return ma5 > ma20 > ma60
+
+
+def trend_entry_ok(df: pd.DataFrame, i: int) -> bool:
+    return ma_stack_ok(df, i) and prior_day_above_ma20(df, i)
+
+
+def bracket_exit(
+    df: pd.DataFrame,
+    entry_i: int,
+    last_i: int,
+    entry_px: float,
+    *,
+    stop_pct: float = STOP_PCT,
+    target_pct: float = TARGET_PCT,
+) -> tuple[int, float, str]:
+    """進場後逐根檢查。開盤跳空穿過停損或停利，用開盤價。
+    同一根同時碰到停損與停利，先算停損。
+    """
+    stop = entry_px * (1.0 - stop_pct)
+    target = entry_px * (1.0 + target_pct)
+    for j in range(entry_i + 1, last_i + 1):
+        o = float(df["Open"].iloc[j])
+        h = float(df["High"].iloc[j])
+        low = float(df["Low"].iloc[j])
+        if o <= stop:
+            return j, o, "跳空停損"
+        if o >= target:
+            return j, o, "跳空停利"
+        hit_stop = low <= stop
+        hit_target = h >= target
+        if hit_stop:
+            return j, stop, "停損"
+        if hit_target:
+            return j, target, "停利"
+    reason = "期末當根進場" if last_i == entry_i else "期末平倉"
+    return last_i, float(df["Close"].iloc[last_i]), reason
+
+
+def pair_trend_bracket_trades(
+    df: pd.DataFrame,
+    start: date,
+    end: date,
+    *,
+    ma_n: int = 60,
+) -> list[tuple[int, int, str, float]]:
+    """過濾後的站上做多，停損 2%、停利 3%。同一檔平倉前不再進。"""
+    if df is None or len(df) < ma_n + 2:
+        return []
+    work = df if "MA60" in df.columns else add_mas(df)
+    dates = [_session_date(ts) for ts in work.index]
+    last_in = None
+    for i, d in enumerate(dates):
+        if start <= d <= end:
+            last_in = i
+    if last_in is None:
+        return []
+    entries = detect_stand_above(work, ma_n=ma_n, end=last_in + 1)
+    out: list[tuple[int, int, str, float]] = []
+    busy = -1
+    for i in entries:
+        if i <= busy or dates[i] < start or dates[i] > end:
+            continue
+        if not trend_entry_ok(work, i):
+            continue
+        entry_px = float(work["Close"].iloc[i])
+        if entry_px <= 0:
+            continue
+        exit_i, exit_px, reason = bracket_exit(work, i, last_in, entry_px)
+        out.append((i, exit_i, reason, exit_px))
+        busy = exit_i
+    return out
+
+
 def pair_stand_trades(
     df: pd.DataFrame,
     start: date,
@@ -444,6 +564,10 @@ def format_hit(hit: StandHit, *, live: bool = False) -> str:
         f"{hit.prev_dist_pct:+.2f}%\n"
         f"{mas}\n"
         f"這根量 {vol}  {rank}  {amt}\n"
+        f"條件 5MA&gt;20MA&gt;60MA，昨收在日線20MA上\n"
+        f"停損 <code>{_fmt_px(hit.close * (1.0 - STOP_PCT))}</code>（-2%）  "
+        f"停利 <code>{_fmt_px(hit.close * (1.0 + TARGET_PCT))}</code>（+3%）\n"
+        f"只通知，不下單\n"
         f"#站上MA60 #一小時K #{hit.code}"
     )
 
@@ -714,7 +838,7 @@ h1{{font-size:18px;margin:0 0 6px}} h2{{font-size:15px;margin:18px 0 10px;color:
 <section class="summary">
 <h1>台股 1小時 站上 60MA · {escape(period)}</h1>
 <p class="muted">基準日 {escape(date)} · 成交額前 {len(universe)} · 末名約 {cutoff:.1f} 億{px_note} · 不含金融股 · 1815 富喬必抓
-<br/>上一根收在 60MA 下，這根一小時 K 收盤站上。圖嵌最新 80 筆。</p>
+<br/>上一根收在 60MA 下，這根收盤站上，且 5MA&gt;20MA&gt;60MA、昨收在日線 20MA 上。停損 -2%，停利 +3%。只通知。圖嵌最新 80 筆。</p>
 <div class="cards">
 <div class="card">筆數<b>{len(hits)}</b></div>
 <div class="card">標的<b>{len({h.code for h in hits})}</b></div>
@@ -962,7 +1086,10 @@ def scan_row(
         meta["error"] = "too_few_closed"
         return [], meta
     start = None if recent is None else max(0, end - recent)
+    raw_cross = bool(detect_kw.pop("raw_cross", False))
     idxs = detect_stand_above(df, start=start, end=end, **detect_kw)
+    if not raw_cross:
+        idxs = [i for i in idxs if trend_entry_ok(df, i)]
     hits = [hit_from_row(df, i, row) for i in idxs]
     for hit in hits:
         hit._df = df  # type: ignore[attr-defined]
@@ -1005,6 +1132,7 @@ def detect_kwargs(args: argparse.Namespace) -> dict:
     return dict(
         ma_n=args.ma,
         min_close_above_pct=args.min_close_above_pct,
+        raw_cross=bool(getattr(args, "raw_cross", False)),
     )
 
 
@@ -1155,6 +1283,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--pages", action="store_true", help="寫到 docs/tw-1h-ma60/index.html")
     p.add_argument("--chart-mode", default="all", help="圖：all / fuqiao / none")
     p.add_argument("--dry-run", action="store_true", help="只印、不推 Telegram")
+    p.add_argument("--raw-cross", action="store_true", help="不過濾，原始站上就通知")
     p.add_argument("--test", action="store_true", help="只測 Telegram")
     p.add_argument("--seed", action="store_true", help="第一次就把已出現的站上推出去")
     p.add_argument("--no-wait-session", action="store_true", help="盤外也掃")

@@ -26,6 +26,8 @@ from watch_tw_1h_ma60 import (  # noqa: E402
     market_session,
     next_session_open,
     pair_stand_trades,
+    pair_trend_bracket_trades,
+    trend_entry_ok,
     pin_keep,
     seconds_until_next_1h,
     seconds_until_next_scan,
@@ -227,6 +229,65 @@ def test_pair_stand_trades_round_trip_and_month_end() -> None:
     assert early == []
 
 
+def _session_frame(day_closes: list[float]) -> pd.DataFrame:
+    idx = []
+    rows = []
+    days = pd.bdate_range("2026-08-03", periods=len(day_closes), tz=TPE)
+    for day, px in zip(days, day_closes):
+        for hour in (9, 10, 11, 12, 13):
+            idx.append(pd.Timestamp(day).replace(hour=hour))
+            rows.append(px)
+    close = np.array(rows, dtype=float)
+    return pd.DataFrame(
+        {
+            "Open": close,
+            "High": close + 0.2,
+            "Low": close - 0.2,
+            "Close": close,
+            "Volume": np.full(len(close), 1000.0),
+        },
+        index=pd.DatetimeIndex(idx),
+    )
+
+
+def test_trend_filter_and_bracket() -> None:
+    # 30 天墊高後，倒數第二根跌破 60MA，最後一根站回，均線仍維持 5>20>60。
+    df = add_mas(_session_frame([80.0 + i * 0.8 for i in range(30)]))
+    prev = len(df) - 2
+    df.iloc[prev, df.columns.get_loc("Close")] = float(df["MA60"].iloc[prev]) - 0.3
+    df = add_mas(df)
+    df.iloc[-1, df.columns.get_loc("Close")] = 104.5
+    df.iloc[-1, df.columns.get_loc("Open")] = 104.4
+    df.iloc[-1, df.columns.get_loc("High")] = 104.7
+    df.iloc[-1, df.columns.get_loc("Low")] = 104.3
+    df = add_mas(df)
+    assert trend_entry_ok(df, len(df) - 1)
+
+    flat = add_mas(_session_frame([100.0] * 24))
+    flat.iloc[-1, flat.columns.get_loc("Close")] = 102.0
+    flat = add_mas(flat)
+    assert not trend_entry_ok(flat, len(flat) - 1)
+
+    # 停損：下一根低點穿過 -2%。
+    stop_df = df.copy()
+    nxt = stop_df.iloc[-1].copy()
+    stop_df.loc[stop_df.index[-1] + pd.Timedelta(hours=1)] = nxt
+    stop_df.iloc[-1, stop_df.columns.get_loc("Open")] = 104.4
+    stop_df.iloc[-1, stop_df.columns.get_loc("Low")] = 104.5 * 0.97
+    stop_df.iloc[-1, stop_df.columns.get_loc("High")] = 104.8
+    stop_df.iloc[-1, stop_df.columns.get_loc("Close")] = 103.0
+    trips = pair_trend_bracket_trades(stop_df, stop_df.index[0].date(), stop_df.index[-1].date())
+    assert len(trips) == 1, trips
+    assert trips[0][2] == "停損"
+    assert abs(trips[0][3] - 104.5 * 0.98) < 1e-9
+
+    # 同一根又停損又停利，先算停損。
+    both = stop_df.copy()
+    both.iloc[-1, both.columns.get_loc("High")] = 104.5 * 1.04
+    trips = pair_trend_bracket_trades(both, both.index[0].date(), both.index[-1].date())
+    assert trips[0][2] == "停損"
+
+
 def test_filter_hits_days() -> None:
     close = np.full(80, 100.0)
     close[-1] = 102.0
@@ -292,6 +353,7 @@ def main() -> int:
     test_next_session_skips_weekend()
     test_wait_helpers()
     test_pair_stand_trades_round_trip_and_month_end()
+    test_trend_filter_and_bracket()
     test_filter_hits_days()
     test_session_dates_back()
     test_write_html_report()

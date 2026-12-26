@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""回測一小時 K 收盤站上 MA60。只讀資料、算損益，不下單、不推 Telegram。
+"""回測過濾後的一小時站上 MA60。只讀資料、算損益，不下單、不推 Telegram。
 
 標的池跟監看同一套：每個交易日用前一個交易日的成交額前 400，
 去掉金融股、股價 >700，留下 200 檔，1815 富喬必抓。
-進場＝上一根收盤 ≤60MA、這根收盤站上。出場＝之後第一根收盤跌回 60MA；
-到樣本最後一根還站上，就用那根收盤當期末平倉。沒有停損、停利、時間出場。
+進場＝上一根收盤 ≤60MA、這根收盤站上，且 5MA>20MA>60MA，且昨收在日線 20MA 上。
+出場＝停損 -2% 或停利 +3%；開盤跳空穿過就用開盤價。同一根兩邊都碰到，先算停損。
+到樣本最後一根都沒碰到，就用那根收盤當期末平倉。
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from watch_tw_1h_ma60 import (  # noqa: E402
     fetch_listed_finance_codes,
     hour_bar_close,
     pair_stand_trades,
+    pair_trend_bracket_trades,
     png_to_data_uri,
     select_universe,
     sma,
@@ -41,10 +43,10 @@ from watch_tw_1h_ma60 import (  # noqa: E402
 from scan_tw_ma_reclaim import fetch_top_turnover  # noqa: E402
 
 REPO = Path(__file__).resolve().parents[1]
-OUT = REPO / "docs" / "tw-1h-ma60" / "backtest-20260903-20261202.html"
-START = date(2026, 9, 3)
-END = date(2026, 12, 2)
-WARMUP = date(2026, 7, 15)
+OUT = REPO / "docs" / "tw-1h-ma60" / "backtest-20261125-20261224.html"
+START = date(2026, 11, 25)
+END = date(2026, 12, 24)
+WARMUP = date(2026, 10, 6)
 LIMIT = 200
 POOL = 400
 MAX_PRICE = 700.0
@@ -179,7 +181,7 @@ def summarize(trades: list[dict]) -> dict:
     _, max_dd = mark_to_market(trades)
     wins = int((rets > 1e-12).sum())
     losses = int((rets < -1e-12).sum())
-    closed = [t for t in trades if t["reason"] == "收盤跌回60MA"]
+    closed = [t for t in trades if not str(t["reason"]).startswith("期末")]
     still = [t for t in trades if t["reason"] == "期末平倉"]
     closed_wins = sum(1 for t in closed if t["ret"] > 1e-12)
     return {
@@ -241,7 +243,7 @@ def draw_symbol(df: pd.DataFrame, trades: list[dict], path: Path) -> bool:
         if 0 <= e < len(c):
             ax.scatter([e], [c[e]], marker="^", s=36, color="#3dba7a", zorder=5)
         if 0 <= x < len(c):
-            ax.scatter([x], [c[x]], marker="v", s=36, color="#ff5c5c", zorder=5)
+            ax.scatter([x], [t["exit"]], marker="v", s=36, color="#ff5c5c", zorder=5)
     name = trades[0]["name"]
     code = trades[0]["code"]
     ax.set_title(f"{code} {name}  1小時  綠三角進場  紅三角出場", color="#e6edf3", fontsize=11)
@@ -309,7 +311,7 @@ img{{width:100%;border-radius:12px;border:1px solid #30363d}}
 .wrap{{overflow-x:auto}}
 </style></head><body><div class="page">
 <h1>一小時 K 收盤站上 60MA 回測</h1>
-<p class="muted">{note}<br/>只回測、沒有下單。每筆 1 單位名目，總報酬是各筆報酬率相加，不是單一帳戶複利，也沒有 R（沒有停損距離）。最大回撤是把未平倉用當根收盤盯市後的峰谷。</p>
+<p class="muted">{note}<br/>只回測、沒有下單。進場要 5MA&gt;20MA&gt;60MA，且昨收在日線 20MA 上。停損 -2%，停利 +3%。每筆 1 單位名目，總報酬是各筆報酬率相加，不是單一帳戶複利。R 以 2% 停損距離計。最大回撤是把未平倉用當根收盤盯市後的峰谷。</p>
 <div class="cards">
 <div class="card">筆數<b>{stats['n']}</b></div>
 <div class="card">勝率<b>{stats['win_rate']:.1f}%</b></div>
@@ -317,11 +319,12 @@ img{{width:100%;border-radius:12px;border:1px solid #30363d}}
 <div class="card">平均<b>{stats['avg']:+.2f}%</b></div>
 <div class="card">最大單筆虧<b>{stats['worst']:+.2f}%</b></div>
 <div class="card">最大回撤<b>{stats['max_dd']:.1f}pct</b></div>
+<div class="card">總 R<b>{stats['total'] / 2.0:+.1f}</b></div>
 </div>
 <p class="muted">贏 {stats['wins']}、輸 {stats['losses']}、平 {stats['flats']}。
-收盤跌回出場 {stats['closed_n']} 筆、勝率 {stats['closed_win_rate']:.1f}%、合計 {stats['closed_total']:+.1f}pct。
-期末仍站上 {stats['open_n']} 筆、合計 {stats['open_total']:+.1f}pct。
-綠三角是進場收盤，紅三角是出場收盤。</p>
+已碰到停損或停利 {stats['closed_n']} 筆、勝率 {stats['closed_win_rate']:.1f}%、合計 {stats['closed_total']:+.1f}pct。
+期末仍未出場 {stats['open_n']} 筆、合計 {stats['open_total']:+.1f}pct。
+綠三角是進場收盤，紅三角是出場價。</p>
 <div class="wrap"><table>
 <thead><tr><th>#</th><th>進場</th><th>出場</th><th>標的</th><th>方向</th><th>進場價</th><th>出場價</th><th>損益</th><th>原因</th></tr></thead>
 <tbody>
@@ -400,12 +403,11 @@ def main() -> int:
             data_min = df.index[0] if data_min is None else min(data_min, df.index[0])
             data_max = df.index[-1] if data_max is None else max(data_max, df.index[-1])
         row = catalog[code]
-        for entry_i, exit_i, reason in pair_stand_trades(df, START, END):
+        for entry_i, exit_i, reason, exit_px in pair_trend_bracket_trades(df, START, END):
             day = pd.Timestamp(df.index[entry_i]).date()
             if code not in membership.get(day, set()):
                 continue
             entry_px = float(df["Close"].iloc[entry_i])
-            exit_px = float(df["Close"].iloc[exit_i])
             if entry_px <= 0:
                 continue
             entry_ts = pd.Timestamp(df.index[entry_i])
@@ -476,8 +478,8 @@ def main() -> int:
 def _configure(argv: list[str] | None) -> None:
     global START, END, WARMUP, OUT
     p = argparse.ArgumentParser(description="回測一小時站上 60MA，不下單")
-    p.add_argument("--start", default="2026-09-03")
-    p.add_argument("--end", default="2026-12-02")
+    p.add_argument("--start", default="2026-11-25")
+    p.add_argument("--end", default="2026-12-24")
     args = p.parse_args(argv)
     START = date.fromisoformat(args.start)
     END = date.fromisoformat(args.end)
