@@ -135,6 +135,7 @@ python3 examples/test_watch_binance_ribbon.py           # 離線單元測試
 - 全市場 371 檔純幣永續近半年 180 天（2026-05-18 → 11-14）：**440 筆（218 檔）、勝率 `36.8%`、觸及 `+5%` 率 `19.3%`、PF `0.98`、累計 `-12.16%`**（其中 9–11 月近三個月共 **190 筆、累計 `+66.77%`**，含 9 月 `EVAAUSDT` `+34.4%`、10 月 `BMTUSDT` `+48.0%`、11 月 `EVAAUSDT` `+55.08%`；5–6 月與 8 月枯水期假突破較多）。
 - 全市場近 7 天（2026-11-07 → 11-14）：**14 筆、勝率 `50.0%`、平均 `+4.11%`、PF `3.97`、累計 `+57.54%`**。
 - 半年報告預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-breakout-ignition-4f9b/docs/binance-ignition-180d/view.html
+- 2026-11 整月（11/01 00:00 → 11/30 23:59、當日成交額 ≥ 150 萬的 278 檔）：**48 筆、勝率 `47.9%`、平均 `+1.67%`、PF `2.27`、累計 `+80.06%`**。半年報告裡的 11 月只有到 11/14 的 24 筆、`+40.04%`。整月預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-breakout-ignition-4f9b/docs/binance-ignition-202611/view.html
 
 ```bash
 python3 examples/watch_binance_ignition.py --test                         # 測試 Telegram 通不通
