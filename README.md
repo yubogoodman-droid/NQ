@@ -138,6 +138,12 @@ python3 examples/test_tw_1h_stack_ma60.py
 
 三個月預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-stack-ma60-20bb/docs/tw-1h-stack-ma60-20260903-20261202/view.html
 
+Yahoo 小時 K 的 13:00 這根停在收盤集合競價之前。回測改把當天最後一根的收盤對回日 K 收盤，09:00 成交量若是 0 也用日成交量補回。上面兩份 11/03 與三個月報告仍是修正前的小時收盤。
+
+2026-12-03 → 12-24（基準日 2026-12-24，已改用正式收盤）：已出場 **71 筆**，勝率 **38.0%**，各筆加總 **−25.78%**，平均 **−0.36%**。等權複利 **−5.60%**，最大回撤 **−10.92%**。12/24 還有 5 筆沒有隔日收盤。12/25 沒有行情。
+
+近三週預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-stack-ma60-20bb/docs/tw-1h-stack-ma60-20261203-20261225/view.html
+
 排程推播請在 repo 設定 GitHub Secrets：`TELEGRAM_BOT_TOKEN`、`TELEGRAM_CHAT_ID`（跟 NQ 破底翻同一組即可）。沒填的話 Actions 仍會掃，只印在 log。
 
 ## 幣安黏帶三幕 Telegram
