@@ -155,10 +155,10 @@ def _github_blob_url(file_path: Path) -> str | None:
     match = re.search(r"github\.com[:/](?P<owner>[^/]+)/(?P<repo>[^/]+?)(?:\.git)?$", text)
     if match is None or not branch or branch == "HEAD":
         return None
-    rel = file_path.resolve().relative_to(root).as_posix()
+    # Publish the readable report on gh-pages: no slash in the branch name.
     return (
         f"https://github.com/{match.group('owner')}/{match.group('repo')}"
-        f"/blob/refs/heads/{branch}/{rel}"
+        f"/blob/gh-pages/tw/today.md"
     )
 
 

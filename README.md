@@ -39,7 +39,7 @@ python examples/run_tw_ma_short.py --pages
 ```
 
 請用 GitHub 打開（跟掃描頁同一種，圖會顯示）：  
-https://github.com/yubogoodman-droid/NQ/blob/cursor/tw-ma200-short-91bb/docs/tw/today.md
+https://github.com/yubogoodman-droid/NQ/blob/gh-pages/tw/today.md
 
 報告檔：`docs/tw/today.md`（與掃描頁 `docs/tw/today.md` 同一路徑）  
 Pages：`https://yubogoodman-droid.github.io/NQ/tw-ma-short/`
