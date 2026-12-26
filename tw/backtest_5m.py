@@ -1,4 +1,4 @@
-"""台股五分 K 空頭回測：成交額前 300、5/10/20 空頭排列、跌破 MA200，且 15 分／小時 K 都在 MA20 之下。"""
+"""台股五分 K 空頭回測：成交額前 300、午前第一則跌破 MA200，且大盤十五分在 MA20 之下。"""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ from tw.ranking import (
     filter_telecoms,
     turnover_pool_label,
 )
-from tw.signals import AlertSnapshot, iter_5m_ma200_short_alerts
+from tw.signals import MARKET_SYMBOL, AlertSnapshot, iter_5m_ma200_short_alerts
 
 TAIPEI = ZoneInfo("Asia/Taipei")
 FORWARD_BARS = (3, 6, 12)
@@ -97,7 +97,16 @@ def run_5m_short_backtest(
         dict.fromkeys(stock.symbol for item in universes for stock in item.candidates)
     )
     print(f"五分K下載 {len(symbols)} 檔（Yahoo {cfg.kline_range}）", flush=True)
-    frames = fetch_bars_many(symbols, interval="5m", range_=cfg.kline_range, closed_only=True)
+    frames = fetch_bars_many(
+        symbols + [MARKET_SYMBOL],
+        interval="5m",
+        range_=cfg.kline_range,
+        closed_only=True,
+    )
+    market_df = frames.get(MARKET_SYMBOL)
+    if market_df is None or market_df.empty:
+        print(f"缺少 {MARKET_SYMBOL} 五分K，大盤濾網無法作用", flush=True)
+        market_df = pd.DataFrame()
 
     hits: list[BacktestHit] = []
     skipped: list[tuple[date, RankedStock, str]] = []
@@ -112,7 +121,9 @@ def run_5m_short_backtest(
             if len(df) < 201:
                 skipped.append((item.day, stock, f"五分 K 不足 201 根（{len(df)}）"))
                 continue
-            alerts = iter_5m_ma200_short_alerts(df, since=since, until=until)
+            alerts = iter_5m_ma200_short_alerts(
+                df, since=since, until=until, market_df=market_df
+            )
             if not alerts:
                 continue
             for snap in alerts:

@@ -19,7 +19,7 @@ from tw.ranking import (
     filter_financials,
     filter_telecoms,
 )
-from tw.signals import AlertSnapshot, iter_5m_ma200_short_alerts
+from tw.signals import MARKET_SYMBOL, AlertSnapshot, iter_5m_ma200_short_alerts
 
 TAIPEI = ZoneInfo("Asia/Taipei")
 MARKET_OPEN = time(9, 0)
@@ -85,11 +85,14 @@ def run_scan(
     candidates = filter_telecoms(after_fin) if cfg.exclude_telecom else after_fin
 
     frames = fetch_bars_many(
-        [s.symbol for s in candidates],
+        [s.symbol for s in candidates] + [MARKET_SYMBOL],
         interval="5m",
         range_=cfg.kline_range,
         closed_only=True,
     )
+    market_df = frames.get(MARKET_SYMBOL)
+    if market_df is None:
+        market_df = pd.DataFrame()
     now = datetime.now(TAIPEI)
     since = pd.Timestamp(now.date(), tz=TAIPEI)
     until = since + pd.Timedelta(days=1) - pd.Timedelta(seconds=1)
@@ -105,7 +108,11 @@ def run_scan(
             skipped.append((stock, f"五分 K 不足 201 根（{len(df)}）"))
             continue
         alerts = iter_5m_ma200_short_alerts(
-            df, since=since, until=until, latest_only=cfg.latest_only
+            df,
+            since=since,
+            until=until,
+            latest_only=cfg.latest_only,
+            market_df=market_df,
         )
         for snap in alerts:
             hits.append(ScanHit(stock=stock, snapshot=snap, frame=df))

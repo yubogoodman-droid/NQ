@@ -56,6 +56,18 @@ def _history_then_live(live_closes: list[float], live_day: date = date(2026, 8, 
     return pd.concat([hist, live])
 
 
+def _declining_market_then_live(
+    live_closes: list[float], live_day: date = date(2026, 8, 21)
+) -> pd.DataFrame:
+    hist_days = [date(2026, 8, 17), date(2026, 8, 18), date(2026, 8, 19), date(2026, 8, 20)]
+    n = 54 * 4
+    hist_closes = [110.0 - 20.0 * i / (n - 1) for i in range(n)]
+    hist = _ohlcv(hist_closes, _session_index(hist_days))
+    live_index = _session_index([live_day])[: len(live_closes)]
+    live = _ohlcv(live_closes, live_index)
+    return pd.concat([hist, live])
+
+
 class FiveMinShortSignalTests(unittest.TestCase):
     def test_alerts_on_bearish_breakdown(self) -> None:
         df = _history_then_live([100.0, 99.2])
@@ -126,9 +138,45 @@ class FiveMinShortSignalTests(unittest.TestCase):
 
     def test_latest_only_keeps_last_hit(self) -> None:
         df = _history_then_live([100.0, 99.2] + [100.5, 99.1])
-        hits = iter_5m_ma200_short_alerts(df, latest_only=True)
+        hits = iter_5m_ma200_short_alerts(df, latest_only=True, once_per_day=False)
         self.assertEqual(len(hits), 1)
         self.assertEqual(hits[0].timestamp, pd.Timestamp(datetime(2026, 8, 21, 9, 15, tzinfo=TAIPEI)))
+
+    def test_once_per_day_keeps_first_cross(self) -> None:
+        df = _history_then_live([100.0, 99.2] + [100.5, 99.1])
+        hits = iter_5m_ma200_short_alerts(df)
+        self.assertEqual(len(hits), 1)
+        self.assertEqual(hits[0].timestamp, pd.Timestamp(datetime(2026, 8, 21, 9, 5, tzinfo=TAIPEI)))
+
+    def test_skips_alerts_after_1130(self) -> None:
+        live = [100.0] * 31 + [99.2]
+        df = _history_then_live(live)
+        hits = iter_5m_ma200_short_alerts(df)
+        self.assertEqual(hits, [])
+        hits_open = iter_5m_ma200_short_alerts(df, cutoff=None)
+        self.assertEqual(len(hits_open), 1)
+        self.assertEqual(
+            hits_open[0].timestamp,
+            pd.Timestamp(datetime(2026, 8, 21, 11, 35, tzinfo=TAIPEI)),
+        )
+
+    def test_requires_market_15m_below_ma20(self) -> None:
+        df = _history_then_live([100.0, 99.2])
+        market = _history_then_live([100.0, 100.1])
+        hits = iter_5m_ma200_short_alerts(df, market_df=market)
+        self.assertEqual(hits, [])
+
+    def test_requires_stock_weaker_than_market(self) -> None:
+        df = _history_then_live([100.0, 99.2])
+        market = _declining_market_then_live([90.0, 88.0])
+        hits = iter_5m_ma200_short_alerts(df, market_df=market)
+        self.assertEqual(hits, [])
+
+    def test_keeps_hit_when_market_weak_and_stock_weaker(self) -> None:
+        df = _history_then_live([100.0, 99.2])
+        market = _declining_market_then_live([90.0, 89.8])
+        hits = iter_5m_ma200_short_alerts(df, market_df=market)
+        self.assertEqual(len(hits), 1)
 
 
 class FiveMinShortBacktestTests(unittest.TestCase):
@@ -149,9 +197,13 @@ class FiveMinShortBacktestTests(unittest.TestCase):
         def fake_universes(cfg, as_of, sess):
             return [universe]
 
+        market = _declining_market_then_live([90.0, 89.9, 89.8, 89.7, 89.6])
         with (
             patch("tw.backtest_5m._load_session_universes", side_effect=fake_universes),
-            patch("tw.backtest_5m.fetch_bars_many", return_value={"2408.TW": df}),
+            patch(
+                "tw.backtest_5m.fetch_bars_many",
+                return_value={"2408.TW": df, "0050.TW": market},
+            ),
         ):
             result = run_5m_short_backtest(BacktestConfig(days=1, today=date(2026, 8, 21)))
         self.assertEqual(len(result.hits), 1)
@@ -215,6 +267,9 @@ class ReportTests(unittest.TestCase):
         self.assertIn("十五分K", text)
         self.assertIn("一小時K", text)
         self.assertIn("成交額前300", text)
+        self.assertIn("每天第一則", text)
+        self.assertIn("11:30 前", text)
+        self.assertIn("弱於大盤", text)
         self.assertEqual(text.count("<img "), 1)
         self.assertEqual(weekday_zh(date(2026, 8, 21)), "週五")
 

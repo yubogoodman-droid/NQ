@@ -192,12 +192,16 @@ def _render(
 <body>
   <div class="page">
     <h1>{html.escape(title)}</h1>
-    <div class="banner">空頭通知：五分K MA5 &lt; MA10 &lt; MA20，當根收盤跌破 MA200，且 15 分／小時 K 都在各自 MA20 之下。上五分、中十五分、下一小時。</div>
+    <div class="banner">空頭通知：五分K MA5 &lt; MA10 &lt; MA20，當根收盤跌破 MA200，且 15 分／小時 K 都在各自 MA20 之下。同一檔每天只發第一則，且限 11:30 前；0050 十五分須在 MA20 下，個股須弱於大盤。上五分、中十五分、下一小時。</div>
     <p class="lead">
       同一套台股掃描池：每天上市＋上櫃{html.escape(pool)}，濾掉 ETF、金融股、電信股與收盤價 650 以上。
       五分K <strong>MA5 &lt; MA10 &lt; MA20 空頭排列</strong>，
       <strong>當根收盤剛跌破五分 MA200</strong>（前一根尚未跌破），
-      且<strong>十五分K、小時K收盤都在各自 MA20 之下</strong>。開盤第一根因隔夜跳空不算。
+      且<strong>十五分K、小時K收盤都在各自 MA20 之下</strong>。
+      <strong>同一檔每天只通知第一則</strong>，
+      <strong>只看到 11:30</strong>，
+      <strong>0050 十五分收盤在 MA20 之下</strong>，
+      且<strong>個股相對開盤弱於 0050</strong>。開盤第一根因隔夜跳空不算。
       後續報酬以做空計算（價格續跌為正）。K 棒漲紅跌綠。
     </p>
     <div class="chips">
@@ -211,6 +215,10 @@ def _render(
       <span class="chip">當根收盤跌破 MA200</span>
       <span class="chip">15分K &lt; MA20</span>
       <span class="chip">小時K &lt; MA20</span>
+      <span class="chip">每天第一則</span>
+      <span class="chip">11:30 前</span>
+      <span class="chip">0050 十五分 &lt; MA20</span>
+      <span class="chip">弱於大盤</span>
       <span class="chip">十五分＋一小時對照</span>
       <span class="chip">近一週</span>
       {day_chips}

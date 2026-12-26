@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""台股五分 K 空頭回測：MA5 < MA10 < MA20，跌破 MA200，且 15 分／小時 K 都在 MA20 之下。預設近一週。"""
+"""台股五分 K 空頭回測：跌破 MA200、每天第一則、11:30 前，且弱於大盤。預設近一週。"""
 
 from __future__ import annotations
 

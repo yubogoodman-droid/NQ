@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""台股五分 K 空頭：MA5 < MA10 < MA20、跌破 MA200、且 15 分／小時 K 都在 MA20 之下就推通知。
+"""台股五分 K 空頭：MA5 < MA10 < MA20、跌破 MA200、15 分／小時 K 在 MA20 下；每天第一則、11:30 前、弱於大盤才推通知。
 
 在下面填 Telegram 後執行：
 
@@ -114,7 +114,7 @@ def main() -> int:
         print(f"測試通知 → {', '.join(sent) or '未設定通道（填 TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID）'}")
         return 0
 
-    print("五分K空頭監視：MA5 < MA10 < MA20、跌破 MA200、15分／小時K < MA20。Ctrl+C 結束。", flush=True)
+    print("五分K空頭監視：跌破 MA200、每天第一則、11:30 前、0050 十五分 < MA20、弱於大盤。Ctrl+C 結束。", flush=True)
     while True:
         if not market_open():
             print("盤外等待…", flush=True)
