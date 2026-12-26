@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import html
+import json
 import statistics
 import sys
 import time
@@ -47,7 +48,8 @@ DAYS = [
     "20261224",
 ]
 YAHOO_RANGE = "8d"
-HTML_PATH = Path("docs/spring/recent_20261215_1224/index.html")
+VIEW_DIR = Path("docs/spring/recent_20261215_1224")
+HTML_PATH = VIEW_DIR / "index.html"
 PNG_DIR = Path("output/spring_charts/recent_20261215_1224")
 
 
@@ -312,15 +314,41 @@ def main() -> None:
                 }
             )
     gallery.sort(key=lambda item: item["sort"])
-    page = build_html(
-        covered_iso=covered_iso,
-        scanned=scanned,
-        missing=missing,
-        trades=trades,
-        gallery=gallery,
+    chart_dir = VIEW_DIR / "charts"
+    chart_dir.mkdir(parents=True, exist_ok=True)
+    payload = []
+    for t in trades:
+        stamp = t["date"].replace("-", "") + "_" + t["time"].replace(":", "")
+        src = PNG_DIR / f"{t['code']}_{stamp}.png"
+        dest = chart_dir / src.name
+        dest.write_bytes(src.read_bytes())
+        payload.append(
+            {
+                "id": f"{t['code']}-{t['date'].replace('-', '')}-{t['time'].replace(':', '')}",
+                "code": t["code"],
+                "name": t["name"],
+                "date": t["date"],
+                "time": t["time"],
+                "exitDate": t["exit_date"],
+                "exitTime": t["exit_time"],
+                "side": "做多",
+                "entry": _fmt_px(t["entry"]),
+                "exitPrice": _fmt_px(t["exit_price"]),
+                "stop": _fmt_px(t["stop"]),
+                "target": _fmt_px(t["target"]),
+                "exit": t["exit"],
+                "exitZh": _exit_zh(t["exit"]),
+                "pnl": t["pnl"],
+                "r": t["r"],
+                "ret": f"{t['ret']:+.2%}",
+                "chart": f"charts/{dest.name}",
+            }
+        )
+    (VIEW_DIR / "trades.json").write_text(
+        json.dumps(payload, ensure_ascii=False, indent=2),
+        encoding="utf-8",
     )
-    HTML_PATH.write_text(page, encoding="utf-8")
-    print(f"HTML {HTML_PATH.resolve()}  {len(trades)} 筆  {len(gallery)} 圖")
+    print(f"看圖頁 {HTML_PATH.resolve()}  {len(trades)} 筆  {len(gallery)} 圖")
 
 
 if __name__ == "__main__":
