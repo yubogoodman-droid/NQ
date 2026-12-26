@@ -18,6 +18,7 @@ from scan_binance_w_bottom import (  # noqa: E402
     like_pct_from_score,
     ma_hold,
     merge_klines,
+    MIN_BREAKOUT_VOLX,
     select_trades,
     summarize_wtrades,
     swing_lows,
@@ -61,7 +62,7 @@ def _finalize(closes: list[float], i1: int, neck_i: int, i2: int) -> tuple[list[
         if k != i2:
             lows[k] = max(lows[k], 0.502)
     quote = [1_000_000.0] * n
-    quote[i2 + 6] = 4_000_000.0
+    quote[i2 + 4] = 4_000_000.0
     times = [1_788_000_000_000 + i * 300_000 for i in range(n)]
     return opens, highs, lows, closes, quote, times
 
@@ -158,6 +159,16 @@ def test_backtest_uses_stop_target_and_time() -> None:
     assert all(t.side == "long" for t in trades)
     assert trades[0].reason in {"take_profit", "stop_loss", "time_stop"}
     assert trades[0].entry_idx < trades[0].exit_idx
+
+
+def test_weak_breakout_volume_is_skipped() -> None:
+    ohlcv = _series()
+    hits = detect_w_bottoms(*ohlcv, symbol="UAIUSDT", volume24=1e8, keep_hours=10_000)
+    hit = max((h for h in hits if h.b is not None), key=causal_like_pct)
+    assert hit.volx is not None and hit.volx >= MIN_BREAKOUT_VOLX
+    hit.volx = 1.0
+    start, end = ohlcv[5][0], ohlcv[5][-1] + 1
+    assert select_trades([hit], ohlcv, start, end) == []
 
 
 def test_stop_is_checked_before_target() -> None:

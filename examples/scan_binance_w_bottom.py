@@ -48,6 +48,8 @@ BREAKOUT_PAD = 0.003
 BREAKOUT_WINDOW = 16
 MIN_QUOTE_VOL = 1_000_000.0
 MIN_LIKE_PCT = 58.0
+# 突破 K 的成交額至少是前 20 根中位數的 1.5 倍。量能不足的假突破在這段樣本裡較常打停損。
+MIN_BREAKOUT_VOLX = 1.5
 UAI_REF_SCORE = 118.0
 KLINE_MAX = 1500
 DEFAULT_DAYS = 7
@@ -798,6 +800,8 @@ def scan(
                 best.reference = True
             if not best.reference and best.like_pct < MIN_LIKE_PCT:
                 continue
+            if not best.reference and best.b is not None and (best.volx or 0) < MIN_BREAKOUT_VOLX:
+                continue
             if not best.reference and best.status in {"跌回頸線下", "形態失敗"}:
                 continue
             hits.append(best)
@@ -831,7 +835,7 @@ def scan(
 
 
 def write_report(payload: dict[str, Any], series: dict[str, tuple[list[float], ...]], out: Path) -> None:
-    img_dir = out.parent / "img"
+    img_dir = out.parent / ("img" if out.name == PAGES.name else f"img-{out.stem}")
     if img_dir.exists():
         for old in img_dir.glob("*.png"):
             old.unlink()
@@ -926,6 +930,8 @@ def select_trades(
         if not (start_ms <= hit.t_break < end_ms):
             continue
         if causal_like_pct(hit) < MIN_LIKE_PCT:
+            continue
+        if hit.volx is None or hit.volx < MIN_BREAKOUT_VOLX:
             continue
         cands.append(hit)
     cands.sort(key=lambda h: (-causal_like_pct(h), h.b or 0))
@@ -1239,7 +1245,8 @@ def run_range_backtest(start: datetime, end_inclusive: datetime, out: Path) -> d
         )
     note = (
         f"幣安 USDT 永續、5 分 K、近 24h 成交額 ≥ 100 萬的目前可交易合約 {len(symbols)} 檔。"
-        f"進場只使用突破 K 收盤當下的條件。停損看第二底，停利為量度漲幅，48 根未碰到則收盤出場。"
+        f"進場只使用突破 K 收盤當下的條件，且突破 K 成交額至少是前 20 根中位數的 {MIN_BREAKOUT_VOLX:.1f} 倍。"
+        f"停損看第二底，停利為量度漲幅，48 根未碰到則收盤出場。"
         f"抓取失敗 {len(failed)} 檔。K 線少於 250 根的有 {len(thin)} 檔。"
         f"上市較晚、K 線起點在區間內的有 {len(short)} 檔，只使用實際有的 K 線。"
         "總報酬是各筆漲跌幅相加，總 R 是各筆 R 相加；最大回撤是依出場時間累加 R 的峰谷。各筆等名義本金相加，沒有下單。"

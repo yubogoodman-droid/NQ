@@ -91,12 +91,13 @@ python3 examples/scan_binance_w_bottom.py --days 7 -o docs/binance-w-bottom/scan
 python3 examples/test_scan_binance_w_bottom.py
 ```
 
-回測只讀公開 K 線。進場為頸線突破收盤；停損第二底；停利為量度漲幅；48 根 5 分 K 未碰到則時間出場。
+回測只讀公開 K 線。進場為頸線突破收盤，且突破 K 成交額至少是前 20 根中位數的 1.5 倍；停損第二底；停利為量度漲幅；48 根 5 分 K 未碰到則時間出場。
 
 一週掃描：`docs/binance-w-bottom/index.html`  
 一個月回測（2026-11-03 至 2026-12-02）：`docs/binance-w-bottom/backtest-202611.html`  
 三個月回測（2026-09-03 至 2026-12-02）：`docs/binance-w-bottom/backtest-202609-202612.html`  
 12 月上旬至 26 日回測：`docs/binance-w-bottom/backtest-202612.html`  
+加上 1.5 倍突破量能後：`docs/binance-w-bottom/backtest-202609-202612-vol.html`、`docs/binance-w-bottom/backtest-202612-vol.html`  
 近 7 天掃描：`docs/binance-w-bottom/scan-recent.html`  
 預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/binance-w-bottom-html-18d2/docs/binance-w-bottom/backtest-202611.html
 
