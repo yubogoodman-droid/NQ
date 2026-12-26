@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>台股 1h 達發多</title>
+<style>
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,sans-serif}
+.page{max-width:560px;margin:0 auto;padding:14px 12px 32px}
+.summary{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+h1{font-size:18px;margin:0 0 6px} h2{font-size:15px;margin:14px 0 6px}
+.muted{color:#8b949e;font-size:13px;line-height:1.55}
+ol{margin:6px 0 0;padding-left:1.2em;color:#c9d1d9;font-size:13px;line-height:1.55}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.card{background:#0d1117;padding:10px 12px;border-radius:10px;min-width:96px;border:1px solid #21262d}
+.card b{display:block;font-size:18px;margin-top:4px}
+.trade-card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px;margin-bottom:14px}
+.card-header{display:flex;justify-content:space-between;gap:10px}
+.trade-no{font-weight:700} .trade-time{font-size:12px;color:#8b949e}
+.card-pnl{font-weight:700} .pnl-win{color:#00c805} .pnl-loss{color:#ff5252} .pnl-flat{color:#8b949e}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.tag{font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid #30363d;color:#79c0ff}
+.trade-detail{background:#0d1117;padding:10px;border-radius:10px;font-size:12px;white-space:pre-wrap}
+.empty{text-align:center;color:#8b949e;padding:40px 12px;border:1px solid #30363d;border-radius:14px}
+</style></head><body>
+<div class="page">
+<section class="summary">
+<h1>台股 1h 達發多 · 2026-11-03 → 2026-12-02 · 原 40 筆，出場已走完 · Yahoo 6mo 1h · 股價&lt;1000</h1>
+<p class="muted">基準日 20261202 · 成交額前 200 檔 · 股價達 1000 剔除。
+只回測、沒有下單。報酬是價格報酬，未扣手續費與證交稅。</p>
+<h2>觸發規則</h2>
+<ol>
+<li>週期：Yahoo 60 分 K。只留台北時間 09:00–13:30 的棒（含 13:00 那根，涵蓋到 13:30）。08:30 試搓、盤前集合競價沒有進這份資料。</li>
+<li>標的：證交所當日成交額排名，先取前 400，刪掉收盤價大於等於 1000 或沒有收盤價的，再留前 200。6526 達發若不在名單裡會另列。這次排名日是 20261202。</li>
+<li>進場只看每個有資料的交易日第一根 60 分 K（09:00，代表 09:00–10:00）。前面至少要有 60 根才算均線。休市日沒有棒，直接略過。</li>
+<li>跳空：這根最低價高於前一根最高價，而且開盤價高於前一根收盤價。前一根必須是前一個交易日。</li>
+<li>站上 MA60：前一根收盤小於當根 MA60；這根最低價與收盤價都大於當根 MA60。均線是收盤價的簡單移動平均，含當根。</li>
+<li>多頭排列：MA5 &gt; MA10 &gt; MA20，三條都要嚴格大於。</li>
+<li>進場價：這根收盤價。訊號在 10:00 這根走完才知道。</li>
+<li>停損：進場價的 90%（跌 10%）。進場之後每一根，最低價小於等於停損價就出場，成交價用停損價，不是那根最低價。同一根先看停損。</li>
+<li>停利：沒有。</li>
+<li>時間出場：進場之後第 5 個時段收盤才出，用那根收盤價。當天 13:00 那根算第 1 個。資料還沒走到第 5 個收盤就標成未平，出場價用最後一根收盤。</li>
+</ol>
+<p class="muted">這段 Yahoo 60 分 K 有出現的交易日：2026-11-03、2026-11-04、2026-11-05、2026-11-06、2026-11-09、2026-11-10、2026-11-11、2026-11-12、2026-11-13、2026-11-16、2026-11-17、2026-11-18、2026-11-19、2026-11-20、2026-11-23、2026-11-24、2026-11-25、2026-11-26、2026-11-27、2026-11-30、2026-12-01、2026-12-02。週末略過：11/7、11/8、11/14、11/15、11/21、11/22、11/28、11/29。</p>
+<h2>統計</h2>
+<p class="muted">全部訊號 40 筆（含未平 0 筆）。勝率以報酬 &gt; 0 計算，打平不算贏。
+未平的報酬是最後一根收盤對進場價，不是已實現。</p>
+<div class="cards">
+<div class="card">訊號<b>40</b></div>
+<div class="card">勝率<b>65.0%</b></div>
+<div class="card">平均<b class="pnl-win">+3.45%</b></div>
+<div class="card">中位數<b>+3.77%</b></div>
+</div>
+<p class="muted">最好：4576 大銀微系統 11-30 09:00 time +28.18%<br/>最差：2367 燿華 11-13 09:00 stop -10.00%（另有 9 筆同報酬）</p>
+<p class="muted">只算已出場（停損或第 5 個收盤）40 筆：勝率 65.0%、平均 +3.45%、中位數 +3.77%。
+最好：4576 大銀微系統 11-30 09:00 time +28.18%。最差：2367 燿華 11-13 09:00 stop -10.00%（另有 9 筆同報酬）。
+漏斗是整段下載的認定次數，不是只算這個進場窗：開盤 22387 → 進場 134
+· 沒跳空 18482 · 前收已在均線上 1569
+· 沒整根站上 1994 · 沒有多頭排列 208</p>
+</section>
+<article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#1 · 2355 敬鵬</span><span class='trade-time'>2026-11-10 09:00 → 11-16 13:00</span></div><div class='card-pnl pnl-win'>+13.46%</div></header><div class='tags'><span class='tag tag-info'>2355.TW</span><span class='tag'>time</span><span class='tag'>跳空 1.0%</span><span class='tag'>MA60 50.57</span></div><pre class='trade-detail'>進場 53.50（開盤 60 分 K 收盤）  停損 48.15（−10%）
+出場 60.70 time  +7.20  風險 5.35
+開 51.00 低 51.00  前高 50.80 前收 50.50
+MA5 51.42 / MA10 49.80 / MA20 49.25 / MA60 50.57
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t01_2355.png' alt='2355 敬鵬' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#2 · 4749 新應材</span><span class='trade-time'>2026-11-10 09:00 → 11-16 13:00</span></div><div class='card-pnl pnl-win'>+0.87%</div></header><div class='tags'><span class='tag tag-info'>4749.TWO</span><span class='tag'>time</span><span class='tag'>跳空 4.3%</span><span class='tag'>MA60 668.98</span></div><pre class='trade-detail'>進場 690.00（開盤 60 分 K 收盤）  停損 621.00（−10%）
+出場 696.00 time  +6.00  風險 69.00
+開 680.00 低 677.00  前高 653.00 前收 652.00
+MA5 659.80 / MA10 633.30 / MA20 625.25 / MA60 668.98
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t02_4749.png' alt='4749 新應材' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#3 · 3044 健鼎</span><span class='trade-time'>2026-11-11 09:00 → 11-17 09:00</span></div><div class='card-pnl pnl-loss'>-10.00%</div></header><div class='tags'><span class='tag tag-info'>3044.TW</span><span class='tag'>stop</span><span class='tag'>跳空 9.7%</span><span class='tag'>MA60 495.94</span></div><pre class='trade-detail'>進場 520.00（開盤 60 分 K 收盤）  停損 468.00（−10%）
+出場 468.00 stop  -52.00  風險 52.00
+開 520.00 低 520.00  前高 476.00 前收 474.00
+MA5 482.70 / MA10 467.45 / MA20 446.85 / MA60 495.94
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t03_3044.png' alt='3044 健鼎' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#4 · 1301 台塑</span><span class='trade-time'>2026-11-12 09:00 → 11-18 09:00</span></div><div class='card-pnl pnl-loss'>-10.00%</div></header><div class='tags'><span class='tag tag-info'>1301.TW</span><span class='tag'>stop</span><span class='tag'>跳空 1.0%</span><span class='tag'>MA60 70.36</span></div><pre class='trade-detail'>進場 71.90（開盤 60 分 K 收盤）  停損 64.71（−10%）
+出場 64.71 stop  -7.19  風險 7.19
+開 70.60 低 70.50  前高 70.10 前收 69.90
+MA5 70.06 / MA10 69.98 / MA20 68.44 / MA60 70.36
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t04_1301.png' alt='1301 台塑' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#5 · 2426 鼎元</span><span class='trade-time'>2026-11-12 09:00 → 11-16 09:00</span></div><div class='card-pnl pnl-loss'>-10.00%</div></header><div class='tags'><span class='tag tag-info'>2426.TW</span><span class='tag'>stop</span><span class='tag'>跳空 2.0%</span><span class='tag'>MA60 82.22</span></div><pre class='trade-detail'>進場 85.70（開盤 60 分 K 收盤）  停損 77.13（−10%）
+出場 77.13 stop  -8.57  風險 8.57
+開 83.50 低 83.20  前高 82.30 前收 81.90
+MA5 82.64 / MA10 82.29 / MA20 77.58 / MA60 82.22
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t05_2426.png' alt='2426 鼎元' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#6 · 2367 燿華</span><span class='trade-time'>2026-11-13 09:00 → 11-17 09:00</span></div><div class='card-pnl pnl-loss'>-10.00%</div></header><div class='tags'><span class='tag tag-info'>2367.TW</span><span class='tag'>stop</span><span class='tag'>跳空 2.7%</span><span class='tag'>MA60 39.03</span></div><pre class='trade-detail'>進場 41.00（開盤 60 分 K 收盤）  停損 36.90（−10%）
+出場 36.90 stop  -4.10  風險 4.10
+開 40.00 低 39.75  前高 39.35 前收 38.95
+MA5 40.02 / MA10 39.87 / MA20 38.48 / MA60 39.03
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t06_2367.png' alt='2367 燿華' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#7 · 4971 IET-KY</span><span class='trade-time'>2026-11-13 09:00 → 11-16 09:00</span></div><div class='card-pnl pnl-loss'>-10.00%</div></header><div class='tags'><span class='tag tag-info'>4971.TWO</span><span class='tag'>stop</span><span class='tag'>跳空 4.1%</span><span class='tag'>MA60 405.94</span></div><pre class='trade-detail'>進場 413.50（開盤 60 分 K 收盤）  停損 372.15（−10%）
+出場 372.15 stop  -41.35  風險 41.35
+開 415.00 低 408.00  前高 404.00 前收 398.50
+MA5 409.30 / MA10 407.70 / MA20 391.35 / MA60 405.94
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t07_4971.png' alt='4971 IET-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#8 · 6239 力成</span><span class='trade-time'>2026-11-13 09:00 → 11-16 09:00</span></div><div class='card-pnl pnl-loss'>-10.00%</div></header><div class='tags'><span class='tag tag-info'>6239.TW</span><span class='tag'>stop</span><span class='tag'>跳空 4.3%</span><span class='tag'>MA60 241.81</span></div><pre class='trade-detail'>進場 259.00（開盤 60 分 K 收盤）  停損 233.10（−10%）
+出場 233.10 stop  -25.90  風險 25.90
+開 252.00 低 251.00  前高 245.00 前收 241.50
+MA5 250.30 / MA10 246.35 / MA20 237.28 / MA60 241.81
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t08_6239.png' alt='6239 力成' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#9 · 2313 華通</span><span class='trade-time'>2026-11-27 09:00 → 12-03 13:00</span></div><div class='card-pnl pnl-win'>+27.37%</div></header><div class='tags'><span class='tag tag-info'>2313.TW</span><span class='tag'>time</span><span class='tag'>跳空 7.4%</span><span class='tag'>MA60 177.47</span></div><pre class='trade-detail'>進場 184.50（開盤 60 分 K 收盤）  停損 166.05（−10%）
+出場 235.00 time  +50.50  風險 18.45
+開 180.50 低 180.00  前高 168.00 前收 168.00
+MA5 171.30 / MA10 163.65 / MA20 162.15 / MA60 177.47
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t09_2313.png' alt='2313 華通' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#10 · 1504 東元</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+1.01%</div></header><div class='tags'><span class='tag tag-info'>1504.TW</span><span class='tag'>time</span><span class='tag'>跳空 1.7%</span><span class='tag'>MA60 58.32</span></div><pre class='trade-detail'>進場 59.40（開盤 60 分 K 收盤）  停損 53.46（−10%）
+出場 60.00 time  +0.60  風險 5.94
+開 58.50 低 58.50  前高 58.20 前收 57.50
+MA5 57.92 / MA10 57.52 / MA20 56.88 / MA60 58.32
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t10_1504.png' alt='1504 東元' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#11 · 1785 光洋科</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-loss'>-0.24%</div></header><div class='tags'><span class='tag tag-info'>1785.TWO</span><span class='tag'>time</span><span class='tag'>跳空 3.4%</span><span class='tag'>MA60 80.68</span></div><pre class='trade-detail'>進場 82.10（開盤 60 分 K 收盤）  停損 73.89（−10%）
+出場 81.90 time  -0.20  風險 8.21
+開 81.20 低 81.00  前高 78.70 前收 78.50
+MA5 79.22 / MA10 79.20 / MA20 78.90 / MA60 80.68
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t11_1785.png' alt='1785 光洋科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#12 · 2049 上銀</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+5.62%</div></header><div class='tags'><span class='tag tag-info'>2049.TW</span><span class='tag'>time</span><span class='tag'>跳空 2.6%</span><span class='tag'>MA60 279.43</span></div><pre class='trade-detail'>進場 293.50（開盤 60 分 K 收盤）  停損 264.15（−10%）
+出場 310.00 time  +16.50  風險 29.35
+開 280.50 低 280.50  前高 276.50 前收 273.50
+MA5 278.70 / MA10 276.45 / MA20 273.32 / MA60 279.43
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t12_2049.png' alt='2049 上銀' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#13 · 2327 國巨*</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+6.97%</div></header><div class='tags'><span class='tag tag-info'>2327.TW</span><span class='tag'>time</span><span class='tag'>跳空 5.3%</span><span class='tag'>MA60 347.68</span></div><pre class='trade-detail'>進場 358.50（開盤 60 分 K 收盤）  停損 322.65（−10%）
+出場 383.50 time  +25.00  風險 35.85
+開 360.50 低 356.00  前高 343.50 前收 342.50
+MA5 345.60 / MA10 343.10 / MA20 334.85 / MA60 347.68
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t13_2327.png' alt='2327 國巨*' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#14 · 2344 華邦電</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+6.94%</div></header><div class='tags'><span class='tag tag-info'>2344.TW</span><span class='tag'>time</span><span class='tag'>跳空 5.7%</span><span class='tag'>MA60 106.17</span></div><pre class='trade-detail'>進場 108.00（開盤 60 分 K 收盤）  停損 97.20（−10%）
+出場 115.50 time  +7.50  風險 10.80
+開 110.50 低 108.00  前高 105.00 前收 104.50
+MA5 105.10 / MA10 103.65 / MA20 101.60 / MA60 106.17
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t14_2344.png' alt='2344 華邦電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#15 · 2367 燿華</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+15.99%</div></header><div class='tags'><span class='tag tag-info'>2367.TW</span><span class='tag'>time</span><span class='tag'>跳空 3.4%</span><span class='tag'>MA60 34.55</span></div><pre class='trade-detail'>進場 36.90（開盤 60 分 K 收盤）  停損 33.21（−10%）
+出場 42.80 time  +5.90  風險 3.69
+開 35.25 低 35.25  前高 34.50 前收 34.10
+MA5 34.89 / MA10 34.50 / MA20 33.39 / MA60 34.55
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t15_2367.png' alt='2367 燿華' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#16 · 2408 南亞科</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+7.84%</div></header><div class='tags'><span class='tag tag-info'>2408.TW</span><span class='tag'>time</span><span class='tag'>跳空 8.1%</span><span class='tag'>MA60 315.60</span></div><pre class='trade-detail'>進場 331.50（開盤 60 分 K 收盤）  停損 298.35（−10%）
+出場 357.50 time  +26.00  風險 33.15
+開 332.00 低 328.50  前高 309.00 前收 307.00
+MA5 311.90 / MA10 307.30 / MA20 300.02 / MA60 315.60
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t16_2408.png' alt='2408 南亞科' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#17 · 2484 希華</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+11.78%</div></header><div class='tags'><span class='tag tag-info'>2484.TW</span><span class='tag'>time</span><span class='tag'>跳空 5.8%</span><span class='tag'>MA60 51.22</span></div><pre class='trade-detail'>進場 55.20（開盤 60 分 K 收盤）  停損 49.68（−10%）
+出場 61.70 time  +6.50  風險 5.52
+開 53.30 低 53.30  前高 51.10 前收 50.40
+MA5 51.12 / MA10 49.88 / MA20 48.33 / MA60 51.22
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t17_2484.png' alt='2484 希華' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#18 · 2486 一詮</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+7.14%</div></header><div class='tags'><span class='tag tag-info'>2486.TW</span><span class='tag'>time</span><span class='tag'>跳空 3.7%</span><span class='tag'>MA60 137.14</span></div><pre class='trade-detail'>進場 140.00（開盤 60 分 K 收盤）  停損 126.00（−10%）
+出場 150.00 time  +10.00  風險 14.00
+開 138.50 低 138.00  前高 134.50 前收 133.50
+MA5 134.20 / MA10 133.95 / MA20 130.70 / MA60 137.14
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t18_2486.png' alt='2486 一詮' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#19 · 3037 欣興</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+13.06%</div></header><div class='tags'><span class='tag tag-info'>3037.TW</span><span class='tag'>time</span><span class='tag'>跳空 10.4%</span><span class='tag'>MA60 644.82</span></div><pre class='trade-detail'>進場 697.00（開盤 60 分 K 收盤）  停損 627.30（−10%）
+出場 788.00 time  +91.00  風險 69.70
+開 710.00 低 684.00  前高 651.00 前收 643.00
+MA5 654.40 / MA10 648.00 / MA20 622.95 / MA60 644.82
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t19_3037.png' alt='3037 欣興' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#20 · 3042 晶技</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+3.49%</div></header><div class='tags'><span class='tag tag-info'>3042.TW</span><span class='tag'>time</span><span class='tag'>跳空 4.5%</span><span class='tag'>MA60 123.04</span></div><pre class='trade-detail'>進場 129.00（開盤 60 分 K 收盤）  停損 116.10（−10%）
+出場 133.50 time  +4.50  風險 12.90
+開 127.50 低 127.50  前高 122.50 前收 122.00
+MA5 123.30 / MA10 122.35 / MA20 119.50 / MA60 123.04
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t20_3042.png' alt='3042 晶技' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#21 · 3105 穩懋</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+20.70%</div></header><div class='tags'><span class='tag tag-info'>3105.TWO</span><span class='tag'>time</span><span class='tag'>跳空 9.0%</span><span class='tag'>MA60 457.23</span></div><pre class='trade-detail'>進場 485.50（開盤 60 分 K 收盤）  停損 436.95（−10%）
+出場 586.00 time  +100.50  風險 48.55
+開 478.00 低 476.00  前高 447.00 前收 438.50
+MA5 453.10 / MA10 450.20 / MA20 438.25 / MA60 457.23
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t21_3105.png' alt='3105 穩懋' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#22 · 3260 威剛</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+1.46%</div></header><div class='tags'><span class='tag tag-info'>3260.TWO</span><span class='tag'>time</span><span class='tag'>跳空 5.3%</span><span class='tag'>MA60 267.48</span></div><pre class='trade-detail'>進場 274.00（開盤 60 分 K 收盤）  停損 246.60（−10%）
+出場 278.00 time  +4.00  風險 27.40
+開 277.00 低 269.00  前高 264.00 前收 263.00
+MA5 264.60 / MA10 263.35 / MA20 260.27 / MA60 267.48
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t22_3260.png' alt='3260 威剛' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#23 · 3293 鈊象</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-loss'>-0.75%</div></header><div class='tags'><span class='tag tag-info'>3293.TWO</span><span class='tag'>time</span><span class='tag'>跳空 1.9%</span><span class='tag'>MA60 780.92</span></div><pre class='trade-detail'>進場 804.00（開盤 60 分 K 收盤）  停損 723.60（−10%）
+出場 798.00 time  -6.00  風險 80.40
+開 788.00 低 782.00  前高 777.00 前收 773.00
+MA5 783.60 / MA10 783.50 / MA20 782.40 / MA60 780.92
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t23_3293.png' alt='3293 鈊象' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#24 · 3441 聯一光</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-loss'>-2.71%</div></header><div class='tags'><span class='tag tag-info'>3441.TWO</span><span class='tag'>time</span><span class='tag'>跳空 7.9%</span><span class='tag'>MA60 156.40</span></div><pre class='trade-detail'>進場 166.00（開盤 60 分 K 收盤）  停損 149.40（−10%）
+出場 161.50 time  -4.50  風險 16.60
+開 163.00 低 158.00  前高 151.00 前收 151.00
+MA5 154.00 / MA10 147.10 / MA20 139.55 / MA60 156.40
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t24_3441.png' alt='3441 聯一光' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#25 · 3624 光頡</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+4.75%</div></header><div class='tags'><span class='tag tag-info'>3624.TWO</span><span class='tag'>time</span><span class='tag'>跳空 5.2%</span><span class='tag'>MA60 95.85</span></div><pre class='trade-detail'>進場 96.90（開盤 60 分 K 收盤）  停損 87.21（−10%）
+出場 101.50 time  +4.60  風險 9.69
+開 98.00 低 96.50  前高 94.70 前收 93.20
+MA5 94.32 / MA10 93.84 / MA20 92.34 / MA60 95.85
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t25_3624.png' alt='3624 光頡' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#26 · 3711 日月光投控</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+6.01%</div></header><div class='tags'><span class='tag tag-info'>3711.TW</span><span class='tag'>time</span><span class='tag'>跳空 4.5%</span><span class='tag'>MA60 525.12</span></div><pre class='trade-detail'>進場 549.00（開盤 60 分 K 收盤）  停損 494.10（−10%）
+出場 582.00 time  +33.00  風險 54.90
+開 539.00 低 539.00  前高 518.00 前收 516.00
+MA5 523.80 / MA10 516.75 / MA20 511.25 / MA60 525.12
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t26_3711.png' alt='3711 日月光投控' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#27 · 4533 協易機</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+15.68%</div></header><div class='tags'><span class='tag tag-info'>4533.TWO</span><span class='tag'>time</span><span class='tag'>跳空 9.9%</span><span class='tag'>MA60 27.33</span></div><pre class='trade-detail'>進場 27.75（開盤 60 分 K 收盤）  停損 24.98（−10%）
+出場 32.10 time  +4.35  風險 2.77
+開 27.75 低 27.75  前高 25.60 前收 25.25
+MA5 25.76 / MA10 25.33 / MA20 24.81 / MA60 27.33
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t27_4533.png' alt='4533 協易機' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#28 · 4576 大銀微系統</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+28.18%</div></header><div class='tags'><span class='tag tag-info'>4576.TW</span><span class='tag'>time</span><span class='tag'>跳空 2.0%</span><span class='tag'>MA60 175.82</span></div><pre class='trade-detail'>進場 184.50（開盤 60 分 K 收盤）  停損 166.05（−10%）
+出場 236.50 time  +52.00  風險 18.45
+開 176.00 低 176.00  前高 174.50 前收 172.50
+MA5 175.60 / MA10 174.85 / MA20 172.68 / MA60 175.82
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t28_4576.png' alt='4576 大銀微系統' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#29 · 5483 中美晶</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+3.46%</div></header><div class='tags'><span class='tag tag-info'>5483.TWO</span><span class='tag'>time</span><span class='tag'>跳空 3.6%</span><span class='tag'>MA60 140.71</span></div><pre class='trade-detail'>進場 144.50（開盤 60 分 K 收盤）  停損 130.05（−10%）
+出場 149.50 time  +5.00  風險 14.45
+開 145.50 低 144.00  前高 142.50 前收 140.50
+MA5 142.00 / MA10 141.65 / MA20 139.07 / MA60 140.71
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t29_5483.png' alt='5483 中美晶' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#30 · 6196 帆宣</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+3.81%</div></header><div class='tags'><span class='tag tag-info'>6196.TW</span><span class='tag'>time</span><span class='tag'>跳空 4.2%</span><span class='tag'>MA60 339.69</span></div><pre class='trade-detail'>進場 354.00（開盤 60 分 K 收盤）  停損 318.60（−10%）
+出場 367.50 time  +13.50  風險 35.40
+開 347.00 低 347.00  前高 336.00 前收 333.00
+MA5 339.50 / MA10 338.65 / MA20 330.95 / MA60 339.69
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t30_6196.png' alt='6196 帆宣' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#31 · 6271 同欣電</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+7.71%</div></header><div class='tags'><span class='tag tag-info'>6271.TW</span><span class='tag'>time</span><span class='tag'>跳空 3.5%</span><span class='tag'>MA60 188.91</span></div><pre class='trade-detail'>進場 201.00（開盤 60 分 K 收盤）  停損 180.90（−10%）
+出場 216.50 time  +15.50  風險 20.10
+開 192.00 低 192.00  前高 187.00 前收 185.50
+MA5 189.10 / MA10 188.35 / MA20 183.07 / MA60 188.91
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t31_6271.png' alt='6271 同欣電' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#32 · 6290 良維</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+10.57%</div></header><div class='tags'><span class='tag tag-info'>6290.TWO</span><span class='tag'>time</span><span class='tag'>跳空 5.8%</span><span class='tag'>MA60 157.84</span></div><pre class='trade-detail'>進場 165.50（開盤 60 分 K 收盤）  停損 148.95（−10%）
+出場 183.00 time  +17.50  風險 16.55
+開 164.00 低 162.00  前高 155.50 前收 155.00
+MA5 157.20 / MA10 155.90 / MA20 150.65 / MA60 157.84
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t32_6290.png' alt='6290 良維' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#33 · 6426 統新</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+7.78%</div></header><div class='tags'><span class='tag tag-info'>6426.TW</span><span class='tag'>time</span><span class='tag'>跳空 4.0%</span><span class='tag'>MA60 240.81</span></div><pre class='trade-detail'>進場 250.50（開盤 60 分 K 收盤）  停損 225.45（−10%）
+出場 270.00 time  +19.50  風險 25.05
+開 246.00 低 244.00  前高 239.50 前收 236.50
+MA5 240.50 / MA10 239.05 / MA20 229.70 / MA60 240.81
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t33_6426.png' alt='6426 統新' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#34 · 6488 環球晶</span><span class='trade-time'>2026-11-30 09:00 → 12-04 13:00</span></div><div class='card-pnl pnl-win'>+7.05%</div></header><div class='tags'><span class='tag tag-info'>6488.TWO</span><span class='tag'>time</span><span class='tag'>跳空 4.9%</span><span class='tag'>MA60 525.55</span></div><pre class='trade-detail'>進場 539.00（開盤 60 分 K 收盤）  停損 485.10（−10%）
+出場 577.00 time  +38.00  風險 53.90
+開 536.00 低 532.00  前高 512.00 前收 511.00
+MA5 514.40 / MA10 513.90 / MA20 501.90 / MA60 525.55
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t34_6488.png' alt='6488 環球晶' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#35 · 3234 光環</span><span class='trade-time'>2026-12-01 09:00 → 12-07 13:00</span></div><div class='card-pnl pnl-win'>+3.72%</div></header><div class='tags'><span class='tag tag-info'>3234.TWO</span><span class='tag'>time</span><span class='tag'>跳空 10.0%</span><span class='tag'>MA60 112.46</span></div><pre class='trade-detail'>進場 121.00（開盤 60 分 K 收盤）  停損 108.90（−10%）
+出場 125.50 time  +4.50  風險 12.10
+開 121.00 低 120.50  前高 110.00 前收 110.00
+MA5 112.20 / MA10 107.45 / MA20 105.62 / MA60 112.46
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t35_3234.png' alt='3234 光環' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#36 · 3363 上詮</span><span class='trade-time'>2026-12-01 09:00 → 12-07 09:00</span></div><div class='card-pnl pnl-loss'>-10.00%</div></header><div class='tags'><span class='tag tag-info'>3363.TWO</span><span class='tag'>stop</span><span class='tag'>跳空 2.6%</span><span class='tag'>MA60 286.77</span></div><pre class='trade-detail'>進場 315.00（開盤 60 分 K 收盤）  停損 283.50（−10%）
+出場 283.50 stop  -31.50  風險 31.50
+開 294.00 低 291.00  前高 286.50 前收 286.50
+MA5 290.90 / MA10 277.35 / MA20 267.10 / MA60 286.77
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t36_3363.png' alt='3363 上詮' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#37 · 4979 華星光</span><span class='trade-time'>2026-12-01 09:00 → 12-07 13:00</span></div><div class='card-pnl pnl-loss'>-0.63%</div></header><div class='tags'><span class='tag tag-info'>4979.TWO</span><span class='tag'>time</span><span class='tag'>跳空 3.7%</span><span class='tag'>MA60 297.39</span></div><pre class='trade-detail'>進場 315.50（開盤 60 分 K 收盤）  停損 283.95（−10%）
+出場 313.50 time  -2.00  風險 31.55
+開 307.00 低 306.00  前高 296.00 前收 296.00
+MA5 299.90 / MA10 286.40 / MA20 278.50 / MA60 297.39
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t37_4979.png' alt='4979 華星光' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#38 · 4991 環宇-KY</span><span class='trade-time'>2026-12-01 09:00 → 12-07 09:00</span></div><div class='card-pnl pnl-loss'>-10.00%</div></header><div class='tags'><span class='tag tag-info'>4991.TWO</span><span class='tag'>stop</span><span class='tag'>跳空 3.2%</span><span class='tag'>MA60 274.43</span></div><pre class='trade-detail'>進場 295.00（開盤 60 分 K 收盤）  停損 265.50（−10%）
+出場 265.50 stop  -29.50  風險 29.50
+開 277.00 低 276.50  前高 268.50 前收 268.50
+MA5 273.80 / MA10 261.50 / MA20 256.60 / MA60 274.43
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t38_4991.png' alt='4991 環宇-KY' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#39 · 8021 尖點</span><span class='trade-time'>2026-12-01 09:00 → 12-07 09:00</span></div><div class='card-pnl pnl-loss'>-10.00%</div></header><div class='tags'><span class='tag tag-info'>8021.TW</span><span class='tag'>stop</span><span class='tag'>跳空 3.7%</span><span class='tag'>MA60 283.59</span></div><pre class='trade-detail'>進場 311.00（開盤 60 分 K 收盤）  停損 279.90（−10%）
+出場 279.90 stop  -31.10  風險 31.10
+開 293.50 低 288.00  前高 283.00 前收 283.00
+MA5 288.40 / MA10 276.65 / MA20 262.40 / MA60 283.59
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t39_8021.png' alt='8021 尖點' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#40 · 6456 GIS-KY</span><span class='trade-time'>2026-12-02 09:00 → 12-03 10:00</span></div><div class='card-pnl pnl-loss'>-10.00%</div></header><div class='tags'><span class='tag tag-info'>6456.TW</span><span class='tag'>stop</span><span class='tag'>跳空 4.5%</span><span class='tag'>MA60 70.62</span></div><pre class='trade-detail'>進場 76.10（開盤 60 分 K 收盤）  停損 68.49（−10%）
+出場 68.49 stop  -7.61  風險 7.61
+開 72.50 低 72.50  前高 70.30 前收 69.40
+MA5 71.16 / MA10 68.75 / MA20 65.22 / MA60 70.62
+已出場。 未扣手續費與證交稅。</pre><div class='mini-chart'><img src='https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/tw-1h-daifa-gap-be19/docs/tw-1h-daifa-20261103-1202-exits/img/t40_6456.png' alt='6456 GIS-KY' style='width:100%;display:block;border-radius:10px'/></div></article>
+</div></body></html>
