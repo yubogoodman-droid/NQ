@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>試衣間</title>
+    <meta name="description" content="上傳人物與衣服，模擬試穿並取得穿搭建議。" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./css/app.css" />
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <small>VIRTUAL FITTING ROOM</small>
+          <h1>試衣間</h1>
+        </div>
+        <div class="top-actions">
+          <button class="ghost" id="btn-reset" type="button">重設</button>
+          <button class="solid" id="btn-save-look" type="button">存下這套</button>
+        </div>
+      </header>
+
+      <section class="panel active" id="panel-fit">
+        <div class="layout">
+          <article class="stage-card">
+            <div class="stage-toolbar">
+              <div>
+                <h2>試穿台</h2>
+                <div class="hint" id="pose-status">正在準備人物定位…</div>
+              <div class="hint">這是疊圖試穿，可拖曳、縮放衣服對準身體。</div>
+              </div>
+              <button class="ghost" id="btn-upload-person" type="button">換照片</button>
+            </div>
+            <div class="stage-wrap">
+              <canvas id="stage" width="720" height="1080"></canvas>
+              <div class="stage-empty" id="stage-empty" hidden>
+                <div class="dropzone" id="person-drop">
+                  <strong>先放一張全身照</strong>
+                  <div class="muted">正面、光線充足、背景單純，試穿會比較準。</div>
+                </div>
+              </div>
+            </div>
+            <div class="outfit-strip" id="outfit-strip"></div>
+          </article>
+
+          <aside class="side-card">
+            <div class="section-head">
+              <h2>調整衣服</h2>
+              <span class="muted" id="active-layer-label">尚未選取</span>
+            </div>
+            <div class="controls">
+              <div class="control-row" id="category-filters"></div>
+              <div class="slider-row">
+                <label><span>大小</span><span id="scale-value">100%</span></label>
+                <input id="scale-slider" type="range" min="40" max="180" value="100" />
+              </div>
+              <div class="slider-row">
+                <label><span>旋轉</span><span id="rotate-value">0°</span></label>
+                <input id="rotate-slider" type="range" min="-30" max="30" value="0" />
+              </div>
+              <div class="slider-row">
+                <label><span>去背強度</span><span id="cutout-value">36</span></label>
+                <input id="cutout-slider" type="range" min="8" max="80" value="36" />
+              </div>
+              <div class="control-row">
+                <button class="ghost" id="btn-autofit" type="button">重新對位</button>
+                <button class="ghost" id="btn-clear-outfit" type="button">清空穿搭</button>
+                <button class="solid" id="btn-download" type="button">下載試穿圖</button>
+              </div>
+              <p class="hint">點衣服可拖曳位置。衣服照片建議平鋪或白底，去背會比較乾淨。</p>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <section class="panel" id="panel-wardrobe">
+        <article class="wardrobe-card">
+          <div class="section-head">
+            <div>
+              <h2>我的衣櫥</h2>
+              <div class="hint">把衣服丟進來，之後就能直接試穿和搭配。</div>
+            </div>
+            <button class="solid" id="btn-upload-garment" type="button">上傳衣服</button>
+          </div>
+          <div class="form-grid">
+            <label>
+              衣服名稱
+              <input id="garment-name" type="text" maxlength="40" placeholder="例如：白色襯衫" />
+            </label>
+            <label>
+              分類
+              <select id="garment-category">
+                <option value="top">上衣</option>
+                <option value="bottom">下身</option>
+                <option value="dress">洋裝</option>
+                <option value="outer">外套</option>
+                <option value="shoes">鞋子</option>
+                <option value="accessory">配件</option>
+              </select>
+            </label>
+            <label>
+              適合場合
+              <select id="garment-occasion">
+                <option value="daily">日常</option>
+                <option value="work">上班</option>
+                <option value="date">約會</option>
+                <option value="sport">運動</option>
+                <option value="formal">正式</option>
+              </select>
+            </label>
+            <label>
+              季節
+              <select id="garment-season">
+                <option value="all">四季</option>
+                <option value="warm">春夏</option>
+                <option value="cold">秋冬</option>
+              </select>
+            </label>
+          </div>
+          <div class="wardrobe-grid" id="wardrobe-grid"></div>
+        </article>
+      </section>
+
+      <section class="panel" id="panel-advice">
+        <article class="advice-card">
+          <div class="section-head">
+            <div>
+              <h2>穿搭建議</h2>
+              <div class="hint" id="palette-hint">會依你的膚色和衣櫥顏色來配。</div>
+            </div>
+            <button class="solid" id="btn-refresh-advice" type="button">重新推薦</button>
+          </div>
+          <div class="controls">
+            <div class="control-row" id="occasion-filters"></div>
+            <div class="control-row" id="season-filters"></div>
+          </div>
+          <div class="advice-list" id="advice-list"></div>
+        </article>
+      </section>
+
+      <section class="panel" id="panel-looks">
+        <article class="looks-card">
+          <div class="section-head">
+            <div>
+              <h2>已存造型</h2>
+              <div class="hint">把喜歡的試穿結果留下來，之後可以再拿出來看。</div>
+            </div>
+          </div>
+          <div class="looks-grid" id="looks-grid"></div>
+        </article>
+      </section>
+    </div>
+
+    <nav class="nav">
+      <button class="nav-btn active" data-panel="fit" type="button">試衣</button>
+      <button class="nav-btn" data-panel="wardrobe" type="button">衣櫥</button>
+      <button class="nav-btn" data-panel="advice" type="button">建議</button>
+      <button class="nav-btn" data-panel="looks" type="button">造型</button>
+    </nav>
+
+    <div class="toast" id="toast"></div>
+    <input class="hidden-input" id="person-input" type="file" accept="image/*" />
+    <input class="hidden-input" id="garment-input" type="file" accept="image/*" />
+
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>
