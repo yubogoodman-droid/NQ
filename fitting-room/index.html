@@ -8,7 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Noto+Sans+TC:wght@400;500;700&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="./css/app.css" />
@@ -17,7 +17,7 @@
     <div class="app">
       <header class="topbar">
         <div class="brand">
-          <small>VIRTUAL FITTING ROOM</small>
+          <small>ATELIER FITTING</small>
           <h1>試衣間</h1>
         </div>
         <div class="top-actions">
@@ -31,12 +31,12 @@
           <article class="stage-card">
             <div class="stage-toolbar">
               <div>
-                <h2>試穿台</h2>
+                <h2 id="stage-title">試穿台</h2>
                 <div class="hint" id="pose-status">正在準備人物定位…</div>
-              <div class="hint">這是疊圖試穿，可拖曳、縮放衣服對準身體。</div>
               </div>
               <button class="ghost" id="btn-upload-person" type="button">換照片</button>
             </div>
+            <div class="look-rail" id="look-rail"></div>
             <div class="stage-wrap">
               <canvas id="stage" width="720" height="1080"></canvas>
               <div class="stage-empty" id="stage-empty" hidden>
@@ -47,11 +47,12 @@
               </div>
             </div>
             <div class="outfit-strip" id="outfit-strip"></div>
+            <div class="look-reference" id="look-reference" hidden></div>
           </article>
 
           <aside class="side-card">
             <div class="section-head">
-              <h2>調整衣服</h2>
+              <h2 id="side-title">調整衣服</h2>
               <span class="muted" id="active-layer-label">尚未選取</span>
             </div>
             <div class="controls">
@@ -65,15 +66,15 @@
                 <input id="rotate-slider" type="range" min="-30" max="30" value="0" />
               </div>
               <div class="slider-row">
-                <label><span>去背強度</span><span id="cutout-value">36</span></label>
-                <input id="cutout-slider" type="range" min="8" max="80" value="36" />
+                <label><span>去背強度</span><span id="cutout-value">54</span></label>
+                <input id="cutout-slider" type="range" min="8" max="80" value="54" />
               </div>
               <div class="control-row">
                 <button class="ghost" id="btn-autofit" type="button">重新對位</button>
                 <button class="ghost" id="btn-clear-outfit" type="button">清空穿搭</button>
                 <button class="solid" id="btn-download" type="button">下載試穿圖</button>
               </div>
-              <p class="hint">點衣服可拖曳位置。衣服照片建議平鋪或白底，去背會比較乾淨。</p>
+              <p class="hint" id="fit-hint">示範衣櫥會直接換成整套造型照。你自己上傳的衣服會疊在人物照片上，可拖曳對位。示範單品則在旁邊顯示造型參考。</p>
             </div>
           </aside>
         </div>
@@ -84,7 +85,7 @@
           <div class="section-head">
             <div>
               <h2>我的衣櫥</h2>
-              <div class="hint">把衣服丟進來，之後就能直接試穿和搭配。</div>
+              <div class="hint">示範衣櫥用棚拍造型照。把你的衣服丟進來，之後就能直接試穿和搭配。</div>
             </div>
             <button class="solid" id="btn-upload-garment" type="button">上傳衣服</button>
           </div>

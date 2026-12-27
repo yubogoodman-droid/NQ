@@ -150,10 +150,23 @@ export function cutoutGarment(image, tolerance = 36) {
   }
 
   let opaque = 0;
-  for (let i = 3; i < data.length; i += 4) {
-    if (data[i] > 16) opaque += 1;
+  let centerOpaque = 0;
+  let centerTotal = 0;
+  const centerLeft = Math.floor(width * 0.3);
+  const centerRight = Math.ceil(width * 0.7);
+  const centerTop = Math.floor(height * 0.28);
+  const centerBottom = Math.ceil(height * 0.72);
+  for (let y = 0; y < height; y += 1) {
+    for (let x = 0; x < width; x += 1) {
+      const alpha = data[(y * width + x) * 4 + 3];
+      if (alpha > 16) opaque += 1;
+      if (x >= centerLeft && x < centerRight && y >= centerTop && y < centerBottom) {
+        centerTotal += 1;
+        if (alpha > 16) centerOpaque += 1;
+      }
+    }
   }
-  if (opaque < width * height * 0.04) {
+  if (opaque < width * height * 0.04 || centerOpaque < centerTotal * 0.28) {
     for (let i = 0; i < data.length; i += 1) data[i] = original[i];
   }
 
