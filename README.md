@@ -214,6 +214,33 @@ python3 examples/binance_5m_ma120_reject_short.py watch --universe tradfi --top 
 - **SOXSUSDT 近 5.3 個月（2026-07-16 → 12-27）**：`baseline` 61 筆 / 52.5% / +15.7R / PF 2.03 → `mtf_all` 29 筆 / 65.5% / **+22.3R** / 回撤 2.1R / PF 3.56 → **`mtf` 16 筆 / 75.0% / 平均 +3.56% / +17.5R / 回撤 1.4R / PF 6.70**（樣本外 10/30 後 6 筆 83.3%、+12.1R）→ `mtf_us` 10 筆 / 90.0% / +14.4R / 回撤 1.0R / PF 21.47。報告：`docs/binance-5m-soxs-short/index.html`。
 - **美股/ETF 永續前 25 檔近 60 天（2026-10-28 → 12-27）**：`baseline` 547 筆 / 45.7% / PF 1.24（回撤 25.1R、樣本外 −1.1R）→ **`mtf` 50 筆 / 60.0% / 平均 +2.29% / +58.1R / 回撤 3.9R / PF 4.42**（樣本外 12/06 後 14 筆 78.6%、+21.7R、PF 10.25）→ **`mtf_strict` 27 筆 / 74.1% / 平均 +3.58% / +46.6R / 回撤 2.2R / PF 8.74**（樣本外 7 筆 100%、+17.0R）。報告：`docs/binance-5m-tradfi25-short/index.html`（`mtf`）、`docs/binance-5m-tradfi25-strict/index.html`（`mtf_strict` 四週期精選，12/29 最新前 25 檔 37 筆 / 62.2% / +39.9R / 回撤 1.5R / PF 4.34）。
 
+## 幣安 5m 均線糾結假突破 → 破帶轉空加速（SOXL 型）
+
+對齊 **SOXLUSDT 2026-12-28 09:05** 5 分 K 起跌點，與上述空頭中繼反彈（SOXS 型）互補，專抓「長均線極度糾結 → 向上假突破誘多 → 貫穿壓盤短均下穿 → 二段破底瀑布」（零未來函數、大週期僅讀已收盤 K 棒、同根先判停損、已扣來回 0.08% 手續費）：
+
+- **5m 進場結構**：`MA60 / MA99 / MA120 / MA200` 長均線帶高度收斂（前段最小帶寬 `≤ 1.0%`、起跌時仍 `≤ 0.85%`）；破帶前 60 根內曾有收盤站上帶上緣且高點衝出 `≥ 0.7%`（假突破誘多，如 12/28 急拉至 `39.30`）；隨後跌破帶下緣並連續壓盤 `4–36` 根不反攻，短均線完整下穿成空排（`MA7 < MA14 < MA25 < MA30 < ribbon_lo`）；本根收強陰線（收盤位於當根振幅下緣 `≤ 35%`）收破整理區最低收盤價、`ATR14 ≥ 0.25%`，並排除美股週末休市時段（週五 17:00 ET ～ 週日 18:00 ET，自動對齊夏冬令）。
+- **多週期共振（零未來函數）**：
+  - `--preset mtf_1h4h`（**主力預設**）：5m 結構 ＋ 已收盤 `1H < 1H MA60` ＋ `4H < 4H MA25`（對齊 12/28 `SOXLUSDT 09:05 @ 37.64`）。
+  - `--preset mtf_15m`（**15m 順勢版**）：5m 結構 ＋ 已收盤 `15m MA25 < 15m MA60`。
+  - `--preset mtf_4h`（**4H 順空版**）：5m 結構 ＋ 已收盤 `4H < 4H MA25`。
+  - `--preset ribbon_5m`（**純 5m 破帶版**）：不加大週期濾網，僅做 5m 全短均空排 + 排除週末 + 帶上緣停損。
+- **停損與分批出場**：停損設在長均線帶上緣上方 `0.1%`（風險 `0.35%–4.5%`，重返長均線帶即失效），`2R` 先平 50% 並移停損至保本，餘 50% 沿 `5m MA25` 追蹤（最長 72 根 / 6 小時）。12/28 該筆進場 `37.64`、停損 `38.52`（`2.33%`），淨賺 **+4.06%（+1.74R）**。
+
+```bash
+# 離線單元測試（含零未來函數大週期對齊、週末休市濾網與階段一預警測試）
+python3 examples/test_binance_5m_ribbon_fakeout_short.py
+
+# SOXLUSDT 單檔回測 + 五版本比較 + 產出圖文報告
+python3 examples/binance_5m_ribbon_fakeout_short.py --symbol SOXLUSDT --days 175 --preset mtf_1h4h --compare --pages
+
+# 即時 5 分 K 收盤監看（含階段一「長黑貫穿全均線帶」預警與正式進場 Telegram 推播）
+python3 examples/binance_5m_ribbon_fakeout_short.py watch --symbol SOXLUSDT --preset mtf_1h4h --once
+python3 examples/binance_5m_ribbon_fakeout_short.py watch --symbol SOXLUSDT --preset mtf_1h4h
+```
+
+回測對照（均扣 0.08% 來回費，未計資金費與滑價）：
+- **SOXLUSDT 近 175 天（2026-07-07 → 12-29）**：`baseline` 41 筆 / 41.5% / +6.9R / 回撤 8.4R / PF 1.37 → `mtf_4h` 15 筆 / 46.7% / +4.8R / 回撤 2.2R / PF 1.82 → **`mtf_1h4h` 13 筆 / 53.8% / 平均 +1.32% / +7.1R / 回撤 2.2R / PF 2.55**（樣本外 10/28 後 2 筆 100.0%、+4.2R）。報告：`docs/binance-5m-soxl-fakeout-short/index.html`。
+
 ## 快速開始
 
 ```bash
