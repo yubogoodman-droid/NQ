@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>台股 5分K 破底反彈 · 2026-11-03 至 12-02</title>
+<style>
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,"Noto Sans TC",sans-serif}
+.page{max-width:860px;margin:0 auto;padding:14px 12px 48px}
+h1{font-size:20px;margin:0 0 8px} h2{font-size:16px;margin:18px 0 8px}
+.muted{color:#8b949e;font-size:13px;line-height:1.55}
+section,.trade{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.card{background:#0d1117;padding:10px 12px;border-radius:10px;min-width:96px;border:1px solid #21262d}
+.card b{display:block;font-size:18px;margin-top:4px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th,td{border-bottom:1px solid #21262d;padding:5px 6px;text-align:right;white-space:nowrap}
+th:nth-child(-n+4),td:nth-child(-n+4){text-align:left}
+.win{color:#ef4444} .loss{color:#22c55e} .flat{color:#8b949e}
+.trade header{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+.trade header span:last-child{margin-left:auto;font-weight:700}
+pre{background:#0d1117;padding:8px 10px;border-radius:10px;font-size:12px;white-space:pre-wrap}
+.trade img{width:100%;display:block;border-radius:10px}
+ol{margin:8px 0 0;padding-left:1.2em} li{margin:6px 0;line-height:1.5}
+.scroll{overflow-x:auto}
+.empty{text-align:center;color:#8b949e;padding:28px 12px}
+code{font-size:12px}
+</style></head><body><div class="page">
+<section>
+<h1>台股 5 分 K 破底反彈 · 2026-11-03 至 12-02</h1>
+<p class="muted">進場日含 2026-11-03 與 2026-12-02（台北時間）。只留 09:00–13:30 正規盤，試搓與盤前不進資料。Yahoo 5 分 K 用 <code>range=60d</code>（這個來源沒有更長的 5 分 K）。實際抓到的 K：2026-09-04 09:00 → 2026-12-02 13:30。未扣手續費與證交稅。不做單。</p>
+<p class="muted">這段有正規盤 K 的日子：11/03、11/04、11/05、11/06、11/09、11/10、11/11、11/12、11/13、11/16、11/17、11/18、11/19、11/20、11/23、11/24、11/25、11/26、11/27、11/30、12/01、12/02。標的 50 檔：最新一個有資料的交易日成交額前 80、股價 ≤ 700，再併入 1815、3042。這是掃描當下的排序，不是每個歷史日重排。抓取失敗：無。模擬略過（風險 ≤ 0）0 筆。</p>
+<div class="cards">
+<div class="card">筆數<b>0</b></div>
+<div class="card">勝率<b>無</b></div>
+<div class="card">總報酬<b>無</b></div>
+<div class="card">總 R<b>無</b></div>
+<div class="card">平均<b>無</b></div>
+</div>
+<p class="muted">最大單筆虧損：沒有成交。最大回撤：無（依出場時間把每筆報酬累加，高點回落的最大幅度；不是複利、也不是單一資金同時持有多檔）。勝率以報酬 &gt; 0 計算。R = 損益 ÷（進場價 − 停損價）。</p>
+</section>
+<section>
+<h2>觸發規則（程式預設）</h2>
+<ol>
+<li>時間框架：Yahoo 5 分 K，<code>includePrePost=false</code>。再丟掉非整 5 分，以及 09:00 前、13:30 後的 K。均線只在這些正規盤 K 上算。</li>
+<li>標的：<code>detect_signals</code> 不挑股票。這次沿用此任務的掃描範圍：成交額前 80、股價 ≤ 700，再併入 1815 富喬、3042 晶技。</li>
+<li>破底：當根低點跌破前 48 根低點，且自前 48 根高點回檔 ≥ 2%；或開盤滿 8 根後，跌破當日至今低點且自當日高點回檔 ≥ 2%。破底只留當天。破底後超過 18 根還沒進場就作廢。</li>
+<li>破底低點下方不能有已算出的 5/10/20/60/120/200/240 均線。還沒畫出的長均不擋。</li>
+<li>進場根 5MA &gt; 10MA &gt; 20MA，而且分開、上彎、張開：MA5−MA10 ≥ 0.15%、MA10−MA20 ≥ 0.12%、MA5−MA20 ≥ 0.30%（除以收盤）。回看 3 根，斜率 MA5 ≥ 0.20%、MA10 ≥ 0.15%、MA20 ≥ 0.05%，5 與 20 的間隔要比 3 根前更開。近 8 根 MA5/MA10 穿越不超過 2 次。收盤在 MA5 之上。上一根若已同時滿足排列與量能，這根不再進。</li>
+<li>09:30 前不進場，12:55 之後不進場。同一檔兩筆至少隔 12 根。</li>
+<li>墊底：破底後到進場前至少 10 根，而且至少 40% 的 K 收在 20MA 下面。沒有墊底 K 就不進。</li>
+<li>進場量 ≥ 前 20 根均量的 2 倍。突破量 ≥ 破底後、進場前均量的 3 倍。</li>
+<li>破底段爆量：破底根含前 2 根的最大量 ≥ 再往前 20 根均量的 2 倍。反彈段均量 ≥ 破底前 12 根均量的 1 倍。</li>
+<li>進場收盤高於 60MA，且 200MA 已經畫出來。離破底低點的反彈要在 1% 到 7% 之間。進場當下 MA5 高於 3 根前的 MA5。</li>
+<li>當日高點到破底低點 ≥ 2%。進場價上方最近的 60/120/200/240 若距離 &lt; 0.5%，不進；當日跌幅 ≥ 5% 可以貼著蓋子進。貼蓋失敗會把這次破底作廢。</li>
+<li>方向：只做多。進場價是訊號那根的收盤價。</li>
+<li>停損：破底低點 × 0.997。風險 = 進場價 − 停損；風險 ≤ 0 不模擬。</li>
+<li>停利：進場價 + 2 × 風險（2R）。進場之後每一根先看低點是否碰到停損，再看高點是否碰到停利。</li>
+<li>時間出場：同一天沒碰到停損或停利，就以當天最後一根正規盤收盤出場。不留倉到隔天。</li>
+</ol>
+</section>
+<section>
+<h2>逐筆</h2>
+<div class="scroll"><table>
+<tr><th>#</th><th>標的</th><th>方向</th><th>進場</th><th>進場價</th><th>出場</th><th>出場價</th><th>原因</th><th>損益</th><th>R</th></tr>
+<tr><td colspan='10'>這段沒有進場。</td></tr>
+</table></div>
+</section>
+<h2>每一筆的 K 線</h2>
+<div class='empty'>這段沒有符合規則的進場，所以沒有圖。</div>
+</div></body></html>
