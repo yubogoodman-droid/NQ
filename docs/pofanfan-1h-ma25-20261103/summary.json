@@ -1,0 +1,34 @@
+{
+  "window_tpe": "2026-11-03 00:00 .. 2026-12-02 23:59",
+  "last_bar_tpe": "2026-12-03 07:00",
+  "scanned": 302,
+  "short": 4,
+  "failed": 0,
+  "closed": 12,
+  "open": 0,
+  "wins": 6,
+  "win_rate_pct": 50.0,
+  "sum_pnl_pct": 15.9443,
+  "sum_r": 2.9758,
+  "avg_pnl_pct": 1.3287,
+  "worst_pnl_pct": -8.5471,
+  "additive_dd_pct_pts": 10.106,
+  "one_at_a_time_final_100": 115.11,
+  "one_at_a_time_max_dd_pct": 4.1,
+  "one_at_a_time_trades": 7,
+  "by_reason": {
+    "timeout": {
+      "n": 8,
+      "sum": 28.067
+    },
+    "lost_ma25": {
+      "n": 2,
+      "sum": 0.4928
+    },
+    "stop": {
+      "n": 2,
+      "sum": -12.6155
+    }
+  },
+  "orders_sent": 0
+}
