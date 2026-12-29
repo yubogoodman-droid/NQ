@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>NQ=F 破底站上 MA200</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif}
+.page{max-width:560px;margin:0 auto;padding:14px 12px 32px}
+h1{font-size:18px;margin:0 0 6px}
+.muted{color:#8b949e;font-size:13px;line-height:1.5}
+.summary{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.card{background:#0d1117;padding:10px 12px;border-radius:10px;min-width:96px;border:1px solid #21262d}
+.card b{display:block;font-size:20px;margin-top:4px}
+.equity{margin:10px 0 4px}
+.trade-card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 14px 10px;margin-bottom:14px;overflow:hidden}
+.card-header{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.trade-no{font-size:15px;font-weight:700}
+.trade-time{font-size:12px;color:#8b949e}
+.card-pnl{font-size:16px;font-weight:700;white-space:nowrap}
+.pnl-win{color:#00c805} .pnl-loss{color:#ff5252} .pnl-flat{color:#8b949e}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid transparent}
+.tag-tp{background:rgba(0,200,5,0.15);color:#3ddc68;border-color:rgba(0,200,5,0.35)}
+.tag-sl{background:rgba(255,82,82,0.15);color:#ff7b72;border-color:rgba(255,82,82,0.35)}
+.tag-time{background:rgba(255,193,7,0.12);color:#f0c14b;border-color:rgba(255,193,7,0.3)}
+.tag-trail{background:rgba(121,192,255,0.14);color:#79c0ff;border-color:rgba(121,192,255,0.35)}
+.tag-info{background:rgba(88,166,255,0.12);color:#79c0ff;border-color:rgba(88,166,255,0.28)}
+.tag-retry{background:rgba(187,134,252,0.14);color:#d0bcff;border-color:rgba(187,134,252,0.35)}
+.trade-detail{margin:0 0 10px;padding:10px 12px;background:#0d1117;border-radius:10px;border:1px solid #21262d;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.55;color:#c9d1d9;white-space:pre-wrap}
+.mini-chart{margin:0 -6px 8px;border-radius:10px;overflow:hidden}
+.mini-chart:last-child{margin-bottom:-4px}
+.chart-label{font-size:11px;color:#8b949e;font-weight:600;padding:8px 10px 4px}
+.empty{text-align:center;color:#8b949e;padding:40px 16px;background:#161b22;border-radius:14px;border:1px solid #30363d}
+h2.section{font-size:15px;margin:18px 0 10px;color:#e6edf3}
+</style></head><body>
+<div class="page">
+<section class="summary">
+<h1>NQ=F 破底站上 MA200</h1>
+<p class="muted">要求 2026-09-03→12-02 台北；Yahoo 1m 實際 2026-11-04 08:00 → 12-02 23:59 台北 · 2026-11-03 19:00 → 2026-12-02 10:59 ET · bars=26087</p>
+<p class="muted">MA5&gt;10&gt;20&gt;30&gt;60且收在MA60上 · 站上MA200連3且距≤30 · 破2h低後1小時 · 先前連15根在MA200下 · 9:30–10:00不進 · 紅K長上影跳過 · SL=MA200−10 / TP=+100 · 浮盈+60改保本 · 15mMA200上被停損後30分內站回進場點再進一次（再進也距MA200≤30） · 五分全均&lt;28或再進短均帶&lt;20不進 · 15分MA20明顯下彎且收在其下≤15不進 · 5m / 15m / 1h 圖只對照（含成交量、MACD 12/26/9）</p>
+<div class="cards">
+<div class="card">筆數<b>42</b></div>
+<div class="card">勝率<b>11.9%</b></div>
+<div class="card">總點數<b class="pnl-loss">-347.0</b></div>
+<div class="card">勝/負<b>5/37</b></div>
+</div>
+<p class="muted">基準對照：一個月 55 筆 / 約 +1301（視 Yahoo 1m 窗口而定）</p>
+<p class='muted'>漏斗：破底 1188 → 進場 34（排列 67225 · 未上MA60 16 · 未連3 2056 · 距離 1074 · 未洗15 12 · 9:30檔 13 · 長上影 7 · 五分糾結 0 · 15m下彎 15 · 再進 8）</p>
+<div class="equity"><svg viewBox="0 0 720 180" width="100%" style="background:#0f172a;border-radius:8px"><line x1="0" y1="17.4" x2="720" y2="17.4" stroke="#334155" stroke-dasharray="4 4"/><polyline fill="none" stroke="#dc2626" stroke-width="2" points="0.0,17.4 17.1,22.0 34.3,29.1 51.4,29.1 68.6,36.7 85.7,36.7 102.9,46.3 120.0,60.8 137.1,74.7 154.3,74.7 171.4,87.6 188.6,95.4 205.7,100.0 222.9,63.2 240.0,77.6 257.1,92.0 274.3,102.8 291.4,114.5 308.6,120.6 325.7,83.8 342.9,92.0 360.0,92.0 377.1,105.0 394.3,109.6 411.4,117.1 428.6,124.2 445.7,137.8 462.9,145.0 480.0,108.2 497.1,114.6 514.3,120.9 531.4,129.5 548.6,140.0 565.7,152.1 582.9,115.3 600.0,120.3 617.1,133.2 634.3,142.4 651.4,152.0 668.6,162.6 685.7,125.8 702.9,139.9 720.0,145.1"/></svg></div>
+</section>
+<h2 class='section'>再進</h2><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#1</span><span class='trade-time'>2026-11-23 19:38 → 11-23 20:01</span></div><div class='card-pnl pnl-win'>+100.0 pts</div></header><div class='tags'><span class='tag tag-tp'>target</span><span class='tag tag-retry'>再進場</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 15.3</span><span class='tag tag-info'>距15mMA200 +623.2</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 33.2</span><span class='tag tag-info'>5m全均 344.4</span><span class='tag tag-info'>1m帶寬 33.3</span></div><pre class='trade-detail'>進場距 15m MA200  +623.2 pts（15m MA200 26196.8）
+entry 26820.00
+stop  26794.74  (−25.3 pts, MA200−10；浮盈+60改保本；15mMA200上停損後站回進場點再進）
+target 26920.00  (+100)
+exit  26920.00  target
+破底 26751.50 / 2h低 26754.00
+MA5 26797.7 > MA10 26817.6 > MA20 26814.7 > MA30 26799.4 > MA60 26764.4
+MA200 26804.7  先前連58根在下
+15m MA200 26196.8  進場距 +623.2 pts
+5m MA5–30 帶寬 33.2 · 5m 全均 344.4 · 1m MA5–60 帶寬 33.3</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t01_1123_1938.png' alt='#1 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t01_1123_1938_5m.png' alt='#1 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t01_1123_1938_15m.png' alt='#1 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t01_1123_1938_1h.png' alt='#1 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#2</span><span class='trade-time'>2026-11-04 16:37 → 11-04 18:04</span></div><div class='card-pnl pnl-loss'>-19.2 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-retry'>再進場</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 8.5</span><span class='tag tag-info'>距15mMA200 +334.2</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 26.6</span><span class='tag tag-info'>5m全均 166.9</span><span class='tag tag-info'>1m帶寬 32.0</span></div><pre class='trade-detail'>進場距 15m MA200  +334.2 pts（15m MA200 28304.3）
+entry 28638.50
+stop  28620.03  (−18.5 pts, MA200−10；浮盈+60改保本；15mMA200上停損後站回進場點再進）
+target 28738.50  (+100)
+exit  28619.25  stop
+破底 28561.00 / 2h低 28572.25
+MA5 28629.1 > MA10 28627.9 > MA20 28630.2 > MA30 28623.6 > MA60 28597.1
+MA200 28630.0  先前連54根在下
+15m MA200 28304.3  進場距 +334.2 pts
+5m MA5–30 帶寬 26.6 · 5m 全均 166.9 · 1m MA5–60 帶寬 32.0</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t02_1104_1637.png' alt='#2 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t02_1104_1637_5m.png' alt='#2 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t02_1104_1637_15m.png' alt='#2 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t02_1104_1637_1h.png' alt='#2 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#3</span><span class='trade-time'>2026-11-10 03:01 → 11-10 03:22</span></div><div class='card-pnl pnl-loss'>-39.3 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-retry'>再進場</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 29.3</span><span class='tag tag-info'>距15mMA200 +601.4</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 21.4</span><span class='tag tag-info'>5m全均 29.8</span><span class='tag tag-info'>1m帶寬 14.2</span></div><pre class='trade-detail'>進場距 15m MA200  +601.4 pts（15m MA200 27414.1）
+entry 28015.50
+stop  27976.22  (−39.3 pts, MA200−10；浮盈+60改保本；15mMA200上停損後站回進場點再進）
+target 28115.50  (+100)
+exit  27976.22  stop
+破底 27961.25 / 2h低 27965.00
+MA5 27981.2 > MA10 27978.5 > MA20 27983.2 > MA30 27976.8 > MA60 27967.0
+MA200 27986.2  先前連37根在下
+15m MA200 27414.1  進場距 +601.4 pts
+5m MA5–30 帶寬 21.4 · 5m 全均 29.8 · 1m MA5–60 帶寬 14.2</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t03_1110_0301.png' alt='#3 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t03_1110_0301_5m.png' alt='#3 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t03_1110_0301_15m.png' alt='#3 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t03_1110_0301_1h.png' alt='#3 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#4</span><span class='trade-time'>2026-11-13 08:49 → 11-13 08:57</span></div><div class='card-pnl pnl-loss'>-39.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-retry'>再進場</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 29.0</span><span class='tag tag-info'>距15mMA200 +77.6</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 66.1</span><span class='tag tag-info'>5m全均 104.8</span><span class='tag tag-info'>1m帶寬 25.3</span></div><pre class='trade-detail'>進場距 15m MA200  +77.6 pts（15m MA200 28365.7）
+entry 28443.25
+stop  28404.25  (−39.0 pts, MA200−10；浮盈+60改保本；15mMA200上停損後站回進場點再進）
+target 28543.25  (+100)
+exit  28404.25  stop
+破底 28361.50 / 2h低 28370.50
+MA5 28459.8 > MA10 28479.4 > MA20 28505.6 > MA30 28477.2 > MA60 28434.5
+MA200 28414.2  先前連17根在下
+15m MA200 28365.7  進場距 +77.6 pts
+5m MA5–30 帶寬 66.1 · 5m 全均 104.8 · 1m MA5–60 帶寬 25.3</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t04_1113_0849.png' alt='#4 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t04_1113_0849_5m.png' alt='#4 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t04_1113_0849_15m.png' alt='#4 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t04_1113_0849_1h.png' alt='#4 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#5</span><span class='trade-time'>2026-11-23 23:10 → 11-23 23:12</span></div><div class='card-pnl pnl-loss'>-16.9 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-retry'>再進場</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 6.9</span><span class='tag tag-info'>距15mMA200 +630.6</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 37.5</span><span class='tag tag-info'>5m全均 181.6</span><span class='tag tag-info'>1m帶寬 36.4</span></div><pre class='trade-detail'>進場距 15m MA200  +630.6 pts（15m MA200 26216.7）
+entry 26847.25
+stop  26830.36  (−16.9 pts, MA200−10；浮盈+60改保本；15mMA200上停損後站回進場點再進）
+target 26947.25  (+100)
+exit  26830.36  stop
+破底 26723.00 / 2h低 26726.50
+MA5 26837.7 > MA10 26841.2 > MA20 26832.8 > MA30 26831.4 > MA60 26801.3
+MA200 26840.4  先前連40根在下
+15m MA200 26216.7  進場距 +630.6 pts
+5m MA5–30 帶寬 37.5 · 5m 全均 181.6 · 1m MA5–60 帶寬 36.4</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t05_1123_2310.png' alt='#5 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t05_1123_2310_5m.png' alt='#5 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t05_1123_2310_15m.png' alt='#5 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t05_1123_2310_1h.png' alt='#5 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#6</span><span class='trade-time'>2026-11-24 15:59 → 11-24 16:00</span></div><div class='card-pnl pnl-loss'>-28.6 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-retry'>再進場</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 18.6</span><span class='tag tag-info'>距15mMA200 +4.1</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 45.9</span><span class='tag tag-info'>5m全均 256.4</span><span class='tag tag-info'>1m帶寬 70.4</span></div><pre class='trade-detail'>進場距 15m MA200  +4.1 pts（15m MA200 26279.9）
+entry 26284.00
+stop  26255.36  (−28.6 pts, MA200−10；浮盈+60改保本；15mMA200上停損後站回進場點再進）
+target 26384.00  (+100)
+exit  26255.36  stop
+破底 26206.00 / 2h低 26210.25
+MA5 26267.9 > MA10 26286.9 > MA20 26246.0 > MA30 26219.0 > MA60 26197.5
+MA200 26265.4  先前連56根在下
+15m MA200 26279.9  進場距 +4.1 pts
+5m MA5–30 帶寬 45.9 · 5m 全均 256.4 · 1m MA5–60 帶寬 70.4</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t06_1124_1559.png' alt='#6 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t06_1124_1559_5m.png' alt='#6 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t06_1124_1559_15m.png' alt='#6 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t06_1124_1559_1h.png' alt='#6 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#7</span><span class='trade-time'>2026-11-30 06:20 → 11-30 06:37</span></div><div class='card-pnl pnl-loss'>-35.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-retry'>再進場</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 25.0</span><span class='tag tag-info'>距15mMA200 +804.2</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 30.3</span><span class='tag tag-info'>5m全均 174.0</span><span class='tag tag-info'>1m帶寬 -2.1</span></div><pre class='trade-detail'>進場距 15m MA200  +804.2 pts（15m MA200 26255.8）
+entry 27060.00
+stop  27024.99  (−35.0 pts, MA200−10；浮盈+60改保本；15mMA200上停損後站回進場點再進）
+target 27160.00  (+100)
+exit  27024.99  stop
+破底 26971.25 / 2h低 26976.00
+MA5 27044.8 > MA10 27043.2 > MA20 27047.9 > MA30 27053.1 > MA60 27046.9
+MA200 27035.0  先前連56根在下
+15m MA200 26255.8  進場距 +804.2 pts
+5m MA5–30 帶寬 30.3 · 5m 全均 174.0 · 1m MA5–60 帶寬 -2.1</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t07_1130_0620.png' alt='#7 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t07_1130_0620_5m.png' alt='#7 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t07_1130_0620_15m.png' alt='#7 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t07_1130_0620_1h.png' alt='#7 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#8</span><span class='trade-time'>2026-11-30 15:55 → 11-30 15:57</span></div><div class='card-pnl pnl-loss'>-28.7 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-retry'>再進場</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 18.7</span><span class='tag tag-info'>距15mMA200 +744.5</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 35.8</span><span class='tag tag-info'>5m全均 110.5</span><span class='tag tag-info'>1m帶寬 64.5</span></div><pre class='trade-detail'>進場距 15m MA200  +744.5 pts（15m MA200 26417.8）
+entry 27162.25
+stop  27133.57  (−28.7 pts, MA200−10；浮盈+60改保本；15mMA200上停損後站回進場點再進）
+target 27262.25  (+100)
+exit  27133.57  stop
+破底 27081.75 / 2h低 27088.25
+MA5 27196.8 > MA10 27180.7 > MA20 27169.3 > MA30 27155.1 > MA60 27132.2
+MA200 27143.6  先前連29根在下
+15m MA200 26417.8  進場距 +744.5 pts
+5m MA5–30 帶寬 35.8 · 5m 全均 110.5 · 1m MA5–60 帶寬 64.5</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t08_1130_1555.png' alt='#8 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t08_1130_1555_5m.png' alt='#8 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t08_1130_1555_15m.png' alt='#8 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t08_1130_1555_1h.png' alt='#8 1h' style='width:100%;display:block;border-radius:10px'/></div></article><h2 class='section'>賺錢</h2><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#9</span><span class='trade-time'>2026-11-13 04:14 → 11-13 06:07</span></div><div class='card-pnl pnl-win'>+100.0 pts</div></header><div class='tags'><span class='tag tag-tp'>target</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 13.3</span><span class='tag tag-info'>距15mMA200 -30.1</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 32.8</span><span class='tag tag-info'>5m全均 141.2</span><span class='tag tag-info'>1m帶寬 24.1</span></div><pre class='trade-detail'>進場距 15m MA200  -30.1 pts（15m MA200 28351.9）
+entry 28321.75
+stop  28298.45  (−23.3 pts, MA200−10；浮盈+60改保本）
+target 28421.75  (+100)
+exit  28421.75  target
+破底 28260.25 / 2h低 28271.00
+MA5 28311.0 > MA10 28309.3 > MA20 28297.0 > MA30 28287.3 > MA60 28286.9
+MA200 28308.5  先前連48根在下
+15m MA200 28351.9  進場距 -30.1 pts
+5m MA5–30 帶寬 32.8 · 5m 全均 141.2 · 1m MA5–60 帶寬 24.1</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t09_1113_0414.png' alt='#9 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t09_1113_0414_5m.png' alt='#9 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t09_1113_0414_15m.png' alt='#9 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t09_1113_0414_1h.png' alt='#9 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#10</span><span class='trade-time'>2026-11-18 12:19 → 11-18 12:25</span></div><div class='card-pnl pnl-win'>+100.0 pts</div></header><div class='tags'><span class='tag tag-tp'>target</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 29.4</span><span class='tag tag-info'>距15mMA200 -134.2</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 54.3</span><span class='tag tag-info'>5m全均 213.6</span><span class='tag tag-info'>1m帶寬 90.8</span></div><pre class='trade-detail'>進場距 15m MA200  -134.2 pts（15m MA200 27278.5）
+entry 27144.25
+stop  27104.88  (−39.4 pts, MA200−10；浮盈+60改保本）
+target 27244.25  (+100)
+exit  27244.25  target
+破底 26930.75 / 2h低 26951.75
+MA5 27123.1 > MA10 27102.5 > MA20 27097.8 > MA30 27058.9 > MA60 27032.3
+MA200 27114.9  先前連58根在下
+15m MA200 27278.5  進場距 -134.2 pts
+5m MA5–30 帶寬 54.3 · 5m 全均 213.6 · 1m MA5–60 帶寬 90.8</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t10_1118_1219.png' alt='#10 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t10_1118_1219_5m.png' alt='#10 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t10_1118_1219_15m.png' alt='#10 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t10_1118_1219_1h.png' alt='#10 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#11</span><span class='trade-time'>2026-11-29 22:02 → 11-30 00:06</span></div><div class='card-pnl pnl-win'>+100.0 pts</div></header><div class='tags'><span class='tag tag-tp'>target</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 14.0</span><span class='tag tag-info'>距15mMA200 +860.1</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 37.9</span><span class='tag tag-info'>5m全均 545.6</span><span class='tag tag-info'>1m帶寬 34.0</span></div><pre class='trade-detail'>進場距 15m MA200  +860.1 pts（15m MA200 26135.9）
+entry 26996.00
+stop  26971.98  (−24.0 pts, MA200−10；浮盈+60改保本）
+target 27096.00  (+100)
+exit  27096.00  target
+破底 26913.25 / 2h低 26928.00
+MA5 26985.8 > MA10 26980.5 > MA20 26961.7 > MA30 26957.8 > MA60 26951.8
+MA200 26982.0  先前連46根在下
+15m MA200 26135.9  進場距 +860.1 pts
+5m MA5–30 帶寬 37.9 · 5m 全均 545.6 · 1m MA5–60 帶寬 34.0</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t11_1129_2202.png' alt='#11 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t11_1129_2202_5m.png' alt='#11 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t11_1129_2202_15m.png' alt='#11 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t11_1129_2202_1h.png' alt='#11 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#12</span><span class='trade-time'>2026-11-30 21:08 → 11-30 21:50</span></div><div class='card-pnl pnl-win'>+100.0 pts</div></header><div class='tags'><span class='tag tag-tp'>target</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 21.5</span><span class='tag tag-info'>距15mMA200 +628.9</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 20.0</span><span class='tag tag-info'>5m全均 53.1</span><span class='tag tag-info'>1m帶寬 53.7</span></div><pre class='trade-detail'>進場距 15m MA200  +628.9 pts（15m MA200 26520.3）
+entry 27149.25
+stop  27117.79  (−31.5 pts, MA200−10；浮盈+60改保本）
+target 27249.25  (+100)
+exit  27249.25  target
+破底 27060.00 / 2h低 27072.25
+MA5 27157.0 > MA10 27135.8 > MA20 27120.0 > MA30 27116.0 > MA60 27103.3
+MA200 27127.8  先前連51根在下
+15m MA200 26520.3  進場距 +628.9 pts
+5m MA5–30 帶寬 20.0 · 5m 全均 53.1 · 1m MA5–60 帶寬 53.7</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t12_1130_2108.png' alt='#12 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t12_1130_2108_5m.png' alt='#12 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t12_1130_2108_15m.png' alt='#12 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t12_1130_2108_1h.png' alt='#12 1h' style='width:100%;display:block;border-radius:10px'/></div></article><h2 class='section'>賠錢</h2><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#13</span><span class='trade-time'>2026-11-04 16:28 → 11-04 16:30</span></div><div class='card-pnl pnl-loss'>-12.4 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 2.4</span><span class='tag tag-info'>距15mMA200 +333.0</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 26.0</span><span class='tag tag-info'>5m全均 172.9</span><span class='tag tag-info'>1m帶寬 38.1</span></div><pre class='trade-detail'>進場距 15m MA200  +333.0 pts（15m MA200 28303.8）
+entry 28636.75
+stop  28624.33  (−12.4 pts, MA200−10；浮盈+60改保本）
+target 28736.75  (+100)
+exit  28624.33  stop
+破底 28561.00 / 2h低 28572.25
+MA5 28635.7 > MA10 28633.9 > MA20 28623.9 > MA30 28612.4 > MA60 28597.6
+MA200 28634.3  先前連54根在下
+15m MA200 28303.8  進場距 +333.0 pts
+5m MA5–30 帶寬 26.0 · 5m 全均 172.9 · 1m MA5–60 帶寬 38.1</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t13_1104_1628.png' alt='#13 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t13_1104_1628_5m.png' alt='#13 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t13_1104_1628_15m.png' alt='#13 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t13_1104_1628_1h.png' alt='#13 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#14</span><span class='trade-time'>2026-11-05 19:14 → 11-05 19:15</span></div><div class='card-pnl pnl-flat'>+0.0 pts</div></header><div class='tags'><span class='tag tag-trail'>trail</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 23.2</span><span class='tag tag-info'>距15mMA200 -1374.4</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 44.6</span><span class='tag tag-info'>5m全均 1014.8</span><span class='tag tag-info'>1m帶寬 182.1</span></div><pre class='trade-detail'>進場距 15m MA200  -1374.4 pts（15m MA200 28114.9）
+entry 26740.50
+stop  26707.33  (−33.2 pts, MA200−10；浮盈+60改保本）
+target 26840.50  (+100)
+exit  26740.50  trail
+破底 26451.25 / 2h低 26488.25
+MA5 26777.5 > MA10 26765.5 > MA20 26709.3 > MA30 26657.7 > MA60 26595.4
+MA200 26717.3  先前連52根在下
+15m MA200 28114.9  進場距 -1374.4 pts
+5m MA5–30 帶寬 44.6 · 5m 全均 1014.8 · 1m MA5–60 帶寬 182.1</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t14_1105_1914.png' alt='#14 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t14_1105_1914_5m.png' alt='#14 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t14_1105_1914_15m.png' alt='#14 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t14_1105_1914_1h.png' alt='#14 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#15</span><span class='trade-time'>2026-11-05 23:48 → 11-05 23:52</span></div><div class='card-pnl pnl-loss'>-20.8 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 10.8</span><span class='tag tag-info'>距15mMA200 -962.4</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 52.8</span><span class='tag tag-info'>5m全均 287.9</span><span class='tag tag-info'>1m帶寬 38.2</span></div><pre class='trade-detail'>進場距 15m MA200  -962.4 pts（15m MA200 27988.9）
+entry 27026.50
+stop  27005.71  (−20.8 pts, MA200−10；浮盈+60改保本）
+target 27126.50  (+100)
+exit  27005.71  stop
+破底 26948.00 / 2h低 26952.50
+MA5 27018.8 > MA10 27012.7 > MA20 27005.7 > MA30 26993.8 > MA60 26980.7
+MA200 27015.7  先前連33根在下
+15m MA200 27988.9  進場距 -962.4 pts
+5m MA5–30 帶寬 52.8 · 5m 全均 287.9 · 1m MA5–60 帶寬 38.2</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t15_1105_2348.png' alt='#15 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t15_1105_2348_5m.png' alt='#15 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t15_1105_2348_15m.png' alt='#15 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t15_1105_2348_1h.png' alt='#15 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#16</span><span class='trade-time'>2026-11-09 03:38 → 11-09 04:10</span></div><div class='card-pnl pnl-flat'>+0.0 pts</div></header><div class='tags'><span class='tag tag-trail'>trail</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 22.8</span><span class='tag tag-info'>距15mMA200 -251.0</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 64.7</span><span class='tag tag-info'>5m全均 192.5</span><span class='tag tag-info'>1m帶寬 112.8</span></div><pre class='trade-detail'>進場距 15m MA200  -251.0 pts（15m MA200 27310.5）
+entry 27059.50
+stop  27026.74  (−32.8 pts, MA200−10；浮盈+60改保本）
+target 27159.50  (+100)
+exit  27059.50  trail
+破底 26891.25 / 2h低 26916.50
+MA5 27037.0 > MA10 27024.2 > MA20 27010.7 > MA30 26992.1 > MA60 26924.2
+MA200 27036.7  先前連58根在下
+15m MA200 27310.5  進場距 -251.0 pts
+5m MA5–30 帶寬 64.7 · 5m 全均 192.5 · 1m MA5–60 帶寬 112.8</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t16_1109_0338.png' alt='#16 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t16_1109_0338_5m.png' alt='#16 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t16_1109_0338_15m.png' alt='#16 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t16_1109_0338_1h.png' alt='#16 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#17</span><span class='trade-time'>2026-11-10 02:48 → 11-10 02:51</span></div><div class='card-pnl pnl-loss'>-26.1 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 16.1</span><span class='tag tag-info'>距15mMA200 +591.2</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 27.7</span><span class='tag tag-info'>5m全均 41.6</span><span class='tag tag-info'>1m帶寬 26.8</span></div><pre class='trade-detail'>進場距 15m MA200  +591.2 pts（15m MA200 27409.0）
+entry 28000.25
+stop  27974.15  (−26.1 pts, MA200−10；浮盈+60改保本）
+target 28100.25  (+100)
+exit  27974.15  stop
+破底 27961.25 / 2h低 27965.00
+MA5 27996.6 > MA10 27985.7 > MA20 27974.5 > MA30 27969.9 > MA60 27969.8
+MA200 27984.1  先前連37根在下
+15m MA200 27409.0  進場距 +591.2 pts
+5m MA5–30 帶寬 27.7 · 5m 全均 41.6 · 1m MA5–60 帶寬 26.8</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t17_1110_0248.png' alt='#17 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t17_1110_0248_5m.png' alt='#17 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t17_1110_0248_15m.png' alt='#17 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t17_1110_0248_1h.png' alt='#17 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#18</span><span class='trade-time'>2026-11-10 04:49 → 11-10 05:04</span></div><div class='card-pnl pnl-loss'>-37.7 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 27.7</span><span class='tag tag-info'>距15mMA200 +554.8</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 27.5</span><span class='tag tag-info'>5m全均 35.3</span><span class='tag tag-info'>1m帶寬 46.5</span></div><pre class='trade-detail'>進場距 15m MA200  +554.8 pts（15m MA200 27449.9）
+entry 28004.75
+stop  27967.05  (−37.7 pts, MA200−10；浮盈+60改保本）
+target 28104.75  (+100)
+exit  27967.05  stop
+破底 27904.50 / 2h低 27927.25
+MA5 28012.0 > MA10 27996.2 > MA20 27988.1 > MA30 27976.4 > MA60 27965.5
+MA200 27977.0  先前連30根在下
+15m MA200 27449.9  進場距 +554.8 pts
+5m MA5–30 帶寬 27.5 · 5m 全均 35.3 · 1m MA5–60 帶寬 46.5</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t18_1110_0449.png' alt='#18 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t18_1110_0449_5m.png' alt='#18 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t18_1110_0449_15m.png' alt='#18 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t18_1110_0449_1h.png' alt='#18 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#19</span><span class='trade-time'>2026-11-11 03:05 → 11-11 04:16</span></div><div class='card-pnl pnl-flat'>+0.0 pts</div></header><div class='tags'><span class='tag tag-trail'>trail</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 20.8</span><span class='tag tag-info'>距15mMA200 +447.5</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 18.7</span><span class='tag tag-info'>5m全均 270.9</span><span class='tag tag-info'>1m帶寬 39.3</span></div><pre class='trade-detail'>進場距 15m MA200  +447.5 pts（15m MA200 27798.0）
+entry 28245.50
+stop  28214.71  (−30.8 pts, MA200−10；浮盈+60改保本）
+target 28345.50  (+100)
+exit  28245.50  trail
+破底 28195.75 / 2h低 28201.25
+MA5 28250.3 > MA10 28242.2 > MA20 28224.1 > MA30 28211.7 > MA60 28211.0
+MA200 28224.7  先前連46根在下
+15m MA200 27798.0  進場距 +447.5 pts
+5m MA5–30 帶寬 18.7 · 5m 全均 270.9 · 1m MA5–60 帶寬 39.3</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t19_1111_0305.png' alt='#19 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t19_1111_0305_5m.png' alt='#19 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t19_1111_0305_15m.png' alt='#19 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t19_1111_0305_1h.png' alt='#19 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#20</span><span class='trade-time'>2026-11-11 10:30 → 11-11 10:32</span></div><div class='card-pnl pnl-loss'>-35.3 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 25.3</span><span class='tag tag-info'>距15mMA200 +390.0</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 40.8</span><span class='tag tag-info'>5m全均 139.2</span><span class='tag tag-info'>1m帶寬 64.3</span></div><pre class='trade-detail'>進場距 15m MA200  +390.0 pts（15m MA200 27984.0）
+entry 28374.00
+stop  28338.72  (−35.3 pts, MA200−10；浮盈+60改保本）
+target 28474.00  (+100)
+exit  28338.72  stop
+破底 28299.00 / 2h低 28311.75
+MA5 28369.0 > MA10 28335.8 > MA20 28315.7 > MA30 28314.5 > MA60 28304.7
+MA200 28348.7  先前連48根在下
+15m MA200 27984.0  進場距 +390.0 pts
+5m MA5–30 帶寬 40.8 · 5m 全均 139.2 · 1m MA5–60 帶寬 64.3</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t20_1111_1030.png' alt='#20 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t20_1111_1030_5m.png' alt='#20 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t20_1111_1030_15m.png' alt='#20 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t20_1111_1030_1h.png' alt='#20 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#21</span><span class='trade-time'>2026-11-12 16:07 → 11-12 16:18</span></div><div class='card-pnl pnl-loss'>-21.1 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 11.1</span><span class='tag tag-info'>距15mMA200 +180.9</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 26.8</span><span class='tag tag-info'>5m全均 162.3</span><span class='tag tag-info'>1m帶寬 55.6</span></div><pre class='trade-detail'>進場距 15m MA200  +180.9 pts（15m MA200 28247.3）
+entry 28428.25
+stop  28407.19  (−21.1 pts, MA200−10；浮盈+60改保本）
+target 28528.25  (+100)
+exit  28407.19  stop
+破底 28331.50 / 2h低 28340.25
+MA5 28415.7 > MA10 28404.2 > MA20 28383.5 > MA30 28372.8 > MA60 28360.0
+MA200 28417.2  先前連58根在下
+15m MA200 28247.3  進場距 +180.9 pts
+5m MA5–30 帶寬 26.8 · 5m 全均 162.3 · 1m MA5–60 帶寬 55.6</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t21_1112_1607.png' alt='#21 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t21_1112_1607_5m.png' alt='#21 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t21_1112_1607_15m.png' alt='#21 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t21_1112_1607_1h.png' alt='#21 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#22</span><span class='trade-time'>2026-11-13 02:03 → 11-13 02:37</span></div><div class='card-pnl pnl-loss'>-12.6 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 2.6</span><span class='tag tag-info'>距15mMA200 -9.0</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 22.9</span><span class='tag tag-info'>5m全均 105.9</span><span class='tag tag-info'>1m帶寬 48.1</span></div><pre class='trade-detail'>進場距 15m MA200  -9.0 pts（15m MA200 28347.3）
+entry 28338.25
+stop  28325.65  (−12.6 pts, MA200−10；浮盈+60改保本）
+target 28438.25  (+100)
+exit  28325.65  stop
+破底 28258.75 / 2h低 28259.00
+MA5 28344.7 > MA10 28337.2 > MA20 28313.2 > MA30 28306.9 > MA60 28296.6
+MA200 28335.6  先前連54根在下
+15m MA200 28347.3  進場距 -9.0 pts
+5m MA5–30 帶寬 22.9 · 5m 全均 105.9 · 1m MA5–60 帶寬 48.1</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t22_1113_0203.png' alt='#22 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t22_1113_0203_5m.png' alt='#22 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t22_1113_0203_15m.png' alt='#22 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t22_1113_0203_1h.png' alt='#22 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#23</span><span class='trade-time'>2026-11-13 08:29 → 11-13 08:30</span></div><div class='card-pnl pnl-loss'>-39.1 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 29.1</span><span class='tag tag-info'>距15mMA200 +65.3</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 18.8</span><span class='tag tag-info'>5m全均 44.8</span><span class='tag tag-info'>1m帶寬 37.1</span></div><pre class='trade-detail'>進場距 15m MA200  +65.3 pts（15m MA200 28364.2）
+entry 28429.50
+stop  28390.38  (−39.1 pts, MA200−10；浮盈+60改保本）
+target 28529.50  (+100)
+exit  28390.38  stop
+破底 28361.50 / 2h低 28370.50
+MA5 28434.7 > MA10 28420.3 > MA20 28411.1 > MA30 28408.2 > MA60 28397.6
+MA200 28400.4  先前連17根在下
+15m MA200 28364.2  進場距 +65.3 pts
+5m MA5–30 帶寬 18.8 · 5m 全均 44.8 · 1m MA5–60 帶寬 37.1</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t23_1113_0829.png' alt='#23 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t23_1113_0829_5m.png' alt='#23 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t23_1113_0829_15m.png' alt='#23 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t23_1113_0829_1h.png' alt='#23 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#24</span><span class='trade-time'>2026-11-16 06:04 → 11-16 06:11</span></div><div class='card-pnl pnl-loss'>-29.3 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 19.3</span><span class='tag tag-info'>距15mMA200 -375.0</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 17.7</span><span class='tag tag-info'>5m全均 139.7</span><span class='tag tag-info'>1m帶寬 35.5</span></div><pre class='trade-detail'>進場距 15m MA200  -375.0 pts（15m MA200 28183.3）
+entry 27808.25
+stop  27778.95  (−29.3 pts, MA200−10；浮盈+60改保本）
+target 27908.25  (+100)
+exit  27778.95  stop
+破底 27739.50 / 2h低 27743.00
+MA5 27804.7 > MA10 27787.8 > MA20 27772.0 > MA30 27769.2 > MA60 27769.1
+MA200 27788.9  先前連31根在下
+15m MA200 28183.3  進場距 -375.0 pts
+5m MA5–30 帶寬 17.7 · 5m 全均 139.7 · 1m MA5–60 帶寬 35.5</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t24_1116_0604.png' alt='#24 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t24_1116_0604_5m.png' alt='#24 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t24_1116_0604_15m.png' alt='#24 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t24_1116_0604_1h.png' alt='#24 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#25</span><span class='trade-time'>2026-11-17 15:37 → 11-17 15:40</span></div><div class='card-pnl pnl-loss'>-31.9 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 21.9</span><span class='tag tag-info'>距15mMA200 -527.3</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 43.9</span><span class='tag tag-info'>5m全均 276.5</span><span class='tag tag-info'>1m帶寬 74.1</span></div><pre class='trade-detail'>進場距 15m MA200  -527.3 pts（15m MA200 27524.1）
+entry 26996.75
+stop  26964.87  (−31.9 pts, MA200−10；浮盈+60改保本）
+target 27096.75  (+100)
+exit  26964.87  stop
+破底 26913.75 / 2h低 26932.50
+MA5 27005.0 > MA10 26984.6 > MA20 26962.2 > MA30 26941.3 > MA60 26930.8
+MA200 26974.9  先前連54根在下
+15m MA200 27524.1  進場距 -527.3 pts
+5m MA5–30 帶寬 43.9 · 5m 全均 276.5 · 1m MA5–60 帶寬 74.1</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t25_1117_1537.png' alt='#25 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t25_1117_1537_5m.png' alt='#25 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t25_1117_1537_15m.png' alt='#25 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t25_1117_1537_1h.png' alt='#25 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#26</span><span class='trade-time'>2026-11-18 08:42 → 11-18 08:43</span></div><div class='card-pnl pnl-loss'>-16.6 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 6.6</span><span class='tag tag-info'>距15mMA200 -11.8</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 31.0</span><span class='tag tag-info'>5m全均 77.5</span><span class='tag tag-info'>1m帶寬 62.8</span></div><pre class='trade-detail'>進場距 15m MA200  -11.8 pts（15m MA200 27322.0）
+entry 27310.25
+stop  27293.62  (−16.6 pts, MA200−10；浮盈+60改保本）
+target 27410.25  (+100)
+exit  27293.62  stop
+破底 27183.25 / 2h低 27192.00
+MA5 27306.4 > MA10 27292.7 > MA20 27272.7 > MA30 27262.7 > MA60 27243.6
+MA200 27303.6  先前連58根在下
+15m MA200 27322.0  進場距 -11.8 pts
+5m MA5–30 帶寬 31.0 · 5m 全均 77.5 · 1m MA5–60 帶寬 62.8</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t26_1118_0842.png' alt='#26 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t26_1118_0842_5m.png' alt='#26 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t26_1118_0842_15m.png' alt='#26 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t26_1118_0842_1h.png' alt='#26 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#27</span><span class='trade-time'>2026-11-18 15:58 → 11-18 16:00</span></div><div class='card-pnl pnl-loss'>-22.3 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 12.3</span><span class='tag tag-info'>距15mMA200 -63.2</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 23.8</span><span class='tag tag-info'>5m全均 88.9</span><span class='tag tag-info'>1m帶寬 50.7</span></div><pre class='trade-detail'>進場距 15m MA200  -63.2 pts（15m MA200 27251.9）
+entry 27188.75
+stop  27166.47  (−22.3 pts, MA200−10；浮盈+60改保本）
+target 27288.75  (+100)
+exit  27166.47  stop
+破底 27091.50 / 2h低 27105.50
+MA5 27211.7 > MA10 27195.1 > MA20 27185.3 > MA30 27171.5 > MA60 27160.9
+MA200 27176.5  先前連21根在下
+15m MA200 27251.9  進場距 -63.2 pts
+5m MA5–30 帶寬 23.8 · 5m 全均 88.9 · 1m MA5–60 帶寬 50.7</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t27_1118_1558.png' alt='#27 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t27_1118_1558_5m.png' alt='#27 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t27_1118_1558_15m.png' alt='#27 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t27_1118_1558_1h.png' alt='#27 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#28</span><span class='trade-time'>2026-11-18 22:48 → 11-18 23:35</span></div><div class='card-pnl pnl-flat'>+0.0 pts</div></header><div class='tags'><span class='tag tag-trail'>trail</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 27.4</span><span class='tag tag-info'>距15mMA200 +212.5</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 35.2</span><span class='tag tag-info'>5m全均 153.2</span><span class='tag tag-info'>1m帶寬 64.8</span></div><pre class='trade-detail'>進場距 15m MA200  +212.5 pts（15m MA200 27260.5）
+entry 27473.00
+stop  27435.59  (−37.4 pts, MA200−10；浮盈+60改保本）
+target 27573.00  (+100)
+exit  27473.00  trail
+破底 27318.00 / 2h低 27322.00
+MA5 27454.3 > MA10 27433.6 > MA20 27415.1 > MA30 27393.4 > MA60 27389.5
+MA200 27445.6  先前連58根在下
+15m MA200 27260.5  進場距 +212.5 pts
+5m MA5–30 帶寬 35.2 · 5m 全均 153.2 · 1m MA5–60 帶寬 64.8</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t28_1118_2248.png' alt='#28 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t28_1118_2248_5m.png' alt='#28 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t28_1118_2248_15m.png' alt='#28 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t28_1118_2248_1h.png' alt='#28 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#29</span><span class='trade-time'>2026-11-19 08:07 → 11-19 08:16</span></div><div class='card-pnl pnl-loss'>-35.4 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 25.4</span><span class='tag tag-info'>距15mMA200 +462.5</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 27.1</span><span class='tag tag-info'>5m全均 251.7</span><span class='tag tag-info'>1m帶寬 19.5</span></div><pre class='trade-detail'>進場距 15m MA200  +462.5 pts（15m MA200 27319.8）
+entry 27782.25
+stop  27746.86  (−35.4 pts, MA200−10；浮盈+60改保本）
+target 27882.25  (+100)
+exit  27746.86  stop
+破底 27724.50 / 2h低 27727.25
+MA5 27763.5 > MA10 27754.9 > MA20 27748.0 > MA30 27744.3 > MA60 27744.0
+MA200 27756.9  先前連16根在下
+15m MA200 27319.8  進場距 +462.5 pts
+5m MA5–30 帶寬 27.1 · 5m 全均 251.7 · 1m MA5–60 帶寬 19.5</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t29_1119_0807.png' alt='#29 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t29_1119_0807_5m.png' alt='#29 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t29_1119_0807_15m.png' alt='#29 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t29_1119_0807_1h.png' alt='#29 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#30</span><span class='trade-time'>2026-11-19 19:23 → 11-19 19:25</span></div><div class='card-pnl pnl-loss'>-12.3 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 2.3</span><span class='tag tag-info'>距15mMA200 -731.4</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 33.2</span><span class='tag tag-info'>5m全均 756.5</span><span class='tag tag-info'>1m帶寬 43.1</span></div><pre class='trade-detail'>進場距 15m MA200  -731.4 pts（15m MA200 27278.4）
+entry 26547.00
+stop  26534.67  (−12.3 pts, MA200−10；浮盈+60改保本）
+target 26647.00  (+100)
+exit  26534.67  stop
+破底 26428.25 / 2h低 26436.00
+MA5 26551.9 > MA10 26549.5 > MA20 26545.7 > MA30 26539.2 > MA60 26508.8
+MA200 26544.7  先前連41根在下
+15m MA200 27278.4  進場距 -731.4 pts
+5m MA5–30 帶寬 33.2 · 5m 全均 756.5 · 1m MA5–60 帶寬 43.1</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t30_1119_1923.png' alt='#30 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t30_1119_1923_5m.png' alt='#30 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t30_1119_1923_15m.png' alt='#30 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t30_1119_1923_1h.png' alt='#30 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#31</span><span class='trade-time'>2026-11-20 13:57 → 11-20 13:58</span></div><div class='card-pnl pnl-loss'>-20.6 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 10.6</span><span class='tag tag-info'>距15mMA200 -1196.0</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 26.6</span><span class='tag tag-info'>5m全均 579.9</span><span class='tag tag-info'>1m帶寬 109.9</span></div><pre class='trade-detail'>進場距 15m MA200  -1196.0 pts（15m MA200 26882.2）
+entry 25686.25
+stop  25665.66  (−20.6 pts, MA200−10；浮盈+60改保本）
+target 25786.25  (+100)
+exit  25665.66  stop
+破底 25493.25 / 2h低 25511.75
+MA5 25695.3 > MA10 25631.9 > MA20 25599.9 > MA30 25595.9 > MA60 25585.4
+MA200 25675.7  先前連58根在下
+15m MA200 26882.2  進場距 -1196.0 pts
+5m MA5–30 帶寬 26.6 · 5m 全均 579.9 · 1m MA5–60 帶寬 109.9</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t31_1120_1357.png' alt='#31 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t31_1120_1357_5m.png' alt='#31 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t31_1120_1357_15m.png' alt='#31 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t31_1120_1357_1h.png' alt='#31 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#32</span><span class='trade-time'>2026-11-23 02:28 → 11-23 02:33</span></div><div class='card-pnl pnl-loss'>-19.2 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 9.2</span><span class='tag tag-info'>距15mMA200 -642.2</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 23.4</span><span class='tag tag-info'>5m全均 126.1</span><span class='tag tag-info'>1m帶寬 29.5</span></div><pre class='trade-detail'>進場距 15m MA200  -642.2 pts（15m MA200 26516.9）
+entry 25874.75
+stop  25855.56  (−19.2 pts, MA200−10；浮盈+60改保本）
+target 25974.75  (+100)
+exit  25855.56  stop
+破底 25825.00 / 2h低 25825.25
+MA5 25873.8 > MA10 25866.2 > MA20 25859.8 > MA30 25851.0 > MA60 25844.2
+MA200 25865.6  先前連48根在下
+15m MA200 26516.9  進場距 -642.2 pts
+5m MA5–30 帶寬 23.4 · 5m 全均 126.1 · 1m MA5–60 帶寬 29.5</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t32_1123_0228.png' alt='#32 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t32_1123_0228_5m.png' alt='#32 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t32_1123_0228_15m.png' alt='#32 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t32_1123_0228_1h.png' alt='#32 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#33</span><span class='trade-time'>2026-11-23 08:13 → 11-23 08:30</span></div><div class='card-pnl pnl-loss'>-37.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 26.2</span><span class='tag tag-info'>距15mMA200 -332.6</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 65.9</span><span class='tag tag-info'>5m全均 192.4</span><span class='tag tag-info'>1m帶寬 82.8</span></div><pre class='trade-detail'>進場距 15m MA200  -332.6 pts（15m MA200 26330.6）
+entry 25998.00
+stop  25961.76  (−36.2 pts, MA200−10；浮盈+60改保本）
+target 26098.00  (+100)
+exit  25961.00  stop
+破底 25933.50 / 2h低 25954.00
+MA5 25982.8 > MA10 25973.5 > MA20 25941.0 > MA30 25912.4 > MA60 25900.0
+MA200 25971.8  先前連54根在下
+15m MA200 26330.6  進場距 -332.6 pts
+5m MA5–30 帶寬 65.9 · 5m 全均 192.4 · 1m MA5–60 帶寬 82.8</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t33_1123_0813.png' alt='#33 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t33_1123_0813_5m.png' alt='#33 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t33_1123_0813_15m.png' alt='#33 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t33_1123_0813_1h.png' alt='#33 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#34</span><span class='trade-time'>2026-11-23 19:25 → 11-23 19:35</span></div><div class='card-pnl pnl-loss'>-19.6 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 9.6</span><span class='tag tag-info'>距15mMA200 +616.0</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 38.2</span><span class='tag tag-info'>5m全均 349.2</span><span class='tag tag-info'>1m帶寬 62.8</span></div><pre class='trade-detail'>進場距 15m MA200  +616.0 pts（15m MA200 26196.7）
+entry 26812.75
+stop  26793.14  (−19.6 pts, MA200−10；浮盈+60改保本）
+target 26912.75  (+100)
+exit  26793.14  stop
+破底 26751.50 / 2h低 26754.00
+MA5 26809.8 > MA10 26800.2 > MA20 26780.4 > MA30 26771.4 > MA60 26747.0
+MA200 26803.1  先前連58根在下
+15m MA200 26196.7  進場距 +616.0 pts
+5m MA5–30 帶寬 38.2 · 5m 全均 349.2 · 1m MA5–60 帶寬 62.8</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t34_1123_1925.png' alt='#34 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t34_1123_1925_5m.png' alt='#34 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t34_1123_1925_15m.png' alt='#34 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t34_1123_1925_1h.png' alt='#34 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#35</span><span class='trade-time'>2026-11-23 23:01 → 11-23 23:06</span></div><div class='card-pnl pnl-loss'>-17.4 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 7.4</span><span class='tag tag-info'>距15mMA200 +630.6</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 31.2</span><span class='tag tag-info'>5m全均 181.7</span><span class='tag tag-info'>1m帶寬 52.9</span></div><pre class='trade-detail'>進場距 15m MA200  +630.6 pts（15m MA200 26216.7）
+entry 26847.25
+stop  26829.84  (−17.4 pts, MA200−10；浮盈+60改保本）
+target 26947.25  (+100)
+exit  26829.84  stop
+破底 26723.00 / 2h低 26726.50
+MA5 26839.0 > MA10 26828.6 > MA20 26826.9 > MA30 26824.9 > MA60 26786.0
+MA200 26839.8  先前連40根在下
+15m MA200 26216.7  進場距 +630.6 pts
+5m MA5–30 帶寬 31.2 · 5m 全均 181.7 · 1m MA5–60 帶寬 52.9</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t35_1123_2301.png' alt='#35 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t35_1123_2301_5m.png' alt='#35 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t35_1123_2301_15m.png' alt='#35 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t35_1123_2301_1h.png' alt='#35 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#36</span><span class='trade-time'>2026-11-24 15:54 → 11-24 15:55</span></div><div class='card-pnl pnl-loss'>-23.5 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 13.5</span><span class='tag tag-info'>距15mMA200 +0.3</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 57.1</span><span class='tag tag-info'>5m全均 267.7</span><span class='tag tag-info'>1m帶寬 115.6</span></div><pre class='trade-detail'>進場距 15m MA200  +0.3 pts（15m MA200 26279.9）
+entry 26280.25
+stop  26256.78  (−23.5 pts, MA200−10；浮盈+60改保本）
+target 26380.25  (+100)
+exit  26256.78  stop
+破底 26206.00 / 2h低 26210.25
+MA5 26305.9 > MA10 26269.2 > MA20 26217.0 > MA30 26201.3 > MA60 26190.3
+MA200 26266.8  先前連56根在下
+15m MA200 26279.9  進場距 +0.3 pts
+5m MA5–30 帶寬 57.1 · 5m 全均 267.7 · 1m MA5–60 帶寬 115.6</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t36_1124_1554.png' alt='#36 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t36_1124_1554_5m.png' alt='#36 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t36_1124_1554_15m.png' alt='#36 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t36_1124_1554_1h.png' alt='#36 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#37</span><span class='trade-time'>2026-11-24 20:28 → 11-24 20:29</span></div><div class='card-pnl pnl-loss'>-32.7 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 22.7</span><span class='tag tag-info'>距15mMA200 -97.0</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 30.8</span><span class='tag tag-info'>5m全均 151.9</span><span class='tag tag-info'>1m帶寬 46.8</span></div><pre class='trade-detail'>進場距 15m MA200  -97.0 pts（15m MA200 26332.2）
+entry 26235.25
+stop  26202.58  (−32.7 pts, MA200−10；浮盈+60改保本）
+target 26335.25  (+100)
+exit  26202.58  stop
+破底 26091.25 / 2h低 26092.00
+MA5 26219.8 > MA10 26205.3 > MA20 26197.1 > MA30 26176.8 > MA60 26173.0
+MA200 26212.6  先前連46根在下
+15m MA200 26332.2  進場距 -97.0 pts
+5m MA5–30 帶寬 30.8 · 5m 全均 151.9 · 1m MA5–60 帶寬 46.8</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t37_1124_2028.png' alt='#37 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t37_1124_2028_5m.png' alt='#37 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t37_1124_2028_15m.png' alt='#37 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t37_1124_2028_1h.png' alt='#37 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#38</span><span class='trade-time'>2026-11-30 05:37 → 11-30 06:11</span></div><div class='card-pnl pnl-loss'>-13.7 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 3.7</span><span class='tag tag-info'>距15mMA200 +808.5</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 29.0</span><span class='tag tag-info'>5m全均 212.0</span><span class='tag tag-info'>1m帶寬 45.8</span></div><pre class='trade-detail'>進場距 15m MA200  +808.5 pts（15m MA200 26241.5）
+entry 27050.00
+stop  27036.30  (−13.7 pts, MA200−10；浮盈+60改保本）
+target 27150.00  (+100)
+exit  27036.30  stop
+破底 26971.25 / 2h低 26976.00
+MA5 27050.1 > MA10 27040.5 > MA20 27032.6 > MA30 27020.4 > MA60 27004.3
+MA200 27046.3  先前連56根在下
+15m MA200 26241.5  進場距 +808.5 pts
+5m MA5–30 帶寬 29.0 · 5m 全均 212.0 · 1m MA5–60 帶寬 45.8</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t38_1130_0537.png' alt='#38 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t38_1130_0537_5m.png' alt='#38 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t38_1130_0537_15m.png' alt='#38 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t38_1130_0537_1h.png' alt='#38 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#39</span><span class='trade-time'>2026-11-30 09:29 → 11-30 09:30</span></div><div class='card-pnl pnl-loss'>-25.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 15.0</span><span class='tag tag-info'>距15mMA200 +700.0</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 44.4</span><span class='tag tag-info'>5m全均 71.1</span><span class='tag tag-info'>1m帶寬 42.2</span></div><pre class='trade-detail'>進場距 15m MA200  +700.0 pts（15m MA200 26297.0）
+entry 26997.00
+stop  26972.03  (−25.0 pts, MA200−10；浮盈+60改保本）
+target 27097.00  (+100)
+exit  26972.03  stop
+破底 26870.25 / 2h低 26895.25
+MA5 26972.8 > MA10 26957.8 > MA20 26941.5 > MA30 26931.7 > MA60 26930.6
+MA200 26982.0  先前連58根在下
+15m MA200 26297.0  進場距 +700.0 pts
+5m MA5–30 帶寬 44.4 · 5m 全均 71.1 · 1m MA5–60 帶寬 42.2</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t39_1130_0929.png' alt='#39 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t39_1130_0929_5m.png' alt='#39 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t39_1130_0929_15m.png' alt='#39 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t39_1130_0929_1h.png' alt='#39 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#40</span><span class='trade-time'>2026-11-30 15:41 → 11-30 15:49</span></div><div class='card-pnl pnl-loss'>-26.2 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 16.2</span><span class='tag tag-info'>距15mMA200 +742.6</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 18.5</span><span class='tag tag-info'>5m全均 82.3</span><span class='tag tag-info'>1m帶寬 26.2</span></div><pre class='trade-detail'>進場距 15m MA200  +742.6 pts（15m MA200 26412.4）
+entry 27155.00
+stop  27128.75  (−26.2 pts, MA200−10；浮盈+60改保本）
+target 27255.00  (+100)
+exit  27128.75  stop
+破底 27081.75 / 2h低 27088.25
+MA5 27144.4 > MA10 27143.3 > MA20 27131.4 > MA30 27119.7 > MA60 27118.2
+MA200 27138.8  先前連29根在下
+15m MA200 26412.4  進場距 +742.6 pts
+5m MA5–30 帶寬 18.5 · 5m 全均 82.3 · 1m MA5–60 帶寬 26.2</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t40_1130_1541.png' alt='#40 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t40_1130_1541_5m.png' alt='#40 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t40_1130_1541_15m.png' alt='#40 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t40_1130_1541_1h.png' alt='#40 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#41</span><span class='trade-time'>2026-12-02 03:13 → 12-02 03:38</span></div><div class='card-pnl pnl-loss'>-38.3 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 28.3</span><span class='tag tag-info'>距15mMA200 +110.1</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 27.3</span><span class='tag tag-info'>5m全均 137.6</span><span class='tag tag-info'>1m帶寬 67.8</span></div><pre class='trade-detail'>進場距 15m MA200  +110.1 pts（15m MA200 27220.4）
+entry 27330.50
+stop  27292.17  (−38.3 pts, MA200−10；浮盈+60改保本）
+target 27430.50  (+100)
+exit  27292.17  stop
+破底 27240.75 / 2h低 27249.75
+MA5 27347.3 > MA10 27343.2 > MA20 27321.5 > MA30 27304.7 > MA60 27279.5
+MA200 27302.2  先前連47根在下
+15m MA200 27220.4  進場距 +110.1 pts
+5m MA5–30 帶寬 27.3 · 5m 全均 137.6 · 1m MA5–60 帶寬 67.8</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t41_1202_0313.png' alt='#41 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t41_1202_0313_5m.png' alt='#41 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t41_1202_0313_15m.png' alt='#41 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t41_1202_0313_1h.png' alt='#41 1h' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#42</span><span class='trade-time'>2026-12-02 06:06 → 12-02 06:14</span></div><div class='card-pnl pnl-loss'>-14.1 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>5m 對照</span><span class='tag tag-info'>15m 對照</span><span class='tag tag-info'>1h 對照</span><span class='tag tag-info'>距MA200 4.1</span><span class='tag tag-info'>距15mMA200 +66.3</span><span class='tag tag-info'>停損 MA200−10</span><span class='tag tag-info'>收&gt;MA60</span><span class='tag tag-info'>5m帶寬 8.7</span><span class='tag tag-info'>5m全均 129.7</span><span class='tag tag-info'>1m帶寬 21.3</span></div><pre class='trade-detail'>進場距 15m MA200  +66.3 pts（15m MA200 27232.5）
+entry 27298.75
+stop  27284.64  (−14.1 pts, MA200−10；浮盈+60改保本）
+target 27398.75  (+100)
+exit  27284.64  stop
+破底 27255.50 / 2h低 27261.00
+MA5 27299.0 > MA10 27291.7 > MA20 27285.6 > MA30 27285.1 > MA60 27277.7
+MA200 27294.6  先前連23根在下
+15m MA200 27232.5  進場距 +66.3 pts
+5m MA5–30 帶寬 8.7 · 5m 全均 129.7 · 1m MA5–60 帶寬 21.3</pre><div class='mini-chart'><div class='chart-label'>1m · 量 · MACD</div><img src='img/t42_1202_0606.png' alt='#42 1m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>5m 對照 · 量 · MACD</div><img src='img/t42_1202_0606_5m.png' alt='#42 5m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>15m 對照 · 量 · MACD</div><img src='img/t42_1202_0606_15m.png' alt='#42 15m' style='width:100%;display:block;border-radius:10px'/></div><div class='mini-chart'><div class='chart-label'>1h 對照 · 量 · MACD</div><img src='img/t42_1202_0606_1h.png' alt='#42 1h' style='width:100%;display:block;border-radius:10px'/></div></article>
+</div>
+</body></html>
