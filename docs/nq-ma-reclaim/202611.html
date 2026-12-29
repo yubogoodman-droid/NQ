@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<title>NQ=F 破底翻 MA Reclaim</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Noto Sans TC",sans-serif}
+.page{max-width:560px;margin:0 auto;padding:14px 12px 32px}
+h1{font-size:18px;margin:0 0 6px}
+.muted{color:#8b949e;font-size:13px;line-height:1.5}
+.summary{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin-bottom:14px}
+.cards{display:flex;gap:10px;flex-wrap:wrap;margin:12px 0}
+.card{background:#0d1117;padding:10px 12px;border-radius:10px;min-width:96px;border:1px solid #21262d}
+.card b{display:block;font-size:20px;margin-top:4px}
+.equity{margin:10px 0 4px}
+.trade-card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 14px 10px;margin-bottom:14px;overflow:hidden}
+.card-header{display:flex;justify-content:space-between;gap:10px;margin-bottom:8px}
+.trade-no{font-size:15px;font-weight:700}
+.trade-time{font-size:12px;color:#8b949e}
+.card-pnl{font-size:16px;font-weight:700;white-space:nowrap}
+.pnl-win{color:#00c805} .pnl-loss{color:#ff5252} .pnl-flat{color:#8b949e}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.tag{font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;border:1px solid transparent}
+.tag-tp{background:rgba(0,200,5,0.15);color:#3ddc68;border-color:rgba(0,200,5,0.35)}
+.tag-sl{background:rgba(255,82,82,0.15);color:#ff7b72;border-color:rgba(255,82,82,0.35)}
+.tag-time{background:rgba(255,193,7,0.12);color:#f0c14b;border-color:rgba(255,193,7,0.3)}
+.tag-info{background:rgba(88,166,255,0.12);color:#79c0ff;border-color:rgba(88,166,255,0.28)}
+.trade-detail{margin:0 0 10px;padding:10px 12px;background:#0d1117;border-radius:10px;border:1px solid #21262d;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;line-height:1.55;color:#c9d1d9;white-space:pre-wrap}
+.mini-chart{margin:0 -6px -4px;border-radius:10px;overflow:hidden}
+.empty{text-align:center;color:#8b949e;padding:40px 16px;background:#161b22;border-radius:14px;border:1px solid #30363d}
+</style></head><body>
+<div class="page">
+<section class="summary">
+<h1>NQ=F 破底翻 MA Reclaim</h1>
+<p class="muted">2026-11-03 → 2026-12-02 台北 · 2026-11-02 20:00 → 2026-12-02 16:59 ET · bars=27757</p>
+<p class="muted">只回測、不下單。進場落在台北 2026-11-03 00:00 至 2026-12-02 24:00。Yahoo 1m 實際 2026-11-03 09:00 → 2026-12-03 05:59（台北）。筆數 24，勝率 20.8%，總點數 -633.6，總 R -6.75，平均 -26.4 點 / -0.28R，最大單筆虧損 -127.0，最大回撤 671.3 點 / 7.22R。圖上綠三角是進場、叉是出場，時間軸是美東。</p>
+<div class="cards">
+<div class="card">筆數<b>24</b></div>
+<div class="card">勝率<b>20.8%</b></div>
+<div class="card">總點數<b class="pnl-loss">-633.6</b></div>
+<div class="card">勝/負<b>5/19</b></div>
+</div>
+<p class="muted">QA 19筆 -552.9 · QB 5筆 -80.7</p>
+<p class='muted'>漏斗：破底 1350 → 深度夠 557 → 收復+排列 409 → 進場 24（hug 7 · MA60 51 · 9點檔 0 · 量能 5 · 風險 153 · 寬停損 4）</p>
+<div class="equity"><svg viewBox="0 0 720 180" width="100%" style="background:#0f172a;border-radius:8px"><line x1="0" y1="20.9" x2="720" y2="20.9" stroke="#334155" stroke-dasharray="4 4"/><polyline fill="none" stroke="#dc2626" stroke-width="2" points="0.0,20.9 30.0,17.4 60.0,33.6 90.0,34.7 120.0,48.1 150.0,48.1 180.0,48.1 210.0,48.1 240.0,66.3 270.0,86.9 300.0,93.4 330.0,97.8 360.0,125.2 390.0,118.1 420.0,136.9 450.0,136.9 480.0,143.5 510.0,143.5 540.0,161.0 570.0,151.5 600.0,146.8 630.0,146.8 660.0,158.2 690.0,162.6 720.0,157.9"/></svg></div>
+</section>
+<article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#1 · QA</span><span class='trade-time'>2026-11-04 08:09 → 11-04 09:11</span></div><div class='card-pnl pnl-win'>+16.2 pts</div></header><div class='tags'><span class='tag tag-time'>ma20</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 28376.00
+stop  28247.25  (−128.8 pts)
+target 28633.50  (2.0R)
+exit  28392.25  ma20
+破底 28262.25 / 2h低 28275.75
+MA5 28346.5 / MA20 28309.8 / MA60 28374.5 / MA200 28497.4</pre><div class='mini-chart'><img src='img/n01_1104_0809_qa.png' alt='#1 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#2 · QA</span><span class='trade-time'>2026-11-04 15:20 → 11-04 15:55</span></div><div class='card-pnl pnl-loss'>-75.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 28633.25
+stop  28558.25  (−75.0 pts)
+target 28858.25  (3.0R)
+exit  28558.25  stop
+破底 28573.25 / 2h低 28587.25
+MA5 28621.0 / MA20 28601.8 / MA60 28619.6 / MA200 28677.9</pre><div class='mini-chart'><img src='img/n02_1104_1520_qa.png' alt='#2 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#3 · QA</span><span class='trade-time'>2026-11-04 16:02 → 11-04 18:06</span></div><div class='card-pnl pnl-loss'>-5.0 pts</div></header><div class='tags'><span class='tag tag-time'>ma20</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 28600.75
+stop  28507.00  (−93.8 pts)
+target 28882.00  (3.0R)
+exit  28595.75  ma20
+破底 28522.00 / 2h低 28538.75
+MA5 28591.6 / MA20 28566.0 / MA60 28593.3 / MA200 28651.9</pre><div class='mini-chart'><img src='img/n03_1104_1602_qa.png' alt='#3 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#4 · QB</span><span class='trade-time'>2026-11-04 19:18 → 11-04 19:55</span></div><div class='card-pnl pnl-loss'>-61.8 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QB</span></div><pre class='trade-detail'>entry 28541.75
+stop  28480.00  (−61.8 pts)
+target 28727.00  (3.0R)
+exit  28480.00  stop
+破底 28495.00 / 2h低 28507.00
+MA5 28559.5 / MA20 28534.6 / MA60 28554.5 / MA200 28590.7</pre><div class='mini-chart'><img src='img/n04_1104_1918_qb.png' alt='#4 QB' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#5 · QA</span><span class='trade-time'>2026-11-04 23:33 → 11-04 23:55</span></div><div class='card-pnl pnl-flat'>+0.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 28280.75
+stop  28220.00  (−60.8 pts)
+target 28402.25  (2.0R)
+exit  28280.75  stop
+破底 28235.00 / 2h低 28255.50
+MA5 28274.8 / MA20 28259.7 / MA60 28304.8 / MA200 28354.2</pre><div class='mini-chart'><img src='img/n05_1104_2333_qa.png' alt='#5 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#6 · QB</span><span class='trade-time'>2026-11-05 08:03 → 11-05 08:50</span></div><div class='card-pnl pnl-flat'>+0.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QB</span></div><pre class='trade-detail'>entry 28335.00
+stop  28278.50  (−56.5 pts)
+target 28448.00  (2.0R)
+exit  28335.00  stop
+破底 28293.50 / 2h低 28304.00
+MA5 28319.7 / MA20 28317.5 / MA60 28358.9 / MA200 28402.3</pre><div class='mini-chart'><img src='img/n06_1105_0803_qb.png' alt='#6 QB' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#7 · QA</span><span class='trade-time'>2026-11-10 08:28 → 11-10 08:30</span></div><div class='card-pnl pnl-flat'>+0.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 27929.75
+stop  27840.75  (−89.0 pts)
+target 28196.75  (3.0R)
+exit  27929.75  stop
+破底 27855.75 / 2h低 27875.25
+MA5 27916.6 / MA20 27892.7 / MA60 27898.7 / MA200 27923.8</pre><div class='mini-chart'><img src='img/n07_1110_0828_qa.png' alt='#7 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#8 · QA</span><span class='trade-time'>2026-11-16 00:22 → 11-16 00:40</span></div><div class='card-pnl pnl-loss'>-84.5 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 27837.50
+stop  27753.00  (−84.5 pts)
+target 28091.00  (3.0R)
+exit  27753.00  stop
+破底 27768.00 / 2h低 27783.75
+MA5 27827.8 / MA20 27803.7 / MA60 27837.1 / MA200 27908.6</pre><div class='mini-chart'><img src='img/n08_1116_0022_qa.png' alt='#8 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#9 · QA</span><span class='trade-time'>2026-11-16 13:49 → 11-16 14:49</span></div><div class='card-pnl pnl-loss'>-95.2 pts</div></header><div class='tags'><span class='tag tag-time'>ma20</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 27378.25
+stop  27256.75  (−121.5 pts)
+target 27742.75  (3.0R)
+exit  27283.00  ma20
+破底 27271.75 / 2h低 27281.75
+MA5 27341.2 / MA20 27296.1 / MA60 27355.5 / MA200 27456.9</pre><div class='mini-chart'><img src='img/n09_1116_1349_qa.png' alt='#9 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#10 · QA</span><span class='trade-time'>2026-11-16 18:50 → 11-16 19:54</span></div><div class='card-pnl pnl-loss'>-29.8 pts</div></header><div class='tags'><span class='tag tag-time'>ma20</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 27313.25
+stop  27195.50  (−117.8 pts)
+target 27666.50  (3.0R)
+exit  27283.50  ma20
+破底 27210.50 / 2h低 27223.50
+MA5 27287.3 / MA20 27252.1 / MA60 27278.6 / MA200 27292.6</pre><div class='mini-chart'><img src='img/n10_1116_1850_qa.png' alt='#10 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#11 · QB</span><span class='trade-time'>2026-11-19 08:56 → 11-19 09:30</span></div><div class='card-pnl pnl-loss'>-20.2 pts</div></header><div class='tags'><span class='tag tag-time'>preopen_flat</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QB</span></div><pre class='trade-detail'>entry 27701.25
+stop  27626.50  (−74.8 pts)
+target 27850.75  (2.0R)
+exit  27681.00  preopen_flat
+破底 27641.50 / 2h低 27653.25
+MA5 27681.3 / MA20 27668.2 / MA60 27718.8 / MA200 27752.8</pre><div class='mini-chart'><img src='img/n11_1119_0856_qb.png' alt='#11 QB' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#12 · QA</span><span class='trade-time'>2026-11-19 14:22 → 11-19 15:00</span></div><div class='card-pnl pnl-loss'>-127.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 26796.00
+stop  26669.00  (−127.0 pts)
+target 27050.00  (2.0R)
+exit  26669.00  stop
+破底 26684.00 / 2h低 26700.00
+MA5 26758.3 / MA20 26741.2 / MA60 26792.5 / MA200 26961.8</pre><div class='mini-chart'><img src='img/n12_1119_1422_qa.png' alt='#12 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#13 · QA</span><span class='trade-time'>2026-11-19 16:53 → 11-19 18:05</span></div><div class='card-pnl pnl-win'>+32.8 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 26486.50
+stop  26421.00  (−65.5 pts)
+target 26617.50  (2.0R)
+exit  26519.25  stop
+破底 26436.00 / 2h低 26450.00
+MA5 26482.7 / MA20 26469.9 / MA60 26522.5 / MA200 26664.5</pre><div class='mini-chart'><img src='img/n13_1119_1653_qa.png' alt='#13 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#14 · QA</span><span class='trade-time'>2026-11-20 07:53 → 11-20 08:35</span></div><div class='card-pnl pnl-loss'>-86.8 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 26148.50
+stop  26061.75  (−86.8 pts)
+target 26408.75  (3.0R)
+exit  26061.75  stop
+破底 26076.75 / 2h低 26100.00
+MA5 26132.3 / MA20 26115.8 / MA60 26141.2 / MA200 26209.8</pre><div class='mini-chart'><img src='img/n14_1120_0753_qa.png' alt='#14 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#15 · QA</span><span class='trade-time'>2026-11-20 08:47 → 11-20 08:49</span></div><div class='card-pnl pnl-flat'>+0.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 26097.25
+stop  26008.25  (−89.0 pts)
+target 26275.25  (2.0R)
+exit  26097.25  stop
+破底 26023.25 / 2h低 26053.00
+MA5 26066.9 / MA20 26045.7 / MA60 26091.8 / MA200 26177.0</pre><div class='mini-chart'><img src='img/n15_1120_0847_qa.png' alt='#15 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#16 · QA</span><span class='trade-time'>2026-11-20 12:34 → 11-20 13:40</span></div><div class='card-pnl pnl-loss'>-30.5 pts</div></header><div class='tags'><span class='tag tag-time'>ma20</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 25614.75
+stop  25514.25  (−100.5 pts)
+target 25815.75  (2.0R)
+exit  25584.25  ma20
+破底 25529.25 / 2h低 25543.25
+MA5 25611.8 / MA20 25584.0 / MA60 25628.1 / MA200 25938.5</pre><div class='mini-chart'><img src='img/n16_1120_1234_qa.png' alt='#16 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#17 · QA</span><span class='trade-time'>2026-11-20 13:22 → 11-20 14:05</span></div><div class='card-pnl pnl-flat'>+0.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 25599.25
+stop  25478.25  (−121.0 pts)
+target 25962.25  (3.0R)
+exit  25599.25  stop
+破底 25493.25 / 2h低 25511.75
+MA5 25621.3 / MA20 25564.9 / MA60 25570.0 / MA200 25769.6</pre><div class='mini-chart'><img src='img/n17_1120_1322_qa.png' alt='#17 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#18 · QA</span><span class='trade-time'>2026-11-24 05:14 → 11-24 05:40</span></div><div class='card-pnl pnl-loss'>-81.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 26549.25
+stop  26468.25  (−81.0 pts)
+target 26711.25  (2.0R)
+exit  26468.25  stop
+破底 26483.25 / 2h低 26495.00
+MA5 26540.7 / MA20 26512.5 / MA60 26547.6 / MA200 26719.0</pre><div class='mini-chart'><img src='img/n18_1124_0514_qa.png' alt='#18 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#19 · QA</span><span class='trade-time'>2026-11-24 06:30 → 11-24 07:10</span></div><div class='card-pnl pnl-win'>+43.9 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 26339.50
+stop  26251.75  (−87.8 pts)
+target 26515.00  (2.0R)
+exit  26383.38  stop
+破底 26266.75 / 2h低 26282.00
+MA5 26340.6 / MA20 26302.8 / MA60 26355.8 / MA200 26538.7</pre><div class='mini-chart'><img src='img/n19_1124_0630_qa.png' alt='#19 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#20 · QA</span><span class='trade-time'>2026-11-24 15:15 → 11-24 16:15</span></div><div class='card-pnl pnl-win'>+22.0 pts</div></header><div class='tags'><span class='tag tag-time'>ma20</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 26213.75
+stop  26128.00  (−85.8 pts)
+target 26385.25  (2.0R)
+exit  26235.75  ma20
+破底 26143.00 / 2h低 26166.25
+MA5 26209.0 / MA20 26175.2 / MA60 26241.5 / MA200 26273.9</pre><div class='mini-chart'><img src='img/n20_1124_1515_qa.png' alt='#20 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#21 · QA</span><span class='trade-time'>2026-11-24 22:10 → 11-24 22:13</span></div><div class='card-pnl pnl-flat'>+0.0 pts</div></header><div class='tags'><span class='tag tag-sl'>stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 25985.25
+stop  25901.25  (−84.0 pts)
+target 26153.25  (2.0R)
+exit  25985.25  stop
+破底 25916.25 / 2h低 25927.00
+MA5 25965.0 / MA20 25939.0 / MA60 25982.1 / MA200 26100.5</pre><div class='mini-chart'><img src='img/n21_1124_2210_qa.png' alt='#21 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#22 · QA</span><span class='trade-time'>2026-11-25 05:00 → 11-25 06:10</span></div><div class='card-pnl pnl-loss'>-53.0 pts</div></header><div class='tags'><span class='tag tag-time'>ma20</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QA</span></div><pre class='trade-detail'>entry 25671.50
+stop  25577.00  (−94.5 pts)
+target 25860.50  (2.0R)
+exit  25618.50  ma20
+破底 25592.00 / 2h低 25625.75
+MA5 25670.8 / MA20 25634.3 / MA60 25693.2 / MA200 25769.6</pre><div class='mini-chart'><img src='img/n22_1125_0500_qa.png' alt='#22 QA' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#23 · QB</span><span class='trade-time'>2026-11-30 23:35 → 11-30 23:50</span></div><div class='card-pnl pnl-loss'>-20.2 pts</div></header><div class='tags'><span class='tag tag-sl'>ma60_stop</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QB</span></div><pre class='trade-detail'>entry 27190.75
+stop  27110.50  (−80.2 pts)
+target 27431.50  (3.0R)
+exit  27170.56  ma60_stop
+破底 27125.50 / 2h低 27141.25
+MA5 27191.0 / MA20 27162.5 / MA60 27173.7 / MA200 27176.6</pre><div class='mini-chart'><img src='img/n23_1130_2335_qb.png' alt='#23 QB' style='width:100%;display:block;border-radius:10px'/></div></article><article class='trade-card'><header class='card-header'><div class='card-title'><span class='trade-no'>#24 · QB</span><span class='trade-time'>2026-12-01 22:49 → 12-01 23:50</span></div><div class='card-pnl pnl-win'>+21.5 pts</div></header><div class='tags'><span class='tag tag-time'>ma20</span><span class='tag tag-info'>1m</span><span class='tag tag-info'>QB</span></div><pre class='trade-detail'>entry 27322.75
+stop  27260.00  (−62.8 pts)
+target 27448.25  (2.0R)
+exit  27344.25  ma20
+破底 27275.00 / 2h低 27297.75
+MA5 27313.2 / MA20 27305.7 / MA60 27328.5 / MA200 27426.2</pre><div class='mini-chart'><img src='img/n24_1201_2249_qb.png' alt='#24 QB' style='width:100%;display:block;border-radius:10px'/></div></article>
+
+</div>
+</body></html>

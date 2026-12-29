@@ -25,7 +25,8 @@
 ## NQ 一分 K 破底翻 MA Reclaim
 
 1 分鐘圖：跌破近 2 小時低點後，15 根內收復 MA20/MA30，且 MA5>MA10>MA20，做多 NQ。  
-停損在破底低點下方；目標 2R（MA20 上彎時 3R）。品質看 1m MA5 / 1m MA60 / 5m MA60 斜率。
+停損在破底低點下方；目標 2R（MA20 上彎時 3R）。品質看 1m MA5 / 1m MA60 / 5m MA60 斜率。  
+預設已放寬：允許美東 09–10，風險上限 130。hug / MA60 特例 / MA20 斜率 −5 仍在。
 
 ```bash
 # 近 8 天 / 近一個月回測 + 手機版 HTML（每筆一張圖）
@@ -38,9 +39,38 @@ python3 examples/nq_ma_reclaim.py alert --dry-run --once
 python3 examples/nq_ma_reclaim.py alert
 ```
 
-近一個月 Yahoo 1m（2026-07-24 → 08-21）：**嚴格 8 筆、勝率 62.5%、約 +614 點**。  
-漏斗：破底 1197 → 深度≥10點 293 → 收復+排列後還被 hug/MA60/9–10點/風險擋掉，只剩 8。  
-關掉 hug／MA60 特例後（核心）變成 **25 筆、+815 點**，但會多出幾筆 −50 停損（含原本要擋的 08-11 12:39）。
+BingX TQQQ 永續 `NCSKTQQQ2USD-USDT`，台北 2026-09-03 → 12-02，1 分 K 全程有資料。NQ 點數 ÷ 27000 再 ×3，乘中位價 69.43 換成 USDT 距離。**63 筆、勝率 36.5%、−5.33% / −3.29R**。只回測、不下單。
+
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-30d-ablation-2484/docs/nq-ma-reclaim/tqqq-202609-view.html
+
+台北 2026-09-03 → 12-02，同一套 1 分規則。Yahoo 1 分蓋不到整段：實際是 9/3–10/20 的連續 NQ 1 分，加上 11/3 09:00–12/2 那 24 筆。中間 10/21 08:00–11/3 09:00 沒有 1 分 K。能算的 **53 筆、勝率 28.3%、−951 點 / −7.74R**。只回測、不下單。
+
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-30d-ablation-2484/docs/nq-ma-reclaim/202609-view.html
+
+台北 2026-11-03 → 12-02（Yahoo 1m 實際從 11-03 09:00 起）：**24 筆、勝率 20.8%、−634 點 / −6.75R**。只回測、不下單。規則沒改。
+
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-30d-ablation-2484/docs/nq-ma-reclaim/202611-view.html
+
+近一週 Yahoo 1m（2026-09-11 → 09-18）：**預設 3 筆、勝率 0%、−52.8 點**。  
+三筆都是 60 根後 MA20 時間出場：09-15 04:24 QB −44.8、09-15 11:05 QA −4.2、09-18 10:27 QB −3.8。規則沒改。
+
+近一個月（2026-07-29 → 08-28）當時是 9 筆、77.8%、約 +670。
+
+同一窗口改五分 K：**沒料**。根數照搬 4 筆 25% −211；時間對齊 15 分收復 0 筆。預設仍 1m。
+
+```bash
+python3 examples/nq_ma_reclaim.py backtest --period 7d --pages
+python3 examples/nq_ma_reclaim.py backtest --period 30d --pages
+python3 examples/nq_ma_reclaim.py backtest --period 30d --strict --pages
+python3 examples/research_nq_5m.py --period 30d --pages
+```
+
+預設圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-30d-ablation-2484/docs/nq-ma-reclaim/view.html
+
+五分 K 對照：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-30d-ablation-2484/docs/nq-ma-reclaim/m5-view.html
+
+07-16 23:20 那張原規則抓不到（破底在 22:15，15 分鐘窗內沒收復；22:55 只再破 1 點）：  
+https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-30d-ablation-2484/docs/nq-ma-reclaim/jul16-view.html
 
 外網（合併後）：https://yubogoodman-droid.github.io/NQ/nq-ma-reclaim/  
 現在先看圖：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/cursor/nq-1m-ma-reclaim-2484/docs/nq-ma-reclaim/view.html
