@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1"/>
+<title>幣安 15m 黏帶突破 · 2026-09-03 00:00～2026-12-02 回測</title>
+<style>
+body{margin:0;background:#0b0e11;color:#e6edf3;font-family:-apple-system,"Noto Sans TC",sans-serif}
+.page{max-width:980px;margin:0 auto;padding:16px 14px 48px}
+h1{font-size:20px;margin:0 0 8px} h2{font-size:16px;color:#79c0ff;margin:22px 0 8px}
+.muted{color:#8b949e;font-size:13px;line-height:1.65}
+.card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:14px 16px;margin:12px 0}
+.cards{display:flex;gap:8px;flex-wrap:wrap}
+.cards div{background:#0d1117;border:1px solid #21262d;border-radius:10px;padding:8px 12px;min-width:120px;flex:1}
+.cards span{display:block;color:#8b949e;font-size:12px} .cards b{font-size:18px}
+ol{color:#c9d1d9;font-size:13px;line-height:1.7} code{background:#0d1117;padding:1px 4px;border-radius:4px}
+table{width:100%;border-collapse:collapse;font-size:12px;background:#0d1117}
+th,td{padding:7px 8px;border-bottom:1px solid #21262d;text-align:left;white-space:nowrap}
+th{color:#8b949e;background:#161b22}
+.trade-card{background:#161b22;border:1px solid #30363d;border-radius:14px;padding:12px;margin:12px 0}
+.card-header{display:flex;justify-content:space-between;gap:12px}
+.trade-no{font-weight:700} .trade-time{display:block;color:#8b949e;font-size:12px;margin-top:3px}
+.trade-detail{background:#0d1117;border:1px solid #21262d;border-radius:8px;padding:8px 10px;font-size:12px;white-space:pre-wrap}
+img{width:100%;border-radius:10px;display:block;margin-top:8px;background:#fff}
+.pnl-win{color:#00c805} .pnl-loss{color:#ff5252} .pnl-flat{color:#8b949e}
+.note{color:#f0c14b;font-size:12px}
+</style></head><body><div class="page">
+<h1>幣安 15m「底部七線黏帶 · 倍量穿 MA200」區間回測</h1>
+<p class="muted">只讀幣安 USDⓈ-M 永續 K 線，沒有下單、沒有推播。進場窗口 2026-09-03 00:00～2026-12-02 23:59（台北時間）。資料實際收到最後一根已收盤 15m：2026-12-03 22:00。產出 2026-12-03 22:25。</p>
+<p class="muted">232 檔裡有 3 檔在窗口開始後才上市（哈基米USDT 09-06、PONSUSDT 09-06、CTUSDT 10-01），MARSCOINUSDT 從 09-01 才有 K 線。這四檔都沒有進場。其餘標的從 2026-08-17 22:30 起都有資料。RLCUSDT 目前 24h 成交額約 397 萬 USDT，低於 500 萬門檻，不在池內；它在 10-05 仍會觸發一筆 +102.00%，這次依規則沒有計入。</p>
+<div class="cards">
+<div><span>交易筆數</span><b>9</b></div>
+<div><span>勝率</span><b>44.4%（4勝5敗）</b></div>
+<div><span>總報酬 / 總 R</span><b class="pnl-win">+96.32% / +15.52R</b></div>
+<div><span>平均每筆</span><b>+10.70% / +1.72R</b></div>
+<div><span>最大單筆虧損</span><b class="pnl-loss">-6.82%</b></div>
+<div><span>最大回撤</span><b class="pnl-loss">-22.37 個百分點</b></div>
+</div>
+<p class="note">總報酬是每筆獨立 1 倍本金的損益加總，可同時抱多檔。最大回撤是依出場時間把這些損益累加後的峰谷落差。若同一時間只留一筆，這段會執行 7 筆、加總 +106.41%、回撤 -12.28 個百分點。</p>
+
+<h2>1. 觸發規則</h2>
+<div class="card"><ol>
+<li><b>時間框架</b>：幣安 USDⓈ-M 永續 15 分鐘。這不是台股，24 小時都算，不套用 09:00–13:30。</li>
+<li><b>標的</b>：狀態 TRADING 的 USDT <code>PERPETUAL</code>，24h 成交額 ≥ 5M USDT，並保留 ESPORTSUSDT。排除 <code>TRADIFI_PERPETUAL</code>。本次池內 232 檔，成功讀到 232 檔。</li>
+<li><b>第一拍</b>：突破前至少 35 根收在 MA200 下；前 8 根內 MA7/14/25/30/60/99/120 帶寬 ≤ 1.80%，MA60/99/120 帶寬 ≤ 1.20%；MA60 近 16 根斜率 ≥ 0%，MA200 斜率 ≥ -0.60%；MA200 與長均簇空間 0.40%～3.20%；前 12 根至少 8 根在 MA60 上；至少連 2 紅、近 4 根漲幅 ≥ 1.80%；當根從 MA200 下收上，漲幅 ≥ 0.80%、實體 ≥ 55%、上影 ≤ 24%、離 MA200 0.10%～3.50%、量 ≥ 20 根均量 × 2 且 ≥ 前 12 根最大量 × 1.25。MA7 &gt; MA14 &gt; MA25，MA7 穿出長均簇頂，MA25 可以還在簇內。</li>
+<li><b>進場</b>：只在第二拍進場。突破後 1～3 根內，收盤仍在 MA200 上、確認棒收紅且收盤高於突破收盤、上影 ≤ 30%、離 MA200 ≥ 2.20%、量 ≥ 2 倍 20 根均量，並站上 15m MA240（1H MA60）。以該根收盤價做多。</li>
+<li><b>停損</b>：進場當下掛在 <code>min(長均簇下緣, 突破當根含前 3 根最低價)</code>。之後若最低價碰到停損，成交在 <code>min(該根開盤, 停損價)</code>。</li>
+<li><b>停利</b>：最高價先到進場價 + 1.2R 後，停損上移到進場價；之後 15m 收盤跌破 MA99 就出場。</li>
+<li><b>時間出場</b>：最長 288 根（72 小時），以當時收盤出場。資料截止時還沒碰到停損、均線或 72 小時的單，用最後一根已收盤價結算，並標成尚未出場。</li>
+</ol></div>
+
+<h2>2. 逐筆交易</h2>
+<p class="muted">每筆都是做多。R 用該筆進場到初始停損的距離。</p>
+<div style="overflow-x:auto"><table><thead><tr>
+<th>#</th><th>標的</th><th>方向</th><th>進場時間</th><th>進場價</th><th>出場時間</th><th>出場價</th><th>損益</th><th>R</th><th>出場原因</th>
+</tr></thead><tbody><tr><td>1</td><td><a href='#t-1'>APTUSDT</a></td><td>做多</td><td>2026-09-05 14:00</td><td>0.6108</td><td>2026-09-08 10:30</td><td>0.6332</td><td class='pnl-win'>+3.67%</td><td class='pnl-win'>+0.79R</td><td>收盤跌破 MA99</td></tr><tr><td>2</td><td><a href='#t-2'>PARTIUSDT</a></td><td>做多</td><td>2026-09-17 15:15</td><td>0.0225</td><td>2026-09-20 05:00</td><td>0.02443</td><td class='pnl-win'>+8.58%</td><td class='pnl-win'>+1.57R</td><td>收盤跌破 MA99</td></tr><tr><td>3</td><td><a href='#t-3'>CYBERUSDT</a></td><td>做多</td><td>2026-10-08 17:30</td><td>0.3304</td><td>2026-10-08 23:15</td><td>0.31235152</td><td class='pnl-loss'>-5.46%</td><td class='pnl-loss'>-1.00R</td><td>觸價停損</td></tr><tr><td>4</td><td><a href='#t-4'>MANTAUSDT</a></td><td>做多</td><td>2026-10-08 22:30</td><td>0.06793</td><td>2026-10-08 23:15</td><td>0.06447</td><td class='pnl-loss'>-5.09%</td><td class='pnl-loss'>-1.00R</td><td>觸價停損</td></tr><tr><td>5</td><td><a href='#t-5'>IDUSDT</a></td><td>做多</td><td>2026-10-23 14:30</td><td>0.0338</td><td>2026-10-24 04:15</td><td>0.031494167</td><td class='pnl-loss'>-6.82%</td><td class='pnl-loss'>-1.00R</td><td>觸價停損</td></tr><tr><td>6</td><td><a href='#t-6'>PORTALUSDT</a></td><td>做多</td><td>2026-10-23 19:30</td><td>0.01482</td><td>2026-10-24 06:45</td><td>0.01408</td><td class='pnl-loss'>-4.99%</td><td class='pnl-loss'>-1.00R</td><td>觸價停損</td></tr><tr><td>7</td><td><a href='#t-7'>ESPORTSUSDT</a></td><td>做多</td><td>2026-10-31 17:45</td><td>0.007515</td><td>2026-11-02 11:45</td><td>0.015518</td><td class='pnl-win'>+106.49%</td><td class='pnl-win'>+17.31R</td><td>收盤跌破 MA99</td></tr><tr><td>8</td><td><a href='#t-8'>POLUSDT</a></td><td>做多</td><td>2026-11-03 23:30</td><td>0.09176</td><td>2026-11-05 20:30</td><td>0.09571</td><td class='pnl-win'>+4.30%</td><td class='pnl-win'>+0.85R</td><td>收盤跌破 MA99</td></tr><tr><td>9</td><td><a href='#t-9'>VANAUSDT</a></td><td>做多</td><td>2026-11-23 22:00</td><td>0.5908</td><td>2026-11-24 03:30</td><td>0.565105</td><td class='pnl-loss'>-4.35%</td><td class='pnl-loss'>-1.00R</td><td>觸價停損</td></tr></tbody></table></div>
+<p class="muted">單倉（新訊號若上一筆還沒出場就跳過）實際進出：APTUSDT 2026-09-05 14:00 → 2026-09-08 10:30 +3.67%、PARTIUSDT 2026-09-17 15:15 → 2026-09-20 05:00 +8.58%、CYBERUSDT 2026-10-08 17:30 → 2026-10-08 23:15 -5.46%、IDUSDT 2026-10-23 14:30 → 2026-10-24 04:15 -6.82%、ESPORTSUSDT 2026-10-31 17:45 → 2026-11-02 11:45 +106.49%、POLUSDT 2026-11-03 23:30 → 2026-11-05 20:30 +4.30%、VANAUSDT 2026-11-23 22:00 → 2026-11-24 03:30 -4.35%。跳過：MANTAUSDT 2026-10-08 22:30、PORTALUSDT 2026-10-23 19:30</p>
+
+<h2>3. K 線</h2>
+<p class="muted">綠虛線與 ▲ 是進場，× 是出場，紅色水平點線是初始停損。黑圈是第一拍黏帶突破區。</p>
+<article class='trade-card' id='t-1'><header class='card-header'><div><span class='trade-no'>#1 · APTUSDT · 做多</span><span class='trade-time'>進場 2026-09-05 14:00 → 出場 2026-09-08 10:30（收盤跌破 MA99，持倉 68.5 小時）</span></div><div class='card-pnl pnl-win'>+3.67% · +0.79R</div></header><pre class='trade-detail'>進場 0.6108    出場 0.6332    停損 0.58227333（風險 4.67%）
+第一拍突破 2026-09-05 13:45 @ 0.6058</pre><img src='img/t01_APTUSDT_0905_1400.png' alt='APTUSDT'/></article>
+<article class='trade-card' id='t-2'><header class='card-header'><div><span class='trade-no'>#2 · PARTIUSDT · 做多</span><span class='trade-time'>進場 2026-09-17 15:15 → 出場 2026-09-20 05:00（收盤跌破 MA99，持倉 61.8 小時）</span></div><div class='card-pnl pnl-win'>+8.58% · +1.57R</div></header><pre class='trade-detail'>進場 0.0225    出場 0.02443    停損 0.021269495（風險 5.47%）
+第一拍突破 2026-09-17 14:45 @ 0.02223</pre><img src='img/t02_PARTIUSDT_0917_1515.png' alt='PARTIUSDT'/></article>
+<article class='trade-card' id='t-3'><header class='card-header'><div><span class='trade-no'>#3 · CYBERUSDT · 做多</span><span class='trade-time'>進場 2026-10-08 17:30 → 出場 2026-10-08 23:15（觸價停損，持倉 5.8 小時）</span></div><div class='card-pnl pnl-loss'>-5.46% · -1.00R</div></header><pre class='trade-detail'>進場 0.3304    出場 0.31235152    停損 0.31235152（風險 5.46%）
+第一拍突破 2026-10-08 16:45 @ 0.3224</pre><img src='img/t03_CYBERUSDT_1008_1730.png' alt='CYBERUSDT'/></article>
+<article class='trade-card' id='t-4'><header class='card-header'><div><span class='trade-no'>#4 · MANTAUSDT · 做多</span><span class='trade-time'>進場 2026-10-08 22:30 → 出場 2026-10-08 23:15（觸價停損，持倉 0.8 小時）</span></div><div class='card-pnl pnl-loss'>-5.09% · -1.00R</div></header><pre class='trade-detail'>進場 0.06793    出場 0.06447    停損 0.06447（風險 5.09%）
+第一拍突破 2026-10-08 22:15 @ 0.06675</pre><img src='img/t04_MANTAUSDT_1008_2230.png' alt='MANTAUSDT'/></article>
+<article class='trade-card' id='t-5'><header class='card-header'><div><span class='trade-no'>#5 · IDUSDT · 做多</span><span class='trade-time'>進場 2026-10-23 14:30 → 出場 2026-10-24 04:15（觸價停損，持倉 13.8 小時）</span></div><div class='card-pnl pnl-loss'>-6.82% · -1.00R</div></header><pre class='trade-detail'>進場 0.0338    出場 0.031494167    停損 0.031494167（風險 6.82%）
+第一拍突破 2026-10-23 14:15 @ 0.03335</pre><img src='img/t05_IDUSDT_1023_1430.png' alt='IDUSDT'/></article>
+<article class='trade-card' id='t-6'><header class='card-header'><div><span class='trade-no'>#6 · PORTALUSDT · 做多</span><span class='trade-time'>進場 2026-10-23 19:30 → 出場 2026-10-24 06:45（觸價停損，持倉 11.2 小時）</span></div><div class='card-pnl pnl-loss'>-4.99% · -1.00R</div></header><pre class='trade-detail'>進場 0.01482    出場 0.01408    停損 0.01408（風險 4.99%）
+第一拍突破 2026-10-23 18:45 @ 0.0145</pre><img src='img/t06_PORTALUSDT_1023_1930.png' alt='PORTALUSDT'/></article>
+<article class='trade-card' id='t-7'><header class='card-header'><div><span class='trade-no'>#7 · ESPORTSUSDT · 做多</span><span class='trade-time'>進場 2026-10-31 17:45 → 出場 2026-11-02 11:45（收盤跌破 MA99，持倉 42.0 小時）</span></div><div class='card-pnl pnl-win'>+106.49% · +17.31R</div></header><pre class='trade-detail'>進場 0.007515    出場 0.015518    停損 0.0070527576（風險 6.15%）
+第一拍突破 2026-10-31 17:30 @ 0.007419</pre><img src='img/t07_ESPORTSUSDT_1031_1745.png' alt='ESPORTSUSDT'/></article>
+<article class='trade-card' id='t-8'><header class='card-header'><div><span class='trade-no'>#8 · POLUSDT · 做多</span><span class='trade-time'>進場 2026-11-03 23:30 → 出場 2026-11-05 20:30（收盤跌破 MA99，持倉 45.0 小時）</span></div><div class='card-pnl pnl-win'>+4.30% · +0.85R</div></header><pre class='trade-detail'>進場 0.09176    出場 0.09571    停損 0.08714（風險 5.03%）
+第一拍突破 2026-11-03 22:45 @ 0.08936</pre><img src='img/t08_POLUSDT_1103_2330.png' alt='POLUSDT'/></article>
+<article class='trade-card' id='t-9'><header class='card-header'><div><span class='trade-no'>#9 · VANAUSDT · 做多</span><span class='trade-time'>進場 2026-11-23 22:00 → 出場 2026-11-24 03:30（觸價停損，持倉 5.5 小時）</span></div><div class='card-pnl pnl-loss'>-4.35% · -1.00R</div></header><pre class='trade-detail'>進場 0.5908    出場 0.565105    停損 0.565105（風險 4.35%）
+第一拍突破 2026-11-23 21:45 @ 0.5859</pre><img src='img/t09_VANAUSDT_1123_2200.png' alt='VANAUSDT'/></article>
+<p class="note">這三個月是正期望：9 筆加總 +96.32%（+15.52R），勝率 44.4%。虧損來自 IDUSDT -6.82%（觸價停損）、CYBERUSDT -5.46%（觸價停損）、MANTAUSDT -5.09%（觸價停損）、PORTALUSDT -4.99%（觸價停損）、VANAUSDT -4.35%（觸價停損）。同一套規則在 2026-11-03～12-02 只有 2 筆、加總 -0.04%；這三個月多出來的獲利集中在 9 月到 10 月，主要是 ESPORTSUSDT +106.49%，虧損則是 10 月四筆停損連著出。</p>
+</div></body></html>
