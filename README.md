@@ -183,6 +183,37 @@ python3 examples/binance_15m_ma99120_short.py --symbol CLOUSDT --days 7
 
 近一週（2026-12-18 23:00 → 12-25 23:00 台北，219 檔 USDT 永續，成交額 ≥ 500 萬並納入 CLO）：**343 筆、勝率 25.9%、平均 −0.47%、中位數 −0.67%、加總 −162.71%**（停損 228、2R 50、時間 42、未平估值 23）。扣來回 0.08% 後平均 −0.55%。進場後 8 小時平均仍是 −0.66%。截圖標的 CLO 這週 1 筆：12-20 12:00 空，8 小時時間停 **+0.40%**。報告：`docs/binance-15m-ma99120-short-7d/index.html`。未計資金費與滑價。
 
+## 幣安多週期共振：5m 反彈測 MA99/120 遇阻破 MA60 ＋ 15m/1H/4H 順空（SOXS 型）
+
+對齊 **SOXSUSDT 2026-12-17 22:10** 5 分 K 起跌點（零未來函數、大週期僅讀已收盤 K 棒、同根先判停損、已扣來回 0.08% 手續費）：
+
+- **5m 進場結構**：`MA200 > MA120 > MA99 > MA60` 空頭排列，`MA120` 20 根斜率 `≤ -0.30%`、`ATR14 ≥ 0.30%`；近 20 根反彈觸及 `MA99`（`mtf_strict` 須摸 `MA120`）但全程收盤低於 `MA200`，高點距破位 `≥ 2` 根；前一根收盤 `≥ MA60`，本根收陰線同時收破 `MA60 / MA25 / MA30`（風險上限 `6%`）。
+- **多週期共振（零未來函數）**：
+  - `--preset mtf`（**主力預設**）：5m 起跌 ＋ **已收盤 `1H < 1H MA60`** ＋ 美東 `02:00–13:00 ET`（夏冬令自動對齊，冬令台北 `15:00–02:00` / 夏令 `14:00–01:00`）。
+  - `--preset mtf_strict`（**四週期精選**）：上述再加 **5m 摸 `MA120` ＋ `15m MA25 < MA60 < MA120` ＋ `4H < 4H MA25`**。
+  - `--preset mtf_all`（**全時段共振**）：`5m + 1H < 1H MA60`，不限美東時段。
+  - `--preset mtf_us`（**美股核心盤**）：`5m + 1H < 1H MA60`，美東 `07:00–13:00 ET`（冬令 `20:00–02:00` / 夏令 `19:00–01:00`）。
+- **分批出場**：停損設反彈高點上方 `0.1%`（12/17 為 `40.59`），`2R`（`37.44`）先平 50% 並移停損至保本，餘 50% 沿 `5m MA25` 追蹤（最長 72 根 / 6 小時）。12/17 該筆於 `34.21` 追蹤全平，淨賺 **+9.32%（+3.51R）**。
+
+```bash
+# 離線單元測試（含零未來函數大週期對齊與夏冬令切換測試）
+python3 examples/test_binance_5m_ma120_reject_short.py
+
+# SOXSUSDT 單檔回測 + 五版本比較 + 產出圖文報告
+python3 examples/binance_5m_ma120_reject_short.py --symbol SOXSUSDT --days 164 --preset mtf --compare --pages
+
+# 美股/ETF 永續前 25 檔（60 天）多週期共振回測對照
+python3 examples/binance_5m_ma120_reject_short.py --universe tradfi --top 25 --days 60 --preset mtf --compare --html docs/binance-5m-tradfi25-short/index.html
+
+# 即時 5 分 K 收盤監看（同時抓 5m/15m/1h/4h 驗證共振，支援 Telegram 推播）
+python3 examples/binance_5m_ma120_reject_short.py watch --symbol SOXSUSDT --preset mtf --once
+python3 examples/binance_5m_ma120_reject_short.py watch --universe tradfi --top 25 --preset mtf
+```
+
+回測對照（均扣 0.08% 來回費，未計資金費與滑價）：
+- **SOXSUSDT 近 5.3 個月（2026-07-16 → 12-27）**：`baseline` 61 筆 / 52.5% / +15.7R / PF 2.03 → `mtf_all` 29 筆 / 65.5% / **+22.3R** / 回撤 2.1R / PF 3.56 → **`mtf` 16 筆 / 75.0% / 平均 +3.56% / +17.5R / 回撤 1.4R / PF 6.70**（樣本外 10/30 後 6 筆 83.3%、+12.1R）→ `mtf_us` 10 筆 / 90.0% / +14.4R / 回撤 1.0R / PF 21.47。報告：`docs/binance-5m-soxs-short/index.html`。
+- **美股/ETF 永續前 25 檔近 60 天（2026-10-28 → 12-27）**：`baseline` 547 筆 / 45.7% / PF 1.24（回撤 25.1R、樣本外 −1.1R）→ **`mtf` 50 筆 / 60.0% / 平均 +2.29% / +58.1R / 回撤 3.9R / PF 4.42**（樣本外 12/06 後 14 筆 78.6%、+21.7R、PF 10.25）→ **`mtf_strict` 27 筆 / 74.1% / 平均 +3.58% / +46.6R / 回撤 2.2R / PF 8.74**（樣本外 7 筆 100%、+17.0R）。報告：`docs/binance-5m-tradfi25-short/index.html`（`mtf`）、`docs/binance-5m-tradfi25-strict/index.html`（`mtf_strict` 四週期精選，12/29 最新前 25 檔 37 筆 / 62.2% / +39.9R / 回撤 1.5R / PF 4.34）。
+
 ## 快速開始
 
 ```bash
