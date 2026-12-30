@@ -1,0 +1,1811 @@
+{
+  "asof_request": "20261130",
+  "asof": "20261130",
+  "pool": 400,
+  "limit": 200,
+  "max_price": 1000,
+  "n": 200,
+  "cutoff_amount": 291280349,
+  "rows": [
+    {
+      "rank": 1,
+      "code": "6274",
+      "name": "台燿",
+      "market": "otc",
+      "amount": 38093754589,
+      "close": 800.0,
+      "symbol": "6274.TWO"
+    },
+    {
+      "rank": 2,
+      "code": "8046",
+      "name": "南電",
+      "market": "tse",
+      "amount": 33296531148,
+      "close": 747.0,
+      "symbol": "8046.TW"
+    },
+    {
+      "rank": 3,
+      "code": "1303",
+      "name": "南亞",
+      "market": "tse",
+      "amount": 24990763145,
+      "close": 259.0,
+      "symbol": "1303.TW"
+    },
+    {
+      "rank": 4,
+      "code": "5871",
+      "name": "中租-KY",
+      "market": "tse",
+      "amount": 20161530161,
+      "close": 98.5,
+      "symbol": "5871.TW"
+    },
+    {
+      "rank": 5,
+      "code": "2327",
+      "name": "國巨*",
+      "market": "tse",
+      "amount": 19699339530,
+      "close": 373.0,
+      "symbol": "2327.TW"
+    },
+    {
+      "rank": 6,
+      "code": "3037",
+      "name": "欣興",
+      "market": "tse",
+      "amount": 18902357728,
+      "close": 710.0,
+      "symbol": "3037.TW"
+    },
+    {
+      "rank": 7,
+      "code": "3711",
+      "name": "日月光投控",
+      "market": "tse",
+      "amount": 18113621080,
+      "close": 563.0,
+      "symbol": "3711.TW"
+    },
+    {
+      "rank": 8,
+      "code": "2317",
+      "name": "鴻海",
+      "market": "tse",
+      "amount": 16602549257,
+      "close": 227.5,
+      "symbol": "2317.TW"
+    },
+    {
+      "rank": 9,
+      "code": "3189",
+      "name": "景碩",
+      "market": "tse",
+      "amount": 15770130335,
+      "close": 579.0,
+      "symbol": "3189.TW"
+    },
+    {
+      "rank": 10,
+      "code": "2303",
+      "name": "聯電",
+      "market": "tse",
+      "amount": 14914507407,
+      "close": 91.6,
+      "symbol": "2303.TW"
+    },
+    {
+      "rank": 11,
+      "code": "2408",
+      "name": "南亞科",
+      "market": "tse",
+      "amount": 14061047610,
+      "close": 338.5,
+      "symbol": "2408.TW"
+    },
+    {
+      "rank": 12,
+      "code": "8069",
+      "name": "元太",
+      "market": "otc",
+      "amount": 12969801170,
+      "close": 128.5,
+      "symbol": "8069.TWO"
+    },
+    {
+      "rank": 13,
+      "code": "3105",
+      "name": "穩懋",
+      "market": "otc",
+      "amount": 12925483317,
+      "close": 488.5,
+      "symbol": "3105.TWO"
+    },
+    {
+      "rank": 14,
+      "code": "1802",
+      "name": "台玻",
+      "market": "tse",
+      "amount": 12867527913,
+      "close": 62.0,
+      "symbol": "1802.TW"
+    },
+    {
+      "rank": 15,
+      "code": "2344",
+      "name": "華邦電",
+      "market": "tse",
+      "amount": 11583330043,
+      "close": 114.0,
+      "symbol": "2344.TW"
+    },
+    {
+      "rank": 16,
+      "code": "6213",
+      "name": "聯茂",
+      "market": "tse",
+      "amount": 10508005812,
+      "close": 447.0,
+      "symbol": "6213.TW"
+    },
+    {
+      "rank": 17,
+      "code": "2412",
+      "name": "中華電",
+      "market": "tse",
+      "amount": 10428582955,
+      "close": 165.0,
+      "symbol": "2412.TW"
+    },
+    {
+      "rank": 18,
+      "code": "2603",
+      "name": "長榮",
+      "market": "tse",
+      "amount": 9938324436,
+      "close": 254.5,
+      "symbol": "2603.TW"
+    },
+    {
+      "rank": 19,
+      "code": "6285",
+      "name": "啟碁",
+      "market": "tse",
+      "amount": 9140930989,
+      "close": 216.0,
+      "symbol": "6285.TW"
+    },
+    {
+      "rank": 20,
+      "code": "2882",
+      "name": "國泰金",
+      "market": "tse",
+      "amount": 8780692975,
+      "close": 104.5,
+      "symbol": "2882.TW"
+    },
+    {
+      "rank": 21,
+      "code": "2891",
+      "name": "中信金",
+      "market": "tse",
+      "amount": 7133349974,
+      "close": 68.8,
+      "symbol": "2891.TW"
+    },
+    {
+      "rank": 22,
+      "code": "2881",
+      "name": "富邦金",
+      "market": "tse",
+      "amount": 6876827483,
+      "close": 141.0,
+      "symbol": "2881.TW"
+    },
+    {
+      "rank": 23,
+      "code": "4958",
+      "name": "臻鼎-KY",
+      "market": "tse",
+      "amount": 6440668757,
+      "close": 381.0,
+      "symbol": "4958.TW"
+    },
+    {
+      "rank": 24,
+      "code": "2379",
+      "name": "瑞昱",
+      "market": "tse",
+      "amount": 6372681243,
+      "close": 736.0,
+      "symbol": "2379.TW"
+    },
+    {
+      "rank": 25,
+      "code": "2449",
+      "name": "京元電子",
+      "market": "tse",
+      "amount": 6092053877,
+      "close": 194.5,
+      "symbol": "2449.TW"
+    },
+    {
+      "rank": 26,
+      "code": "2301",
+      "name": "光寶科",
+      "market": "tse",
+      "amount": 5971718309,
+      "close": 210.5,
+      "symbol": "2301.TW"
+    },
+    {
+      "rank": 27,
+      "code": "3231",
+      "name": "緯創",
+      "market": "tse",
+      "amount": 5725396990,
+      "close": 167.0,
+      "symbol": "3231.TW"
+    },
+    {
+      "rank": 28,
+      "code": "2313",
+      "name": "華通",
+      "market": "tse",
+      "amount": 5528284365,
+      "close": 202.5,
+      "symbol": "2313.TW"
+    },
+    {
+      "rank": 29,
+      "code": "2618",
+      "name": "長榮航",
+      "market": "tse",
+      "amount": 5511021000,
+      "close": 49.95,
+      "symbol": "2618.TW"
+    },
+    {
+      "rank": 30,
+      "code": "2890",
+      "name": "永豐金",
+      "market": "tse",
+      "amount": 5469888570,
+      "close": 35.2,
+      "symbol": "2890.TW"
+    },
+    {
+      "rank": 31,
+      "code": "1815",
+      "name": "富喬",
+      "market": "otc",
+      "amount": 5360137664,
+      "close": 113.5,
+      "symbol": "1815.TWO"
+    },
+    {
+      "rank": 32,
+      "code": "3374",
+      "name": "精材",
+      "market": "otc",
+      "amount": 5323945529,
+      "close": 362.5,
+      "symbol": "3374.TWO"
+    },
+    {
+      "rank": 33,
+      "code": "2885",
+      "name": "元大金",
+      "market": "tse",
+      "amount": 5224845192,
+      "close": 64.2,
+      "symbol": "2885.TW"
+    },
+    {
+      "rank": 34,
+      "code": "2886",
+      "name": "兆豐金",
+      "market": "tse",
+      "amount": 5046764570,
+      "close": 47.9,
+      "symbol": "2886.TW"
+    },
+    {
+      "rank": 35,
+      "code": "2382",
+      "name": "廣達",
+      "market": "tse",
+      "amount": 4783190313,
+      "close": 277.5,
+      "symbol": "2382.TW"
+    },
+    {
+      "rank": 36,
+      "code": "2892",
+      "name": "第一金",
+      "market": "tse",
+      "amount": 4749716418,
+      "close": 35.75,
+      "symbol": "2892.TW"
+    },
+    {
+      "rank": 37,
+      "code": "3026",
+      "name": "禾伸堂",
+      "market": "tse",
+      "amount": 4729621787,
+      "close": 388.0,
+      "symbol": "3026.TW"
+    },
+    {
+      "rank": 38,
+      "code": "2615",
+      "name": "萬海",
+      "market": "tse",
+      "amount": 4722445922,
+      "close": 97.0,
+      "symbol": "2615.TW"
+    },
+    {
+      "rank": 39,
+      "code": "2887",
+      "name": "台新新光金",
+      "market": "tse",
+      "amount": 4716402875,
+      "close": 34.8,
+      "symbol": "2887.TW"
+    },
+    {
+      "rank": 40,
+      "code": "3260",
+      "name": "威剛",
+      "market": "otc",
+      "amount": 4628440139,
+      "close": 282.0,
+      "symbol": "3260.TWO"
+    },
+    {
+      "rank": 41,
+      "code": "3324",
+      "name": "雙鴻",
+      "market": "otc",
+      "amount": 4502420640,
+      "close": 872.0,
+      "symbol": "3324.TWO"
+    },
+    {
+      "rank": 42,
+      "code": "3481",
+      "name": "群創",
+      "market": "tse",
+      "amount": 4251004353,
+      "close": 35.45,
+      "symbol": "3481.TW"
+    },
+    {
+      "rank": 43,
+      "code": "2357",
+      "name": "華碩",
+      "market": "tse",
+      "amount": 4134713863,
+      "close": 818.0,
+      "symbol": "2357.TW"
+    },
+    {
+      "rank": 44,
+      "code": "4916",
+      "name": "事欣科",
+      "market": "tse",
+      "amount": 4085433155,
+      "close": 109.5,
+      "symbol": "4916.TW"
+    },
+    {
+      "rank": 45,
+      "code": "2376",
+      "name": "技嘉",
+      "market": "tse",
+      "amount": 3989120224,
+      "close": 270.5,
+      "symbol": "2376.TW"
+    },
+    {
+      "rank": 46,
+      "code": "6770",
+      "name": "力積電",
+      "market": "tse",
+      "amount": 3970174636,
+      "close": 53.7,
+      "symbol": "6770.TW"
+    },
+    {
+      "rank": 47,
+      "code": "3167",
+      "name": "大量",
+      "market": "tse",
+      "amount": 3850605888,
+      "close": 644.0,
+      "symbol": "3167.TW"
+    },
+    {
+      "rank": 48,
+      "code": "6488",
+      "name": "環球晶",
+      "market": "otc",
+      "amount": 3718642420,
+      "close": 562.0,
+      "symbol": "6488.TWO"
+    },
+    {
+      "rank": 49,
+      "code": "3006",
+      "name": "晶豪科",
+      "market": "tse",
+      "amount": 3491954852,
+      "close": 202.5,
+      "symbol": "3006.TW"
+    },
+    {
+      "rank": 50,
+      "code": "3715",
+      "name": "定穎投控",
+      "market": "tse",
+      "amount": 3389622034,
+      "close": 153.0,
+      "symbol": "3715.TW"
+    },
+    {
+      "rank": 51,
+      "code": "6672",
+      "name": "騰輝電子-KY",
+      "market": "tse",
+      "amount": 3257939073,
+      "close": 424.0,
+      "symbol": "6672.TW"
+    },
+    {
+      "rank": 52,
+      "code": "2355",
+      "name": "敬鵬",
+      "market": "tse",
+      "amount": 3209865251,
+      "close": 65.1,
+      "symbol": "2355.TW"
+    },
+    {
+      "rank": 53,
+      "code": "2492",
+      "name": "華新科",
+      "market": "tse",
+      "amount": 3001297675,
+      "close": 229.0,
+      "symbol": "2492.TW"
+    },
+    {
+      "rank": 54,
+      "code": "5347",
+      "name": "世界",
+      "market": "otc",
+      "amount": 2967251781,
+      "close": 128.5,
+      "symbol": "5347.TWO"
+    },
+    {
+      "rank": 55,
+      "code": "2337",
+      "name": "旺宏",
+      "market": "tse",
+      "amount": 2949537846,
+      "close": 70.1,
+      "symbol": "2337.TW"
+    },
+    {
+      "rank": 56,
+      "code": "3044",
+      "name": "健鼎",
+      "market": "tse",
+      "amount": 2893964492,
+      "close": 508.0,
+      "symbol": "3044.TW"
+    },
+    {
+      "rank": 57,
+      "code": "3045",
+      "name": "台灣大",
+      "market": "tse",
+      "amount": 2861281211,
+      "close": 124.5,
+      "symbol": "3045.TW"
+    },
+    {
+      "rank": 58,
+      "code": "2409",
+      "name": "友達",
+      "market": "tse",
+      "amount": 2855810926,
+      "close": 26.2,
+      "symbol": "2409.TW"
+    },
+    {
+      "rank": 59,
+      "code": "3034",
+      "name": "聯詠",
+      "market": "tse",
+      "amount": 2844996591,
+      "close": 456.5,
+      "symbol": "3034.TW"
+    },
+    {
+      "rank": 60,
+      "code": "3406",
+      "name": "玉晶光",
+      "market": "tse",
+      "amount": 2823579337,
+      "close": 778.0,
+      "symbol": "3406.TW"
+    },
+    {
+      "rank": 61,
+      "code": "2395",
+      "name": "研華",
+      "market": "tse",
+      "amount": 2817193183,
+      "close": 617.0,
+      "symbol": "2395.TW"
+    },
+    {
+      "rank": 62,
+      "code": "2884",
+      "name": "玉山金",
+      "market": "tse",
+      "amount": 2791197412,
+      "close": 39.55,
+      "symbol": "2884.TW"
+    },
+    {
+      "rank": 63,
+      "code": "2413",
+      "name": "環科",
+      "market": "tse",
+      "amount": 2786508704,
+      "close": 59.4,
+      "symbol": "2413.TW"
+    },
+    {
+      "rank": 64,
+      "code": "2883",
+      "name": "凱基金",
+      "market": "tse",
+      "amount": 2656511594,
+      "close": 30.65,
+      "symbol": "2883.TW"
+    },
+    {
+      "rank": 65,
+      "code": "1216",
+      "name": "統一",
+      "market": "tse",
+      "amount": 2512484934,
+      "close": 77.6,
+      "symbol": "1216.TW"
+    },
+    {
+      "rank": 66,
+      "code": "6147",
+      "name": "頎邦",
+      "market": "otc",
+      "amount": 2486741652,
+      "close": 139.5,
+      "symbol": "6147.TWO"
+    },
+    {
+      "rank": 67,
+      "code": "2468",
+      "name": "華經",
+      "market": "tse",
+      "amount": 2423093619,
+      "close": 66.8,
+      "symbol": "2468.TW"
+    },
+    {
+      "rank": 68,
+      "code": "6531",
+      "name": "愛普*",
+      "market": "tse",
+      "amount": 2279849573,
+      "close": 551.0,
+      "symbol": "6531.TW"
+    },
+    {
+      "rank": 69,
+      "code": "3293",
+      "name": "鈊象",
+      "market": "otc",
+      "amount": 2223812340,
+      "close": 810.0,
+      "symbol": "3293.TWO"
+    },
+    {
+      "rank": 70,
+      "code": "6182",
+      "name": "合晶",
+      "market": "otc",
+      "amount": 2104745798,
+      "close": 69.0,
+      "symbol": "6182.TWO"
+    },
+    {
+      "rank": 71,
+      "code": "6187",
+      "name": "萬潤",
+      "market": "otc",
+      "amount": 2044484838,
+      "close": 762.0,
+      "symbol": "6187.TWO"
+    },
+    {
+      "rank": 72,
+      "code": "8358",
+      "name": "金居",
+      "market": "otc",
+      "amount": 1988767483,
+      "close": 287.0,
+      "symbol": "8358.TWO"
+    },
+    {
+      "rank": 73,
+      "code": "3701",
+      "name": "大眾控",
+      "market": "tse",
+      "amount": 1967199398,
+      "close": 63.9,
+      "symbol": "3701.TW"
+    },
+    {
+      "rank": 74,
+      "code": "2880",
+      "name": "華南金",
+      "market": "tse",
+      "amount": 1839263885,
+      "close": 45.3,
+      "symbol": "2880.TW"
+    },
+    {
+      "rank": 75,
+      "code": "1560",
+      "name": "中砂",
+      "market": "tse",
+      "amount": 1816198769,
+      "close": 720.0,
+      "symbol": "1560.TW"
+    },
+    {
+      "rank": 76,
+      "code": "6199",
+      "name": "天品",
+      "market": "otc",
+      "amount": 1791461102,
+      "close": 174.0,
+      "symbol": "6199.TWO"
+    },
+    {
+      "rank": 77,
+      "code": "2316",
+      "name": "楠梓電",
+      "market": "tse",
+      "amount": 1751250274,
+      "close": 128.5,
+      "symbol": "2316.TW"
+    },
+    {
+      "rank": 78,
+      "code": "5289",
+      "name": "宜鼎",
+      "market": "otc",
+      "amount": 1713290057,
+      "close": 849.0,
+      "symbol": "5289.TWO"
+    },
+    {
+      "rank": 79,
+      "code": "6190",
+      "name": "萬泰科",
+      "market": "otc",
+      "amount": 1669819512,
+      "close": 73.6,
+      "symbol": "6190.TWO"
+    },
+    {
+      "rank": 80,
+      "code": "3264",
+      "name": "欣銓",
+      "market": "otc",
+      "amount": 1604151713,
+      "close": 164.0,
+      "symbol": "3264.TWO"
+    },
+    {
+      "rank": 81,
+      "code": "1301",
+      "name": "台塑",
+      "market": "tse",
+      "amount": 1565744052,
+      "close": 62.5,
+      "symbol": "1301.TW"
+    },
+    {
+      "rank": 82,
+      "code": "2455",
+      "name": "全新",
+      "market": "tse",
+      "amount": 1537101381,
+      "close": 315.5,
+      "symbol": "2455.TW"
+    },
+    {
+      "rank": 83,
+      "code": "5880",
+      "name": "合庫金",
+      "market": "tse",
+      "amount": 1525768650,
+      "close": 26.9,
+      "symbol": "5880.TW"
+    },
+    {
+      "rank": 84,
+      "code": "3450",
+      "name": "聯鈞",
+      "market": "tse",
+      "amount": 1483542971,
+      "close": 302.5,
+      "symbol": "3450.TW"
+    },
+    {
+      "rank": 85,
+      "code": "5876",
+      "name": "上海商銀",
+      "market": "tse",
+      "amount": 1446926024,
+      "close": 53.1,
+      "symbol": "5876.TW"
+    },
+    {
+      "rank": 86,
+      "code": "5351",
+      "name": "鈺創",
+      "market": "otc",
+      "amount": 1417003777,
+      "close": 94.1,
+      "symbol": "5351.TWO"
+    },
+    {
+      "rank": 87,
+      "code": "3163",
+      "name": "波若威",
+      "market": "otc",
+      "amount": 1416018318,
+      "close": 391.0,
+      "symbol": "3163.TWO"
+    },
+    {
+      "rank": 88,
+      "code": "4979",
+      "name": "華星光",
+      "market": "otc",
+      "amount": 1356938000,
+      "close": 296.0,
+      "symbol": "4979.TWO"
+    },
+    {
+      "rank": 89,
+      "code": "5483",
+      "name": "中美晶",
+      "market": "otc",
+      "amount": 1328896176,
+      "close": 149.0,
+      "symbol": "5483.TWO"
+    },
+    {
+      "rank": 90,
+      "code": "1519",
+      "name": "華城",
+      "market": "tse",
+      "amount": 1300037390,
+      "close": 532.0,
+      "symbol": "1519.TW"
+    },
+    {
+      "rank": 91,
+      "code": "2404",
+      "name": "漢唐",
+      "market": "tse",
+      "amount": 1284367428,
+      "close": 988.0,
+      "symbol": "2404.TW"
+    },
+    {
+      "rank": 92,
+      "code": "2049",
+      "name": "上銀",
+      "market": "tse",
+      "amount": 1280724721,
+      "close": 301.0,
+      "symbol": "2049.TW"
+    },
+    {
+      "rank": 93,
+      "code": "2610",
+      "name": "華航",
+      "market": "tse",
+      "amount": 1227659722,
+      "close": 22.85,
+      "symbol": "2610.TW"
+    },
+    {
+      "rank": 94,
+      "code": "4904",
+      "name": "遠傳",
+      "market": "tse",
+      "amount": 1212540024,
+      "close": 105.0,
+      "symbol": "4904.TW"
+    },
+    {
+      "rank": 95,
+      "code": "2002",
+      "name": "中鋼",
+      "market": "tse",
+      "amount": 1209987616,
+      "close": 18.45,
+      "symbol": "2002.TW"
+    },
+    {
+      "rank": 96,
+      "code": "3036",
+      "name": "文曄",
+      "market": "tse",
+      "amount": 1209276306,
+      "close": 174.5,
+      "symbol": "3036.TW"
+    },
+    {
+      "rank": 97,
+      "code": "2356",
+      "name": "英業達",
+      "market": "tse",
+      "amount": 1208966630,
+      "close": 42.4,
+      "symbol": "2356.TW"
+    },
+    {
+      "rank": 98,
+      "code": "6278",
+      "name": "台表科",
+      "market": "tse",
+      "amount": 1183195037,
+      "close": 184.0,
+      "symbol": "6278.TW"
+    },
+    {
+      "rank": 99,
+      "code": "2451",
+      "name": "創見",
+      "market": "tse",
+      "amount": 1181548394,
+      "close": 247.0,
+      "symbol": "2451.TW"
+    },
+    {
+      "rank": 100,
+      "code": "4938",
+      "name": "和碩",
+      "market": "tse",
+      "amount": 1179893982,
+      "close": 85.6,
+      "symbol": "4938.TW"
+    },
+    {
+      "rank": 101,
+      "code": "6271",
+      "name": "同欣電",
+      "market": "tse",
+      "amount": 1164523835,
+      "close": 204.0,
+      "symbol": "6271.TW"
+    },
+    {
+      "rank": 102,
+      "code": "6415",
+      "name": "矽力*-KY",
+      "market": "tse",
+      "amount": 1136245119,
+      "close": 345.5,
+      "symbol": "6415.TW"
+    },
+    {
+      "rank": 103,
+      "code": "6239",
+      "name": "力成",
+      "market": "tse",
+      "amount": 1110516465,
+      "close": 216.5,
+      "symbol": "6239.TW"
+    },
+    {
+      "rank": 104,
+      "code": "1326",
+      "name": "台化",
+      "market": "tse",
+      "amount": 1092657147,
+      "close": 65.6,
+      "symbol": "1326.TW"
+    },
+    {
+      "rank": 105,
+      "code": "8150",
+      "name": "南茂",
+      "market": "tse",
+      "amount": 1086996778,
+      "close": 73.6,
+      "symbol": "8150.TW"
+    },
+    {
+      "rank": 106,
+      "code": "6139",
+      "name": "亞翔",
+      "market": "tse",
+      "amount": 1072352105,
+      "close": 625.0,
+      "symbol": "6139.TW"
+    },
+    {
+      "rank": 107,
+      "code": "3042",
+      "name": "晶技",
+      "market": "tse",
+      "amount": 1069205824,
+      "close": 132.0,
+      "symbol": "3042.TW"
+    },
+    {
+      "rank": 108,
+      "code": "2912",
+      "name": "統一超",
+      "market": "tse",
+      "amount": 1053386962,
+      "close": 208.0,
+      "symbol": "2912.TW"
+    },
+    {
+      "rank": 109,
+      "code": "8039",
+      "name": "台虹",
+      "market": "tse",
+      "amount": 1041783214,
+      "close": 160.5,
+      "symbol": "8039.TW"
+    },
+    {
+      "rank": 110,
+      "code": "9933",
+      "name": "中鼎",
+      "market": "tse",
+      "amount": 1041583526,
+      "close": 58.3,
+      "symbol": "9933.TW"
+    },
+    {
+      "rank": 111,
+      "code": "2801",
+      "name": "彰銀",
+      "market": "tse",
+      "amount": 1037343681,
+      "close": 25.8,
+      "symbol": "2801.TW"
+    },
+    {
+      "rank": 112,
+      "code": "1476",
+      "name": "儒鴻",
+      "market": "tse",
+      "amount": 1026789131,
+      "close": 376.0,
+      "symbol": "1476.TW"
+    },
+    {
+      "rank": 113,
+      "code": "7765",
+      "name": "中華資安",
+      "market": "tse",
+      "amount": 1006009706,
+      "close": 308.0,
+      "symbol": "7765.TW"
+    },
+    {
+      "rank": 114,
+      "code": "6505",
+      "name": "台塑化",
+      "market": "tse",
+      "amount": 992077356,
+      "close": 90.1,
+      "symbol": "6505.TW"
+    },
+    {
+      "rank": 115,
+      "code": "7788",
+      "name": "松川精密",
+      "market": "tse",
+      "amount": 980098452,
+      "close": 233.5,
+      "symbol": "7788.TW"
+    },
+    {
+      "rank": 116,
+      "code": "1477",
+      "name": "聚陽",
+      "market": "tse",
+      "amount": 965294007,
+      "close": 236.5,
+      "symbol": "1477.TW"
+    },
+    {
+      "rank": 117,
+      "code": "2471",
+      "name": "資通",
+      "market": "tse",
+      "amount": 961224607,
+      "close": 65.9,
+      "symbol": "2471.TW"
+    },
+    {
+      "rank": 118,
+      "code": "3702",
+      "name": "大聯大",
+      "market": "tse",
+      "amount": 936546956,
+      "close": 80.3,
+      "symbol": "3702.TW"
+    },
+    {
+      "rank": 119,
+      "code": "2324",
+      "name": "仁寶",
+      "market": "tse",
+      "amount": 934901537,
+      "close": 26.95,
+      "symbol": "2324.TW"
+    },
+    {
+      "rank": 120,
+      "code": "6538",
+      "name": "倉和",
+      "market": "otc",
+      "amount": 894236449,
+      "close": 207.5,
+      "symbol": "6538.TWO"
+    },
+    {
+      "rank": 121,
+      "code": "6925",
+      "name": "意藍",
+      "market": "otc",
+      "amount": 882355899,
+      "close": 117.5,
+      "symbol": "6925.TWO"
+    },
+    {
+      "rank": 122,
+      "code": "6173",
+      "name": "信昌電",
+      "market": "otc",
+      "amount": 870105755,
+      "close": 157.5,
+      "symbol": "6173.TWO"
+    },
+    {
+      "rank": 123,
+      "code": "2465",
+      "name": "麗臺",
+      "market": "tse",
+      "amount": 839795067,
+      "close": 121.0,
+      "symbol": "2465.TW"
+    },
+    {
+      "rank": 124,
+      "code": "6269",
+      "name": "台郡",
+      "market": "tse",
+      "amount": 826411919,
+      "close": 64.7,
+      "symbol": "6269.TW"
+    },
+    {
+      "rank": 125,
+      "code": "6443",
+      "name": "元晶",
+      "market": "tse",
+      "amount": 825942792,
+      "close": 27.45,
+      "symbol": "6443.TW"
+    },
+    {
+      "rank": 126,
+      "code": "2347",
+      "name": "聯強",
+      "market": "tse",
+      "amount": 819801620,
+      "close": 73.7,
+      "symbol": "2347.TW"
+    },
+    {
+      "rank": 127,
+      "code": "2207",
+      "name": "和泰車",
+      "market": "tse",
+      "amount": 809757050,
+      "close": 562.0,
+      "symbol": "2207.TW"
+    },
+    {
+      "rank": 128,
+      "code": "7610",
+      "name": "聯友金屬-創",
+      "market": "tse",
+      "amount": 809610038,
+      "close": 822.0,
+      "symbol": "7610.TW"
+    },
+    {
+      "rank": 129,
+      "code": "4977",
+      "name": "眾達-KY",
+      "market": "tse",
+      "amount": 800207873,
+      "close": 142.0,
+      "symbol": "4977.TW"
+    },
+    {
+      "rank": 130,
+      "code": "3035",
+      "name": "智原",
+      "market": "tse",
+      "amount": 764082387,
+      "close": 174.5,
+      "symbol": "3035.TW"
+    },
+    {
+      "rank": 131,
+      "code": "3691",
+      "name": "碩禾",
+      "market": "otc",
+      "amount": 718415339,
+      "close": 125.0,
+      "symbol": "3691.TWO"
+    },
+    {
+      "rank": 132,
+      "code": "5434",
+      "name": "崇越",
+      "market": "tse",
+      "amount": 695069054,
+      "close": 438.5,
+      "symbol": "5434.TW"
+    },
+    {
+      "rank": 133,
+      "code": "2609",
+      "name": "陽明",
+      "market": "tse",
+      "amount": 683377281,
+      "close": 55.7,
+      "symbol": "2609.TW"
+    },
+    {
+      "rank": 134,
+      "code": "6257",
+      "name": "矽格",
+      "market": "tse",
+      "amount": 681909224,
+      "close": 153.0,
+      "symbol": "6257.TW"
+    },
+    {
+      "rank": 135,
+      "code": "5314",
+      "name": "世紀*",
+      "market": "otc",
+      "amount": 662017760,
+      "close": 21.0,
+      "symbol": "5314.TWO"
+    },
+    {
+      "rank": 136,
+      "code": "3016",
+      "name": "嘉晶",
+      "market": "tse",
+      "amount": 660450141,
+      "close": 94.0,
+      "symbol": "3016.TW"
+    },
+    {
+      "rank": 137,
+      "code": "6683",
+      "name": "雍智科技",
+      "market": "otc",
+      "amount": 658292259,
+      "close": 766.0,
+      "symbol": "6683.TWO"
+    },
+    {
+      "rank": 138,
+      "code": "3441",
+      "name": "聯一光",
+      "market": "otc",
+      "amount": 650871019,
+      "close": 166.0,
+      "symbol": "3441.TWO"
+    },
+    {
+      "rank": 139,
+      "code": "4749",
+      "name": "新應材",
+      "market": "otc",
+      "amount": 619034083,
+      "close": 645.0,
+      "symbol": "4749.TWO"
+    },
+    {
+      "rank": 140,
+      "code": "7711",
+      "name": "永擎",
+      "market": "tse",
+      "amount": 603063686,
+      "close": 411.5,
+      "symbol": "7711.TW"
+    },
+    {
+      "rank": 141,
+      "code": "4991",
+      "name": "環宇-KY",
+      "market": "otc",
+      "amount": 593423990,
+      "close": 268.5,
+      "symbol": "4991.TWO"
+    },
+    {
+      "rank": 142,
+      "code": "6148",
+      "name": "驊宏資",
+      "market": "otc",
+      "amount": 581414323,
+      "close": 47.65,
+      "symbol": "6148.TWO"
+    },
+    {
+      "rank": 143,
+      "code": "1785",
+      "name": "光洋科",
+      "market": "otc",
+      "amount": 579018492,
+      "close": 84.3,
+      "symbol": "1785.TWO"
+    },
+    {
+      "rank": 144,
+      "code": "2367",
+      "name": "燿華",
+      "market": "tse",
+      "amount": 572977873,
+      "close": 37.5,
+      "symbol": "2367.TW"
+    },
+    {
+      "rank": 145,
+      "code": "2377",
+      "name": "微星",
+      "market": "tse",
+      "amount": 543470100,
+      "close": 132.0,
+      "symbol": "2377.TW"
+    },
+    {
+      "rank": 146,
+      "code": "3624",
+      "name": "光頡",
+      "market": "otc",
+      "amount": 534727114,
+      "close": 98.5,
+      "symbol": "3624.TWO"
+    },
+    {
+      "rank": 147,
+      "code": "2464",
+      "name": "盟立",
+      "market": "tse",
+      "amount": 533856102,
+      "close": 148.5,
+      "symbol": "2464.TW"
+    },
+    {
+      "rank": 148,
+      "code": "6426",
+      "name": "統新",
+      "market": "tse",
+      "amount": 528817894,
+      "close": 262.0,
+      "symbol": "6426.TW"
+    },
+    {
+      "rank": 149,
+      "code": "3019",
+      "name": "亞光",
+      "market": "tse",
+      "amount": 515284084,
+      "close": 122.5,
+      "symbol": "3019.TW"
+    },
+    {
+      "rank": 150,
+      "code": "6290",
+      "name": "良維",
+      "market": "otc",
+      "amount": 514865553,
+      "close": 169.0,
+      "symbol": "6290.TWO"
+    },
+    {
+      "rank": 151,
+      "code": "5475",
+      "name": "德宏",
+      "market": "otc",
+      "amount": 512874300,
+      "close": 158.0,
+      "symbol": "5475.TWO"
+    },
+    {
+      "rank": 152,
+      "code": "6691",
+      "name": "洋基工程",
+      "market": "tse",
+      "amount": 510508813,
+      "close": 556.0,
+      "symbol": "6691.TW"
+    },
+    {
+      "rank": 153,
+      "code": "6526",
+      "name": "達發",
+      "market": "tse",
+      "amount": 505647247,
+      "close": 685.0,
+      "symbol": "6526.TW"
+    },
+    {
+      "rank": 154,
+      "code": "6196",
+      "name": "帆宣",
+      "market": "tse",
+      "amount": 496801452,
+      "close": 366.5,
+      "symbol": "6196.TW"
+    },
+    {
+      "rank": 155,
+      "code": "1101",
+      "name": "台泥",
+      "market": "tse",
+      "amount": 493738149,
+      "close": 25.55,
+      "symbol": "1101.TW"
+    },
+    {
+      "rank": 156,
+      "code": "3211",
+      "name": "順達",
+      "market": "otc",
+      "amount": 483439012,
+      "close": 197.5,
+      "symbol": "3211.TWO"
+    },
+    {
+      "rank": 157,
+      "code": "2481",
+      "name": "強茂",
+      "market": "tse",
+      "amount": 478271684,
+      "close": 98.2,
+      "symbol": "2481.TW"
+    },
+    {
+      "rank": 158,
+      "code": "5536",
+      "name": "聖暉*",
+      "market": "otc",
+      "amount": 472813840,
+      "close": 659.0,
+      "symbol": "5536.TWO"
+    },
+    {
+      "rank": 159,
+      "code": "8021",
+      "name": "尖點",
+      "market": "tse",
+      "amount": 471108548,
+      "close": 283.0,
+      "symbol": "8021.TW"
+    },
+    {
+      "rank": 160,
+      "code": "2474",
+      "name": "可成",
+      "market": "tse",
+      "amount": 463398912,
+      "close": 199.0,
+      "symbol": "2474.TW"
+    },
+    {
+      "rank": 161,
+      "code": "3029",
+      "name": "零壹",
+      "market": "tse",
+      "amount": 462193695,
+      "close": 123.0,
+      "symbol": "3029.TW"
+    },
+    {
+      "rank": 162,
+      "code": "8028",
+      "name": "昇陽半導體",
+      "market": "tse",
+      "amount": 461575089,
+      "close": 166.0,
+      "symbol": "8028.TW"
+    },
+    {
+      "rank": 163,
+      "code": "1709",
+      "name": "和益",
+      "market": "tse",
+      "amount": 460739337,
+      "close": 41.1,
+      "symbol": "1709.TW"
+    },
+    {
+      "rank": 164,
+      "code": "7717",
+      "name": "萊德光電-KY",
+      "market": "otc",
+      "amount": 460030922,
+      "close": 611.0,
+      "symbol": "7717.TWO"
+    },
+    {
+      "rank": 165,
+      "code": "2484",
+      "name": "希華",
+      "market": "tse",
+      "amount": 456763554,
+      "close": 55.6,
+      "symbol": "2484.TW"
+    },
+    {
+      "rank": 166,
+      "code": "1605",
+      "name": "華新",
+      "market": "tse",
+      "amount": 454933767,
+      "close": 30.3,
+      "symbol": "1605.TW"
+    },
+    {
+      "rank": 167,
+      "code": "5457",
+      "name": "宣德",
+      "market": "otc",
+      "amount": 451260686,
+      "close": 31.65,
+      "symbol": "5457.TWO"
+    },
+    {
+      "rank": 168,
+      "code": "2027",
+      "name": "大成鋼",
+      "market": "tse",
+      "amount": 448529938,
+      "close": 45.0,
+      "symbol": "2027.TW"
+    },
+    {
+      "rank": 169,
+      "code": "2439",
+      "name": "美律",
+      "market": "tse",
+      "amount": 431419238,
+      "close": 62.7,
+      "symbol": "2439.TW"
+    },
+    {
+      "rank": 170,
+      "code": "8210",
+      "name": "勤誠",
+      "market": "tse",
+      "amount": 427527286,
+      "close": 492.0,
+      "symbol": "8210.TW"
+    },
+    {
+      "rank": 171,
+      "code": "3221",
+      "name": "台嘉碩",
+      "market": "otc",
+      "amount": 423152289,
+      "close": 39.6,
+      "symbol": "3221.TWO"
+    },
+    {
+      "rank": 172,
+      "code": "4966",
+      "name": "譜瑞-KY",
+      "market": "otc",
+      "amount": 419080102,
+      "close": 384.5,
+      "symbol": "4966.TWO"
+    },
+    {
+      "rank": 173,
+      "code": "3023",
+      "name": "信邦",
+      "market": "tse",
+      "amount": 413446077,
+      "close": 270.5,
+      "symbol": "3023.TW"
+    },
+    {
+      "rank": 174,
+      "code": "2486",
+      "name": "一詮",
+      "market": "tse",
+      "amount": 406869069,
+      "close": 144.5,
+      "symbol": "2486.TW"
+    },
+    {
+      "rank": 175,
+      "code": "6414",
+      "name": "樺漢",
+      "market": "tse",
+      "amount": 404709038,
+      "close": 312.0,
+      "symbol": "6414.TW"
+    },
+    {
+      "rank": 176,
+      "code": "2385",
+      "name": "群光",
+      "market": "tse",
+      "amount": 395916999,
+      "close": 97.6,
+      "symbol": "2385.TW"
+    },
+    {
+      "rank": 177,
+      "code": "3305",
+      "name": "昇貿",
+      "market": "tse",
+      "amount": 382163467,
+      "close": 105.5,
+      "symbol": "3305.TW"
+    },
+    {
+      "rank": 178,
+      "code": "2351",
+      "name": "順德",
+      "market": "tse",
+      "amount": 370008778,
+      "close": 123.0,
+      "symbol": "2351.TW"
+    },
+    {
+      "rank": 179,
+      "code": "4919",
+      "name": "新唐",
+      "market": "tse",
+      "amount": 355388058,
+      "close": 92.1,
+      "symbol": "4919.TW"
+    },
+    {
+      "rank": 180,
+      "code": "8227",
+      "name": "巨有科技",
+      "market": "otc",
+      "amount": 351759714,
+      "close": 211.5,
+      "symbol": "8227.TWO"
+    },
+    {
+      "rank": 181,
+      "code": "6209",
+      "name": "今國光",
+      "market": "tse",
+      "amount": 351226754,
+      "close": 64.1,
+      "symbol": "6209.TW"
+    },
+    {
+      "rank": 182,
+      "code": "6121",
+      "name": "新普",
+      "market": "otc",
+      "amount": 345164763,
+      "close": 281.5,
+      "symbol": "6121.TWO"
+    },
+    {
+      "rank": 183,
+      "code": "1102",
+      "name": "亞泥",
+      "market": "tse",
+      "amount": 343761506,
+      "close": 32.8,
+      "symbol": "1102.TW"
+    },
+    {
+      "rank": 184,
+      "code": "2254",
+      "name": "巨鎧精密-創",
+      "market": "tse",
+      "amount": 334343229,
+      "close": 111.5,
+      "symbol": "2254.TW"
+    },
+    {
+      "rank": 185,
+      "code": "2834",
+      "name": "臺企銀",
+      "market": "tse",
+      "amount": 332957963,
+      "close": 16.45,
+      "symbol": "2834.TW"
+    },
+    {
+      "rank": 186,
+      "code": "4967",
+      "name": "十銓",
+      "market": "tse",
+      "amount": 325625139,
+      "close": 239.0,
+      "symbol": "4967.TW"
+    },
+    {
+      "rank": 187,
+      "code": "3605",
+      "name": "宏致",
+      "market": "tse",
+      "amount": 323941652,
+      "close": 95.4,
+      "symbol": "3605.TW"
+    },
+    {
+      "rank": 188,
+      "code": "6140",
+      "name": "訊達",
+      "market": "otc",
+      "amount": 317267066,
+      "close": 31.65,
+      "symbol": "6140.TWO"
+    },
+    {
+      "rank": 189,
+      "code": "3563",
+      "name": "牧德",
+      "market": "tse",
+      "amount": 315560377,
+      "close": 545.0,
+      "symbol": "3563.TW"
+    },
+    {
+      "rank": 190,
+      "code": "4971",
+      "name": "IET-KY",
+      "market": "otc",
+      "amount": 312920637,
+      "close": 321.0,
+      "symbol": "4971.TWO"
+    },
+    {
+      "rank": 191,
+      "code": "8112",
+      "name": "至上",
+      "market": "tse",
+      "amount": 312328597,
+      "close": 79.0,
+      "symbol": "8112.TW"
+    },
+    {
+      "rank": 192,
+      "code": "2426",
+      "name": "鼎元",
+      "market": "tse",
+      "amount": 303277712,
+      "close": 64.1,
+      "symbol": "2426.TW"
+    },
+    {
+      "rank": 193,
+      "code": "1513",
+      "name": "中興電",
+      "market": "tse",
+      "amount": 300507347,
+      "close": 144.0,
+      "symbol": "1513.TW"
+    },
+    {
+      "rank": 194,
+      "code": "1504",
+      "name": "東元",
+      "market": "tse",
+      "amount": 300427210,
+      "close": 59.9,
+      "symbol": "1504.TW"
+    },
+    {
+      "rank": 195,
+      "code": "3532",
+      "name": "台勝科",
+      "market": "tse",
+      "amount": 295636021,
+      "close": 200.5,
+      "symbol": "3532.TW"
+    },
+    {
+      "rank": 196,
+      "code": "3714",
+      "name": "富采",
+      "market": "tse",
+      "amount": 295614378,
+      "close": 77.5,
+      "symbol": "3714.TW"
+    },
+    {
+      "rank": 197,
+      "code": "2441",
+      "name": "超豐",
+      "market": "tse",
+      "amount": 294832127,
+      "close": 101.0,
+      "symbol": "2441.TW"
+    },
+    {
+      "rank": 198,
+      "code": "4576",
+      "name": "大銀微系統",
+      "market": "tse",
+      "amount": 294762458,
+      "close": 191.0,
+      "symbol": "4576.TW"
+    },
+    {
+      "rank": 199,
+      "code": "1723",
+      "name": "中碳",
+      "market": "tse",
+      "amount": 293614542,
+      "close": 66.8,
+      "symbol": "1723.TW"
+    },
+    {
+      "rank": 200,
+      "code": "3706",
+      "name": "神達",
+      "market": "tse",
+      "amount": 291280349,
+      "close": 59.8,
+      "symbol": "3706.TW"
+    }
+  ]
+}
