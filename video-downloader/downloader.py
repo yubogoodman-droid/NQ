@@ -12,7 +12,9 @@ import subprocess
 import threading
 import time
 import uuid
+import zipfile
 from dataclasses import dataclass, field
+from datetime import date
 from pathlib import Path
 from typing import Callable
 from urllib.parse import unquote, urlparse
@@ -46,13 +48,31 @@ DIRECT_EXTS = {
     ".mpd",
 }
 
+ARCHIVE_EXTS = {".zip", ".7z", ".rar"}
+
+VIDEO_EXTS = {".mp4", ".webm", ".mkv", ".mov", ".m4v", ".avi", ".flv", ".wmv", ".mpg", ".mpeg", ".ts"}
+
 MEDIA_TYPES = (
     "video/",
     "audio/",
     "application/vnd.apple.mpegurl",
     "application/x-mpegurl",
     "application/dash+xml",
+    "application/zip",
+    "application/x-zip-compressed",
+    "application/x-7z-compressed",
+    "application/vnd.rar",
+    "application/x-rar-compressed",
     "application/octet-stream",
+)
+
+PASSWORD_HINTS = (
+    "password",
+    "passwd",
+    "密碼",
+    "encrypted",
+    "wrong password",
+    "video password",
 )
 
 ProgressFn = Callable[[dict], None]
@@ -99,9 +119,43 @@ def _session() -> requests.Session:
     return session
 
 
+def today_date_passwords(today: date | None = None) -> list[str]:
+    """Common writings of today's date. No other dates or wordlists."""
+    day = today or date.today()
+    values = [
+        day.strftime("%Y%m%d"),
+        day.strftime("%Y-%m-%d"),
+        day.strftime("%Y/%m/%d"),
+        day.strftime("%Y.%m.%d"),
+    ]
+    seen: list[str] = []
+    for value in values:
+        if value not in seen:
+            seen.append(value)
+    return seen
+
+
+def looks_like_password_error(exc: BaseException | str) -> bool:
+    text = str(exc).lower()
+    return any(hint in text for hint in PASSWORD_HINTS)
+
+
+def find_7z() -> str | None:
+    found = shutil.which("7z") or shutil.which("7z.exe")
+    if found:
+        return found
+    for candidate in (
+        Path(r"C:\Program Files\7-Zip\7z.exe"),
+        Path(r"C:\Program Files (x86)\7-Zip\7z.exe"),
+    ):
+        if candidate.exists():
+            return str(candidate)
+    return None
+
+
 def _looks_direct(url: str) -> bool:
     path = unquote(urlparse(url).path).lower()
-    return any(path.endswith(ext) for ext in DIRECT_EXTS)
+    return any(path.endswith(ext) for ext in DIRECT_EXTS | ARCHIVE_EXTS)
 
 
 def _filename_from_url(url: str, content_type: str | None = None) -> str:
@@ -158,17 +212,65 @@ def probe_direct(url: str) -> dict | None:
     }
 
 
-def probe_ytdlp(url: str) -> dict:
+def _ytdlp_extract(
+    url: str,
+    download_file: bool,
+    password: str | None,
+    hook=None,
+    outtmpl: str | None = None,
+):
     opts = {
         "quiet": True,
         "no_warnings": True,
-        "skip_download": True,
+        "skip_download": not download_file,
         "noplaylist": True,
         "socket_timeout": 30,
     }
+    if password:
+        opts["videopassword"] = password
+    if hook:
+        opts["progress_hooks"] = [hook]
+    if download_file:
+        opts.update(
+            {
+                "outtmpl": outtmpl,
+                "merge_output_format": "mp4",
+                "format": "bv*+ba/b",
+                "windowsfilenames": True,
+                "retries": 3,
+                "fragment_retries": 3,
+            }
+        )
+    with yt_dlp.YoutubeDL(opts) as ydl:
+        info = ydl.extract_info(url, download=download_file)
+        prepared = ydl.prepare_filename(info) if info and download_file else None
+    return info, prepared
+
+
+def _with_date_password(action):
+    """Try without a password first. If a password is required, use today's date."""
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=False)
+        return action(None)
+    except Exception as exc:
+        if not looks_like_password_error(exc):
+            raise
+        last_error: Exception = exc
+        for password in today_date_passwords():
+            try:
+                return action(password)
+            except Exception as retry_exc:
+                last_error = retry_exc
+        raise DownloadError("這個內容有密碼，今天日期解不開，已略過。") from last_error
+
+
+def probe_ytdlp(url: str) -> dict:
+    def action(password: str | None):
+        return _ytdlp_extract(url, download_file=False, password=password)
+
+    try:
+        info, _prepared = _with_date_password(action)
+    except DownloadError:
+        raise
     except Exception as exc:  # yt-dlp raises many extractor errors
         raise DownloadError(f"無法解析這個網址：{exc}") from exc
 
@@ -199,7 +301,12 @@ def probe_ytdlp(url: str) -> dict:
 def probe(url: str) -> dict:
     url = validate_url(url)
     direct = probe_direct(url)
-    if direct and (_looks_direct(url) or (direct.get("content_type") or "").startswith(("video/", "audio/"))):
+    content_type = (direct.get("content_type") or "") if direct else ""
+    if direct and (
+        _looks_direct(url)
+        or content_type.startswith(("video/", "audio/"))
+        or any(token in content_type for token in ("zip", "7z", "rar"))
+    ):
         return direct
     try:
         return probe_ytdlp(url)
@@ -293,26 +400,25 @@ def _download_ytdlp(url: str, dest_dir: Path, progress: ProgressFn | None) -> Pa
                 progress({"status": "merging", "percent": 99, "message": "正在合併影音…"})
 
     outtmpl = str(dest_dir / "%(title).120B.%(ext)s")
-    opts = {
-        "outtmpl": outtmpl,
-        "noplaylist": True,
-        "quiet": True,
-        "no_warnings": True,
-        "progress_hooks": [hook],
-        "merge_output_format": "mp4",
-        "format": "bv*+ba/b",
-        "windowsfilenames": True,
-        "retries": 3,
-        "fragment_retries": 3,
-        "socket_timeout": 30,
-    }
+
+    def action(password: str | None):
+        return _ytdlp_extract(
+            url,
+            download_file=True,
+            password=password,
+            hook=hook,
+            outtmpl=outtmpl,
+        )
+
     try:
-        with yt_dlp.YoutubeDL(opts) as ydl:
-            info = ydl.extract_info(url, download=True)
-            if info and info.get("_type") == "playlist":
-                entries = [e for e in (info.get("entries") or []) if e]
-                info = entries[0] if entries else info
-            prepared = ydl.prepare_filename(info) if info else last_file.get("path")
+        info, prepared = _with_date_password(action)
+        if info and info.get("_type") == "playlist":
+            entries = [e for e in (info.get("entries") or []) if e]
+            info = entries[0] if entries else info
+        if not prepared and info:
+            prepared = last_file.get("path")
+    except DownloadError:
+        raise
     except Exception as exc:
         raise DownloadError(f"下載失敗：{exc}") from exc
 
@@ -357,9 +463,100 @@ def download(url: str, dest_dir: Path | None = None, progress: ProgressFn | None
         return _download_hls(url, dest, progress)
 
     if source == "direct":
-        return _download_direct(info.get("url") or url, dest, progress)
+        path = _download_direct(info.get("url") or url, dest, progress)
+    else:
+        path = _download_ytdlp(url, dest_dir, progress)
+    return maybe_unlock_archive(path, dest_dir, progress)
 
-    return _download_ytdlp(url, dest_dir, progress)
+
+def _run_7z(args: list[str]) -> subprocess.CompletedProcess[str]:
+    seven = find_7z()
+    if not seven:
+        raise DownloadError("需要 7-Zip 才能解開壓縮檔。")
+    return subprocess.run(
+        [seven, *args],
+        capture_output=True,
+        text=True,
+        encoding="utf-8",
+        errors="replace",
+    )
+
+
+def archive_needs_password(path: Path) -> bool:
+    if path.suffix.lower() not in ARCHIVE_EXTS:
+        return False
+    seven = find_7z()
+    if seven:
+        proc = _run_7z(["t", "-y", str(path)])
+        if proc.returncode == 0:
+            return False
+        text = f"{proc.stdout}\n{proc.stderr}"
+        return looks_like_password_error(text)
+    if path.suffix.lower() == ".zip" and zipfile.is_zipfile(path):
+        with zipfile.ZipFile(path) as zf:
+            return any(info.flag_bits & 0x1 for info in zf.infolist())
+    return False
+
+
+def _extract_with_7z(path: Path, dest_dir: Path, password: str) -> list[Path]:
+    before = {p.resolve() for p in dest_dir.iterdir() if p.is_file()}
+    proc = _run_7z(["e", "-y", "-aou", f"-p{password}", f"-o{dest_dir}", str(path)])
+    after = [p for p in dest_dir.iterdir() if p.is_file() and p.resolve() not in before]
+    if proc.returncode != 0 or not after or any(p.stat().st_size == 0 for p in after):
+        for leftover in after:
+            leftover.unlink(missing_ok=True)
+        text = f"{proc.stdout}\n{proc.stderr}"
+        raise DownloadError(text.strip().splitlines()[-1] if text.strip() else "解壓縮失敗")
+    return after
+
+
+def _extract_zip_with_password(path: Path, dest_dir: Path, password: str) -> list[Path]:
+    extracted: list[Path] = []
+    with zipfile.ZipFile(path) as zf:
+        for info in zf.infolist():
+            if info.is_dir():
+                continue
+            name = safe_filename(Path(info.filename).name)
+            target = unique_path(dest_dir, name)
+            with zf.open(info, pwd=password.encode("utf-8")) as src, open(target, "wb") as out:
+                shutil.copyfileobj(src, out)
+            extracted.append(target)
+    return extracted
+
+
+def maybe_unlock_archive(path: Path, dest_dir: Path, progress: ProgressFn | None) -> Path:
+    if path.suffix.lower() not in ARCHIVE_EXTS:
+        return path
+    if not archive_needs_password(path):
+        return path
+
+    if progress:
+        progress({"status": "downloading", "percent": None, "message": "檔案有密碼，正在用今天日期解開…"})
+
+    extracted: list[Path] = []
+    for password in today_date_passwords():
+        try:
+            if find_7z():
+                extracted = _extract_with_7z(path, dest_dir, password)
+            elif path.suffix.lower() == ".zip":
+                extracted = _extract_zip_with_password(path, dest_dir, password)
+            else:
+                return path
+            if extracted:
+                break
+        except Exception:
+            extracted = []
+
+    if not extracted:
+        if progress:
+            progress({"status": "finished", "percent": 100, "message": "有密碼，但今天日期解不開，已略過"})
+        return path
+
+    videos = [p for p in extracted if p.suffix.lower() in VIDEO_EXTS]
+    result = videos[0] if len(videos) == 1 else extracted[0]
+    if progress:
+        progress({"status": "finished", "percent": 100, "filename": str(result), "message": "已用今天日期解開密碼"})
+    return result
 
 
 @dataclass
@@ -437,12 +634,20 @@ def start_job(url: str) -> Job:
         try:
             info = probe(url)
             JOBS.update(job.id, title=info.get("title"), message="開始下載…")
-            path = download(url, DOWNLOAD_DIR, on_progress)
+            note = {"message": "下載完成"}
+
+            def on_progress_with_note(data: dict) -> None:
+                on_progress(data)
+                if data.get("message"):
+                    note["message"] = data["message"]
+
+            path = download(url, DOWNLOAD_DIR, on_progress_with_note)
+            done_message = note["message"] if "密碼" in note["message"] or "解開" in note["message"] else "下載完成"
             JOBS.update(
                 job.id,
                 status="done",
                 percent=100,
-                message="下載完成",
+                message=done_message,
                 filename=path.name,
                 title=info.get("title") or path.stem,
             )
