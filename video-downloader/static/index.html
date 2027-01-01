@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>影片下載器</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <main class="page">
+    <header>
+      <p class="eyebrow">本機工具</p>
+      <h1>影片下載器</h1>
+      <p class="lead">貼上網址，先查看資訊，再下載到這台電腦的 downloads 資料夾。</p>
+    </header>
+
+    <section class="card">
+      <label for="url">影片網址</label>
+      <div class="row">
+        <input id="url" type="url" placeholder="https://..." autocomplete="off" />
+        <button id="infoBtn" type="button">查看資訊</button>
+        <button id="downloadBtn" class="primary" type="button">下載</button>
+      </div>
+      <p id="hint" class="hint">支援直接影片檔（mp4 / webm）、m3u8 串流，以及 yt-dlp 能解析的公開頁面。</p>
+      <p id="error" class="error" hidden></p>
+    </section>
+
+    <section id="preview" class="card preview" hidden>
+      <img id="thumb" alt="" hidden />
+      <div>
+        <h2 id="title">—</h2>
+        <p id="meta" class="meta"></p>
+      </div>
+    </section>
+
+    <section id="progressCard" class="card" hidden>
+      <div class="progress-head">
+        <strong id="progressText">準備中</strong>
+        <span id="progressPct">0%</span>
+      </div>
+      <div class="bar"><div id="barFill"></div></div>
+    </section>
+
+    <section class="card">
+      <div class="files-head">
+        <h2>已下載</h2>
+        <button id="refreshBtn" type="button">重新整理</button>
+      </div>
+      <ul id="files" class="files"></ul>
+      <p id="empty" class="hint">還沒有下載任何影片。</p>
+    </section>
+
+    <footer>
+      請只下載你擁有或已獲授權保存的內容。部分網站禁止下載，請遵守該網站條款。
+    </footer>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+# 影片下載器
+
+給一個影片網址，下載到本機 `downloads` 資料夾。
+
+請只下載你擁有、或已獲授權保存的內容。部分網站禁止下載，請遵守該網站條款。
+
+## 安裝
+
+```bash
+python -m pip install -r requirements.txt
+```
+
+需要 [ffmpeg](https://ffmpeg.org/) 才能合併部分影音，以及下載 m3u8 串流。
+
+## 網頁介面
+
+```bash
+python app.py
+```
+
+瀏覽器打開 http://127.0.0.1:8765 ，貼上網址後按「查看資訊」或「下載」。
+
+## 命令列
+
+```bash
+python download.py "https://example.com/video.mp4"
+python download.py --info "https://example.com/watch?v=xxxx"
+```
+
+檔案會存到 `downloads/`。
