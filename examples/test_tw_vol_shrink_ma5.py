@@ -285,6 +285,75 @@ def test_clean_pattern_rejections() -> None:
     assert fun.get("broke_spike_mid", 0) >= 1
 
 
+def test_swing_preset_uncapped_trend_and_close_stop_and_adj_dividend() -> None:
+    """驗證優化版 swing 核心機制：
+    1. ma5_mode='above' 不強迫最低價壓回碰線，高姿態守穩即可進場；
+    2. stop_mode='close_spike' 盤中下影線洗盤不觸發停損，收盤守住就能抱住後續 +45% 主升段；
+    3. exit_mode='grace_ma_trail' 不被 1.5R/5日截斷，一路沿 MA10 抱完大波段，並正確計算 0.55% 扣費淨報酬；
+    4. use_adj_ohlc=True 正確使用還原除息價格避免除息假停損，同時 Turnover 維持當日真實成交額。
+    """
+    from tw_vol_shrink_ma5 import preset_params
+
+    # 構造 55 根日 K：0..22 盤整 100 元（日量 4,000,000 => 4億）；
+    # 23 爆量 4x (16,000,000 股 => 成交額 17.28 億 >= 15 億) 收 108 (+8%)
+    # 24 量縮至 25% (4,000,000 股)，收 108.5（懸空於 MA5=103.3 上方 +5.0%，未碰線！）
+    # 25 盤中下影線洗到 99.8（刺破爆量低點 100.5），但收盤拉回 107.0（未收破結構停損！）
+    # 26..45 沿 MA10 一路大漲噴出至 162 元，46..48 轉弱跌破 MA10 出場！
+    ramp = [109.0 + i * 2.65 for i in range(20)]  # index 26..45: 109 -> 159.35
+    tail = [158.0, 145.0, 143.0]                  # index 46..48: 47 跌破 MA10 (~153.5)
+    closes = [100.0] * 23 + [108.0, 108.5, 107.0] + ramp + tail
+    opens = [99.7] * 23 + [100.8, 108.0, 108.0] + [x - 0.8 for x in ramp] + [158.5, 155.0, 144.5]
+    lows = [99.3] * 23 + [100.5, 107.6, 99.8] + [x - 1.5 for x in ramp] + [156.0, 144.0, 142.0]
+    highs = [100.5] * 23 + [108.5, 109.2, 108.4] + [x + 1.2 for x in ramp] + [159.5, 155.5, 145.0]
+    vols = [4_000_000.0] * 23 + [16_000_000.0, 4_000_000.0, 5_000_000.0] + [6_000_000.0] * 23
+    df = make_daily_df(closes, vols, opens=opens, highs=highs, lows=lows)
+
+    p_swing = preset_params("swing")
+    sigs = detect_signals(df, p_swing)
+    assert len(sigs) >= 1
+    assert sigs[0].entry_idx == 24  # 高掛 +5% 不必等回踩碰線即進場
+
+    tr = simulate(df, sigs, p_swing)[0]
+    # index 25 盤中刺破 99.8 但收盤 107.0 守住，不被下影線洗出；一路抱超過 15 天直到 index 47 跌破 MA10 出場！
+    assert tr.exit_idx == 47
+    assert tr.exit_reason == "ma10_trail"
+    assert tr.pnl_pct > 0.30
+    assert abs(tr.net_pnl_pct - (tr.pnl_pct - 0.0055)) < 1e-12
+
+    # 對照舊版盤中觸價停損 + 1.5R/5日：在 index 25 就被 99.8 下影線直接掃出場賠錢！
+    p_old = replace(p_swing, stop_mode="spike_low", exit_mode="r_target", target_r=1.5, time_bars=5)
+    tr_old = simulate(df, sigs, p_old)[0]
+    assert tr_old.exit_idx == 25
+    assert tr_old.exit_reason == "stop"
+    assert tr_old.net_pnl_pct < 0
+
+    # 測試除息還原：若歷史股價因除息回溯調整 factor=0.8，Turnover 仍須為當日真實 Close * Volume
+    payload = {
+        "chart": {
+            "result": [
+                {
+                    "timestamp": [1767229200, 1767315600],
+                    "indicators": {
+                        "quote": [
+                            {
+                                "open": [100.0, 95.0],
+                                "high": [102.0, 97.0],
+                                "low": [99.0, 94.0],
+                                "close": [100.0, 95.0],  # 隔天除息 6 元實際漲 1 元
+                                "volume": [10_000_000, 10_000_000],
+                            }
+                        ],
+                        "adjclose": [{"adjclose": [94.0, 95.0]}],
+                    },
+                }
+            ]
+        }
+    }
+    adf = chart_payload_to_daily_df(payload)
+    assert abs(float(adf["Turnover"].iloc[0]) - 1_000_000_000.0) < 1e-3  # 真實 10 億，不被 94 元壓低為 9.4 億
+    assert float(adf["AdjClose"].iloc[1]) > float(adf["AdjClose"].iloc[0])  # 還原後真實上漲
+
+
 if __name__ == "__main__":
     test_kuk_young_skip_far_ma5_and_enter_on_touch()
     test_zero_lookahead_invariance()
@@ -294,4 +363,5 @@ if __name__ == "__main__":
     test_market_filter_and_stop_modes()
     test_presets_liquid_and_air_refuel()
     test_clean_pattern_rejections()
+    test_swing_preset_uncapped_trend_and_close_stop_and_adj_dividend()
     print("ok")

@@ -70,28 +70,37 @@ class VolShrinkParams:
     hold_spike_mid: bool = True          # 整理期間收盤須守在 t0 爆量紅K實體中值以上（橫盤等MA5追上）
     limit_up_guard: float = 0.095        # 單日漲跌幅 >= 9.5% 視為漲跌停鎖死量縮，不可收盤買進
 
-    # 3. 五日線距離與支撐條件（支援雙軌：touch=回踩五日線守穩；air_refuel=高姿態量縮不碰線・空中加油）
-    ma5_mode: str = "touch"              # "touch": 回踩碰五日線；"air_refuel": 懸空高掛不碰線（高姿態鎖碼）
+    # 3. 五日線距離與支撐條件（支援三種模式：touch=回踩碰線；air_refuel=高掛不碰線；above=統一強勢守五日線上方）
+    ma5_mode: str = "touch"              # "touch" | "air_refuel" | "above"
     require_ma5_rising: bool = True      # MA5[t] > MA5[t-1]（確認五日線為上彎支撐線）
     max_low_ma5_gap: float = 0.015       # touch 模式：Low[t] / MA5[t] - 1 <= +1.5%
-    max_close_ma5_gap: float = 0.035     # touch 模式：Close[t] / MA5[t] - 1 <= +3.5%
+    max_close_ma5_gap: float = 0.035     # touch / above 模式：Close[t] / MA5[t] - 1 上限（above 預設設 +9.0%）
     max_ma5_break: float = 0.010         # Close[t] / MA5[t] - 1 >= -1.0%（不能大幅跌破五日線）
     min_low_ma5_gap: float = 0.015       # air_refuel 模式：Low[t] / MA5[t] - 1 > +1.5%（完全未碰五日線）
     min_close_ma5_gap: float = 0.055     # air_refuel 模式：Close[t] / MA5[t] - 1 >= +5.5%（強勢高掛鎖碼）
 
     # 4. 大盤環境與進出場風控模擬（零未來函數）
-    market_ma: int = 0                   # 加權指數 ^TWII 收盤須 > MA(market_ma)；0 表示全天候，設 20 啟用月線濾網
+    market_ma: int = 0                   # 加權指數 ^TWII 收盤須 > MA(market_ma)；0 表示全天候，設 60 為季線濾網
+    market_ma_rising: bool = False       # 若為 True，同時要求大盤 MA(market_ma) 當日上彎（排除空頭死貓跳）
     entry_mode: str = "close"            # "close": t 日收盤進場；"next_open": t+1 開盤進場
-    stop_mode: str = "spike_low"         # "spike_low": 守爆量紅K低點（防五日線盤中洗盤刺破）；"ma5": 緊貼五日線盤中低點
-    exit_mode: str = "r_target"          # "r_target": 固定 R 停利 + 時間停；"ma5_trail": 收盤跌破 MA5 移動出場
+    stop_mode: str = "spike_low"         # "spike_low": 盤中破爆量低點；"close_spike": 收盤破爆量低點+盤中災難保護；"ma5": 緊貼五日線
+    exit_mode: str = "r_target"          # "r_target" | "ma5_trail" | "grace_ma_trail"（寬限期後沿均線無上限抱波段）
     stop_buffer: float = 0.015           # stop_mode="ma5" 時設於 min(Low[t], MA5[t]) 下方 1.5%
-    min_stop_pct: float = 0.030          # 停損距離下限 3.0%（避免極窄 K 棒被盤中雜訊洗出與 R 倍數失真）
-    max_stop_pct: float = 0.070          # 停損距離上限 7.0%（控制單筆最大風險）
+    min_stop_pct: float = 0.030          # 停損距離下限 3.0%
+    max_stop_pct: float = 0.070          # 停損距離上限 7.0%（swing 模式預設 8.0% 收盤結構停損）
+    disaster_stop_pct: float = 0.100     # stop_mode="close_spike" 時的盤中閃崩硬停損（預設 -10%）
     target_r: float = 1.5                # exit_mode="r_target" 時的停利 R 倍數
-    time_bars: int = 5                   # 最多持有交易日數（短線五日線 1~5 日噴出型態）
+    grace_bars: int = 15                 # exit_mode="grace_ma_trail" 時的寬限交易日數（期間僅守結構停損防洗盤）
+    trail_ma: int = 10                   # exit_mode="grace_ma_trail" 時的波段移動停利均線（如 MA10 / MA20）
+    time_bars: int = 5                   # 最多持有交易日數（短打 5 日；波段 grace_ma_trail 可設 120 日）
+    no_overlap: bool = False             # 同檔股票持倉未出場前不重複開新倉
+    use_adj_ohlc: bool = False           # 使用還原權息 AdjOHLC 計算均線與報酬（成交額仍用真實歷史 Close*Volume）
+    cost_pct: float = 0.0055             # 台股真實來回交易成本（0.3% 證交稅 + 折讓手續費 + 滑價 ≈ 0.55%）
 
 
 PRESET_PAGES = {
+    "swing": REPO / "docs" / "tw-vol-shrink-swing" / "index.html",
+    "swing10": REPO / "docs" / "tw-vol-shrink-swing10" / "index.html",
     "liquid": REPO / "docs" / "tw-vol-shrink-liquid" / "index.html",
     "liquid10": REPO / "docs" / "tw-vol-shrink-ma5" / "index.html",
     "air_refuel": REPO / "docs" / "tw-vol-shrink-air" / "index.html",
@@ -99,14 +108,61 @@ PRESET_PAGES = {
 }
 
 
-def preset_params(preset: str = "liquid", **overrides: Any) -> VolShrinkParams:
-    """回傳對齊書中 Kuk Young G&M 乾淨長相的四組標準策略參數：
-    - liquid（預設主軌・5億主力）：乾淨書本長相 + >=4x 倍量 + 爆量額>=5億 + 量縮<=35% + 碰五日線
-    - liquid10（精選焦點・10億主力）：同 liquid 但爆量額拉高至 >=10億（全年勝率 60%、DD 1.51R）
-    - air_refuel（副軌狙擊・空中加油）：乾淨書本長相 + >=6x 倍量 + 爆量額>=5億 + 量縮<=25% + 不碰線高掛>=+5.5%
-    - book（書本嚴格對照）：乾淨書本長相 + >=6x 倍量 + 爆量額>=5億 + 量縮<=25% + 碰五日線
+def preset_params(preset: str = "swing", **overrides: Any) -> VolShrinkParams:
+    """回傳經 2022–2026 五年樣本內外驗證的策略參數組：
+    - swing（優化旗艦版・15億機構波段）：還原權息 + >=3.5x MA20量 & >=3x 前日量 + 爆量額>=15億 + 量縮<=40% 守五日線上方
+      + 大盤季線 MA60 多頭上彎 + 收盤破爆量低點停損(-8%上限/-10%災難硬停) + 15日汰弱/沿MA10無上限抱波段（5Y PF=1.91, +50.3R, t=2.02）
+    - swing10（10億機構波段版）：同 swing 但爆量額門檻放寬至 >=10億、量縮<=35%
+    - liquid（舊版短打・5億回踩）：>=4x 倍量 + 爆量額>=5億 + 量縮<=35% + 碰五日線 + 1.5R/5日
+    - liquid10（舊版短打・10億回踩）：同 liquid 但爆量額>=10億
+    - air_refuel（舊版短打・空中加油）：>=6x 倍量 + 爆量額>=5億 + 量縮<=25% + 不碰線高掛>=+5.5% + 1.5R/5日
+    - book（書本字面對照）：>=6x 倍量 + 爆量額>=5億 + 量縮<=25% + 碰五日線 + 1.5R/5日
     """
-    if preset == "liquid":
+    if preset == "swing":
+        base = VolShrinkParams(
+            min_spike_mult=3.0,
+            min_vol_ma20_mult=3.5,
+            min_spike_turnover=1.5e9,
+            min_spike_ret=0.045,
+            max_vol_ratio=0.40,
+            ma5_mode="above",
+            max_close_ma5_gap=0.090,
+            market_ma=60,
+            market_ma_rising=True,
+            stop_mode="close_spike",
+            min_stop_pct=0.035,
+            max_stop_pct=0.080,
+            disaster_stop_pct=0.100,
+            exit_mode="grace_ma_trail",
+            grace_bars=15,
+            trail_ma=10,
+            time_bars=120,
+            no_overlap=True,
+            use_adj_ohlc=True,
+        )
+    elif preset == "swing10":
+        base = VolShrinkParams(
+            min_spike_mult=3.0,
+            min_vol_ma20_mult=3.5,
+            min_spike_turnover=1.0e9,
+            min_spike_ret=0.045,
+            max_vol_ratio=0.35,
+            ma5_mode="above",
+            max_close_ma5_gap=0.090,
+            market_ma=60,
+            market_ma_rising=True,
+            stop_mode="close_spike",
+            min_stop_pct=0.035,
+            max_stop_pct=0.080,
+            disaster_stop_pct=0.100,
+            exit_mode="grace_ma_trail",
+            grace_bars=15,
+            trail_ma=10,
+            time_bars=120,
+            no_overlap=True,
+            use_adj_ohlc=True,
+        )
+    elif preset == "liquid":
         base = VolShrinkParams(
             min_spike_mult=4.0,
             min_spike_turnover=5e8,
@@ -189,16 +245,26 @@ class TradeResult:
     target_price: float
     pnl_points: float
     pnl_pct: float
-    exit_reason: str                     # "target" | "stop" | "ma5_break" | "time" | "open"
+    exit_reason: str                     # "target" | "stop" | "struct_stop" | "disaster_stop" | "grace_weak" | "ma10_trail" | "ma5_break" | "time" | "open"
     fwd_1d: Optional[float] = None
     fwd_3d: Optional[float] = None
     fwd_5d: Optional[float] = None
     fwd_10d: Optional[float] = None
+    cost_pct: float = 0.0055
 
     @property
     def pnl_r(self) -> float:
         risk = self.entry_price - self.stop_price
         return self.pnl_points / risk if risk > 1e-9 else 0.0
+
+    @property
+    def net_pnl_pct(self) -> float:
+        return self.pnl_pct - self.cost_pct
+
+    @property
+    def net_pnl_r(self) -> float:
+        risk_pct = (self.entry_price - self.stop_price) / self.entry_price if self.entry_price > 0 else 0.0
+        return self.net_pnl_pct / risk_pct if risk_pct > 1e-9 else 0.0
 
 
 @dataclass
@@ -445,13 +511,17 @@ def fetch_universe(
 
 
 def chart_payload_to_daily_df(payload: dict) -> pd.DataFrame:
-    """將 Yahoo Finance 1d JSON 轉成台北時區日 K，去重同日盤中附加棒並移除無量空棒。"""
+    """將 Yahoo Finance 1d JSON 轉成台北時區日 K，去重同日盤中附加棒並移除無量空棒，同時保留還原權息 AdjOHLC 與真實成交額。"""
     result = (payload.get("chart") or {}).get("result")
     if not result:
         return pd.DataFrame()
-    ts = result[0].get("timestamp") or []
-    indicators = (result[0].get("indicators") or {}).get("quote") or [{}]
+    r0 = result[0]
+    ts = r0.get("timestamp") or []
+    ind_root = r0.get("indicators") or {}
+    indicators = ind_root.get("quote") or [{}]
     quote = indicators[0] if indicators else {}
+    adj_list = ind_root.get("adjclose") or [{}]
+    adj_raw = (adj_list[0].get("adjclose") if adj_list else None) or quote.get("close")
     if not ts or not quote:
         return pd.DataFrame()
     idx = pd.to_datetime(ts, unit="s", utc=True).tz_convert(TPE).normalize()
@@ -461,15 +531,48 @@ def chart_payload_to_daily_df(payload: dict) -> pd.DataFrame:
             "High": quote.get("high"),
             "Low": quote.get("low"),
             "Close": quote.get("close"),
+            "AdjClose": adj_raw,
             "Volume": quote.get("volume"),
         },
         index=idx,
     )
     df = df.dropna(subset=["Open", "High", "Low", "Close"]).copy()
     df["Volume"] = pd.to_numeric(df["Volume"], errors="coerce").fillna(0.0)
+    df["AdjClose"] = pd.to_numeric(df["AdjClose"], errors="coerce").fillna(df["Close"])
     df = df[~df.index.duplicated(keep="last")].sort_index()
     df = df.loc[df["Volume"] > 0].copy()
+    # 歷史當日真實新台幣成交額必須用未扣現金除息的 Close * Volume（拆股不變、不受未來除息回溯壓低）
+    df["Turnover"] = df["Close"].astype(float) * df["Volume"].astype(float)
+    factor = np.where(df["Close"].astype(float) > 0, df["AdjClose"].astype(float) / df["Close"].astype(float), 1.0)
+    df["AdjOpen"] = df["Open"].astype(float) * factor
+    df["AdjHigh"] = df["High"].astype(float) * factor
+    df["AdjLow"] = df["Low"].astype(float) * factor
     return df
+
+
+def _ohlc_arrays(
+    df: pd.DataFrame,
+    use_adj: bool = False,
+) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    vol = df["Volume"].to_numpy(float)
+    tov = df["Turnover"].to_numpy(float) if "Turnover" in df.columns else (df["Close"].to_numpy(float) * vol)
+    if use_adj and "AdjClose" in df.columns:
+        return (
+            df["AdjOpen"].to_numpy(float),
+            df["AdjHigh"].to_numpy(float),
+            df["AdjLow"].to_numpy(float),
+            df["AdjClose"].to_numpy(float),
+            vol,
+            tov,
+        )
+    return (
+        df["Open"].to_numpy(float),
+        df["High"].to_numpy(float),
+        df["Low"].to_numpy(float),
+        df["Close"].to_numpy(float),
+        vol,
+        tov,
+    )
 
 
 def fetch_yahoo_daily(
@@ -484,7 +587,7 @@ def fetch_yahoo_daily(
         return chart_payload_to_daily_df(payload)
     url = (
         f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}"
-        f"?interval=1d&range={range_}&includePrePost=false"
+        f"?interval=1d&range={range_}&includePrePost=false&events=div,splits"
     )
     payload = _get_json(url, session=session)
     if cache_file:
@@ -529,6 +632,7 @@ def _find_spike_at(
     vol_ma20: np.ndarray,
     p: VolShrinkParams,
     bump: Any,
+    turnover_arr: Optional[np.ndarray] = None,
 ) -> Optional[SpikeBar]:
     if t0 < 21:
         return None
@@ -548,7 +652,7 @@ def _find_spike_at(
         bump("fail_vol_ma20")
         return None
 
-    turnover = float(close[t0]) * cur_vol
+    turnover = float(turnover_arr[t0]) if turnover_arr is not None else float(close[t0]) * cur_vol
     if p.min_spike_turnover > 0 and turnover < p.min_spike_turnover:
         bump("fail_turnover")
         return None
@@ -601,7 +705,7 @@ def detect_signals(
     params: Optional[VolShrinkParams] = None,
     funnel: Optional[Dict[str, int]] = None,
 ) -> List[Signal]:
-    """掃描日 K 找出符合「爆量起漲 → 量縮回踩五日線守穩 / 高姿態空中加油」的進場訊號（零未來函數）。"""
+    """掃描日 K 找出符合「爆量起漲 → 量縮守穩五日線 / 空中加油」的進場訊號（零未來函數）。"""
     p = params or VolShrinkParams()
     fun = funnel if funnel is not None else {}
 
@@ -611,11 +715,7 @@ def detect_signals(
     if len(df) < 25:
         return []
 
-    open_ = df["Open"].to_numpy(float)
-    high = df["High"].to_numpy(float)
-    low = df["Low"].to_numpy(float)
-    close = df["Close"].to_numpy(float)
-    vol = df["Volume"].to_numpy(float)
+    open_, high, low, close, vol, tov = _ohlc_arrays(df, use_adj=p.use_adj_ohlc)
     ma5 = sma(close, 5)
     ma10 = sma(close, 10)
     ma20 = sma(close, 20)
@@ -626,7 +726,7 @@ def detect_signals(
     t0 = 21
 
     while t0 < n - 1:
-        spike = _find_spike_at(t0, open_, high, low, close, vol, ma5, ma20, vol_ma20, p, bump)
+        spike = _find_spike_at(t0, open_, high, low, close, vol, ma5, ma20, vol_ma20, p, bump, turnover_arr=tov)
         if spike is None:
             t0 += 1
             continue
@@ -692,6 +792,11 @@ def detect_signals(
                 if ma5_low_gap <= p.min_low_ma5_gap or ma5_close_gap < p.min_close_ma5_gap:
                     fail_reason = "not_high_tight"
                     continue
+            elif p.ma5_mode == "above":
+                # 統一五日線強勢守穩區：不強迫壓回碰線（消除次等股逆向選擇），僅排除乖離過熱
+                if ma5_close_gap > p.max_close_ma5_gap:
+                    fail_reason = "ma5_too_far"
+                    continue
             else:
                 if ma5_low_gap > p.max_low_ma5_gap or ma5_close_gap > p.max_close_ma5_gap:
                     fail_reason = "ma5_too_far"
@@ -755,7 +860,7 @@ def filter_market_trend(
     market_bull_dates: Optional[set],
     funnel: Optional[Dict[str, int]] = None,
 ) -> List[Signal]:
-    """零未來函數大盤濾網：僅保留訊號當日加權指數收盤 > MA(market_ma) 的進場。"""
+    """零未來函數大盤濾網：僅保留訊號當日加權指數符合多頭條件的進場。"""
     if market_bull_dates is None:
         return list(signals)
     kept: List[Signal] = []
@@ -787,7 +892,7 @@ def _compute_stop_price(
     spike_low: float,
     p: VolShrinkParams,
 ) -> float:
-    if p.stop_mode == "spike_low":
+    if p.stop_mode in ("spike_low", "close_spike"):
         anchor = spike_low
     else:
         anchor = min(sig_low, sig_ma5) * (1.0 - p.stop_buffer)
@@ -802,15 +907,16 @@ def simulate(
     params: Optional[VolShrinkParams] = None,
 ) -> List[TradeResult]:
     p = params or VolShrinkParams()
-    open_ = df["Open"].to_numpy(float)
-    high = df["High"].to_numpy(float)
-    low = df["Low"].to_numpy(float)
-    close = df["Close"].to_numpy(float)
+    open_, high, low, close, _vol, _tov = _ohlc_arrays(df, use_adj=p.use_adj_ohlc)
     ma5 = sma(close, 5)
+    trail_series = sma(close, max(2, p.trail_ma)) if p.exit_mode == "grace_ma_trail" else ma5
     n = len(close)
     trades: List[TradeResult] = []
+    last_exit_idx = -1
 
     for sig in signals:
+        if p.no_overlap and sig.spike.spike_idx <= last_exit_idx:
+            continue
         sig_idx = sig.entry_idx
         if p.entry_mode == "next_open":
             if sig_idx + 1 >= n:
@@ -825,7 +931,10 @@ def simulate(
 
         stop = _compute_stop_price(entry_px, float(low[sig_idx]), sig.ma5, sig.spike.spike_low, p)
         risk = entry_px - stop
-        target = entry_px + p.target_r * risk
+        target = (entry_px + p.target_r * risk) if p.exit_mode == "r_target" else 0.0
+        # close_spike 結構停損：收盤跌破 max(spike_low, entry*(1-max_stop_pct)) 出場，另設盤中災難硬停損
+        close_stop_level = max(sig.spike.spike_low, entry_px * (1.0 - p.max_stop_pct))
+        disaster_level = entry_px * (1.0 - p.disaster_stop_pct)
 
         exit_idx = exec_idx
         exit_px = entry_px
@@ -833,20 +942,39 @@ def simulate(
         last = min(n - 1, exec_idx + p.time_bars)
 
         for k in range(scan_start, last + 1):
-            # 1. 先檢查硬停損（保守原則；若跳空跌破停損則以開盤價成交）
-            if float(low[k]) <= stop:
-                fill = min(float(open_[k]), stop) if k > exec_idx or p.entry_mode == "close" else stop
-                exit_idx, exit_px, reason = k, fill, "stop"
-                break
+            held = k - exec_idx
+            # 1. 停損檢查
+            if p.stop_mode == "close_spike":
+                if float(low[k]) <= disaster_level:
+                    fill = min(float(open_[k]), disaster_level) if k > exec_idx or p.entry_mode == "close" else disaster_level
+                    exit_idx, exit_px, reason = k, fill, "disaster_stop"
+                    break
+                if float(close[k]) < close_stop_level:
+                    exit_idx, exit_px, reason = k, float(close[k]), "struct_stop"
+                    break
+            else:
+                if float(low[k]) <= stop:
+                    fill = min(float(open_[k]), stop) if k > exec_idx or p.entry_mode == "close" else stop
+                    exit_idx, exit_px, reason = k, fill, "stop"
+                    break
+
             # 2. 固定 R 停利模式（若跳空越過停利則以開盤價成交）
             if p.exit_mode == "r_target" and float(high[k]) >= target:
                 fill = max(float(open_[k]), target) if k > exec_idx or p.entry_mode == "close" else target
                 exit_idx, exit_px, reason = k, fill, "target"
                 break
+
             # 3. 五日線移動停利模式：收盤跌破 MA5 出場
             if p.exit_mode == "ma5_trail" and not np.isnan(ma5[k]) and float(close[k]) < float(ma5[k]):
                 exit_idx, exit_px, reason = k, float(close[k]), "ma5_break"
                 break
+
+            # 4. 寬限汰弱＋無上限波段均線追蹤模式（grace_ma_trail）
+            if p.exit_mode == "grace_ma_trail" and held >= p.grace_bars:
+                if not np.isnan(trail_series[k]) and float(close[k]) < float(trail_series[k]):
+                    lbl = "grace_weak" if held == p.grace_bars else f"ma{p.trail_ma}_trail"
+                    exit_idx, exit_px, reason = k, float(close[k]), lbl
+                    break
         else:
             if last > exec_idx or (p.entry_mode == "next_open" and last == exec_idx and scan_start <= last):
                 if last == n - 1 and last < exec_idx + p.time_bars:
@@ -854,6 +982,7 @@ def simulate(
                 else:
                     exit_idx, exit_px, reason = last, float(close[last]), "time"
 
+        last_exit_idx = exit_idx
         trades.append(
             TradeResult(
                 signal=sig,
@@ -870,6 +999,7 @@ def simulate(
                 fwd_3d=_fwd_daily_pct(close, exec_idx, entry_px, 3),
                 fwd_5d=_fwd_daily_pct(close, exec_idx, entry_px, 5),
                 fwd_10d=_fwd_daily_pct(close, exec_idx, entry_px, 10),
+                cost_pct=p.cost_pct,
             )
         )
     return trades
@@ -888,14 +1018,28 @@ def summarize_trades(trades: Sequence[TradeResult]) -> dict:
     pnls = [float(t.pnl_points) for t in trades]
     pcts = [float(t.pnl_pct) for t in trades]
     rs = [float(t.pnl_r) for t in trades]
+    net_pcts = [float(t.net_pnl_pct) for t in trades]
+    net_rs = [float(t.net_pnl_r) for t in trades]
     n = len(trades)
     wins = sum(1 for x in pnls if x > 0)
+    net_wins = sum(1 for x in net_pcts if x > 0)
     closed = [t for t in trades if t.exit_reason != "open"]
     closed_wins = sum(1 for t in closed if t.pnl_points > 0)
+    closed_net_wins = sum(1 for t in closed if t.net_pnl_pct > 0)
     closed_pcts = [float(t.pnl_pct) for t in closed]
     reasons: Dict[str, int] = {}
     for t in trades:
         reasons[t.exit_reason] = reasons.get(t.exit_reason, 0) + 1
+
+    pos_net = sum(x for x in net_pcts if x > 0)
+    neg_net = abs(sum(x for x in net_pcts if x < 0))
+    net_pf = (pos_net / neg_net) if neg_net > 1e-12 else (99.0 if pos_net > 0 else 0.0)
+    if n > 1:
+        arr_net = np.asarray(net_pcts, dtype=float)
+        sd = float(arr_net.std(ddof=1))
+        net_t_stat = float(arr_net.mean() / (sd / np.sqrt(n))) if sd > 1e-12 else 0.0
+    else:
+        net_t_stat = 0.0
 
     def _avg_fwd(attr: str) -> Optional[float]:
         xs = [getattr(t, attr) for t in trades if getattr(t, attr) is not None]
@@ -909,17 +1053,28 @@ def summarize_trades(trades: Sequence[TradeResult]) -> dict:
         "count": n,
         "wins": wins,
         "win_rate": 100.0 * wins / n if n else 0.0,
+        "net_wins": net_wins,
+        "net_win_rate": 100.0 * net_wins / n if n else 0.0,
         "closed": len(closed),
         "open": n - len(closed),
         "closed_win_rate": 100.0 * closed_wins / len(closed) if closed else 0.0,
+        "net_closed_win_rate": 100.0 * closed_net_wins / len(closed) if closed else 0.0,
         "closed_avg_pct": float(sum(closed_pcts) / len(closed_pcts)) if closed_pcts else 0.0,
         "total_pct": float(sum(pcts)),
         "avg_pct": float(sum(pcts) / n) if n else 0.0,
+        "net_avg_pct": float(sum(net_pcts) / n) if n else 0.0,
         "median_pct": float(np.median(pcts)) if n else 0.0,
+        "net_median_pct": float(np.median(net_pcts)) if n else 0.0,
         "best_pct": float(max(pcts)) if n else 0.0,
+        "net_best_pct": float(max(net_pcts)) if n else 0.0,
         "worst_pct": float(min(pcts)) if n else 0.0,
+        "net_worst_pct": float(min(net_pcts)) if n else 0.0,
         "total_r": float(sum(rs)),
         "avg_r": float(sum(rs) / n) if n else 0.0,
+        "net_total_r": float(sum(net_rs)),
+        "net_avg_r": float(sum(net_rs) / n) if n else 0.0,
+        "net_pf": float(net_pf),
+        "net_t_stat": float(net_t_stat),
         "reasons": reasons,
         "fwd_1d": _avg_fwd("fwd_1d"),
         "fwd_3d": _avg_fwd("fwd_3d"),
@@ -933,19 +1088,26 @@ def summarize_hits(hits: Sequence[TwHit]) -> dict:
     stats = summarize_trades([h.trade for h in hits])
     batch_size = Counter(h.df.index[h.trade.exec_entry_idx] for h in hits)
     by_exit: Dict[pd.Timestamp, float] = {}
+    net_by_exit: Dict[pd.Timestamp, float] = {}
     shared: Dict[pd.Timestamp, float] = {}
     for hit in hits:
         entry_ts = hit.df.index[hit.trade.exec_entry_idx]
         exit_ts = hit.df.index[hit.trade.exit_idx]
         r = hit.trade.pnl_r
+        nr = hit.trade.net_pnl_r
         by_exit[exit_ts] = by_exit.get(exit_ts, 0.0) + r
+        net_by_exit[exit_ts] = net_by_exit.get(exit_ts, 0.0) + nr
         shared[exit_ts] = shared.get(exit_ts, 0.0) + r / batch_size[entry_ts]
     total_r, dd_r = _r_curve(by_exit)
+    net_total_r, net_dd_r = _r_curve(net_by_exit)
     shared_r, shared_dd = _r_curve(shared)
     stats.update(
         total_r=total_r,
         avg_r=(total_r / len(hits)) if hits else 0.0,
         max_drawdown_r=dd_r,
+        net_total_r=net_total_r,
+        net_avg_r=(net_total_r / len(hits)) if hits else 0.0,
+        net_max_drawdown_r=net_dd_r,
         shared_total_r=shared_r,
         shared_drawdown_r=shared_dd,
     )
@@ -980,11 +1142,7 @@ def collect_post_spike_observations(
     """收集所有合格爆量日之後 1~max_wait 日的觀察點（不預篩量縮與均線距離），用於二維對照驗證。"""
     if len(df) < 25:
         return []
-    open_ = df["Open"].to_numpy(float)
-    high = df["High"].to_numpy(float)
-    low = df["Low"].to_numpy(float)
-    close = df["Close"].to_numpy(float)
-    vol = df["Volume"].to_numpy(float)
+    open_, high, low, close, vol, tov = _ohlc_arrays(df, use_adj=params.use_adj_ohlc)
     ma5 = sma(close, 5)
     ma10 = sma(close, 10)
     ma20 = sma(close, 20)
@@ -998,12 +1156,12 @@ def collect_post_spike_observations(
     dummy_bump = lambda _k: None  # noqa: E731
     # 不限制 pre_gain_20d 收集全樣本，方便後續切分低位階 vs 高位階
     scan_p = replace(params, max_pre_gain_20d=None)
-    tight_ma5_p = replace(params, stop_mode="ma5", min_stop_pct=0.025, max_stop_pct=0.060, target_r=2.0, time_bars=8)
+    tight_ma5_p = replace(params, stop_mode="ma5", min_stop_pct=0.025, max_stop_pct=0.060, exit_mode="r_target", target_r=2.0, time_bars=8)
     n = len(close)
     out: List[PostSpikeObs] = []
 
     for t0 in range(21, n - 1):
-        spike = _find_spike_at(t0, open_, high, low, close, vol, ma5, ma20, vol_ma20, scan_p, dummy_bump)
+        spike = _find_spike_at(t0, open_, high, low, close, vol, ma5, ma20, vol_ma20, scan_p, dummy_bump, turnover_arr=tov)
         if spike is None:
             continue
         spike_mid = 0.5 * (float(open_[t0]) + spike.spike_close)
@@ -1251,6 +1409,7 @@ def draw_trade_png(
     path: Optional[Path],
     trade_no: int,
     title_extra: str = "",
+    use_adj: bool = False,
 ) -> bytes:
     import matplotlib
 
@@ -1263,9 +1422,13 @@ def draw_trade_png(
     start, end = _trade_window(df, trade)
     window = df.iloc[start : end + 1]
     xs = list(range(len(window)))
-    o, h, l, c = window["Open"], window["High"], window["Low"], window["Close"]
+    if use_adj and "AdjClose" in window.columns:
+        o, h, l, c = window["AdjOpen"], window["AdjHigh"], window["AdjLow"], window["AdjClose"]
+        close_full = df["AdjClose"].astype(float)
+    else:
+        o, h, l, c = window["Open"], window["High"], window["Low"], window["Close"]
+        close_full = df["Close"].astype(float)
     vol = window["Volume"]
-    close_full = df["Close"].astype(float)
 
     fig, (ax, axv) = plt.subplots(
         2,
@@ -1532,16 +1695,16 @@ def write_report_html(
         st_dt = df.index[sp.spike_idx]
         et_dt = df.index[t.exec_entry_idx]
         xt_dt = df.index[t.exit_idx]
-        cls = "pnl-win" if t.pnl_points > 0 else ("pnl-flat" if t.pnl_points == 0 else "pnl-loss")
+        cls = "pnl-win" if t.net_pnl_pct > 0 else ("pnl-flat" if t.net_pnl_pct == 0 else "pnl-loss")
         risk = t.entry_price - t.stop_price
         label = f"{hit.row['code']} {hit.row['name']}"
         if embed:
-            png_bytes = draw_trade_png(df, t, None, i, title_extra=label)
+            png_bytes = draw_trade_png(df, t, None, i, title_extra=label, use_adj=params.use_adj_ohlc)
             b64 = base64.b64encode(png_bytes).decode("ascii")
             img_src = f"data:image/png;base64,{b64}"
         else:
             img_name = f"t{i:02d}_{hit.row['code']}_{et_dt.strftime('%Y%m%d')}.png"
-            draw_trade_png(df, t, path.parent / "img" / img_name, i, title_extra=label)
+            draw_trade_png(df, t, path.parent / "img" / img_name, i, title_extra=label, use_adj=params.use_adj_ohlc)
             img_src = f"img/{escape(img_name)}"
 
         pre_tag = (
@@ -1549,23 +1712,25 @@ def write_report_html(
             if sp.pre_gain_20d is not None
             else ""
         )
+        tgt_txt = f"{t.target_price:.2f}" if t.target_price > 0 else f"無上限(沿MA{params.trail_ma})"
+        held_bars = t.exit_idx - t.exec_entry_idx
         cards.append(
             "<article class='trade-card'>"
             "<header class='card-header'>"
             f"<div class='card-title'><span class='trade-no'>#{i} · {escape(label)}</span>"
-            f"<span class='trade-time'>爆量 {st_dt.strftime('%Y-%m-%d')} → 進場 {et_dt.strftime('%Y-%m-%d')} → 出場 {xt_dt.strftime('%m-%d')}</span></div>"
-            f"<div class='card-pnl {cls}'>{t.pnl_pct*100:+.2f}% ({t.pnl_r:+.2f}R)</div>"
+            f"<span class='trade-time'>爆量 {st_dt.strftime('%Y-%m-%d')} → 進場 {et_dt.strftime('%Y-%m-%d')} → 出場 {xt_dt.strftime('%Y-%m-%d')}（持有 {held_bars} 日）</span></div>"
+            f"<div class='card-pnl {cls}'>扣費淨 {t.net_pnl_pct*100:+.2f}% ({t.net_pnl_r:+.2f}R) <span style='font-size:12px;color:#8b949e'>稅前 {t.pnl_pct*100:+.2f}%</span></div>"
             "</header>"
             f"<div class='tags'><span class='tag'>{escape(hit.row['symbol'])}</span>"
             f"<span class='tag'>{escape(t.exit_reason)}</span>"
-            f"<span class='tag'>爆量 {sp.vol_mult_prev:.1f}x (+{sp.spike_ret*100:.1f}%)</span>"
+            f"<span class='tag'>爆量 {sp.vol_mult_prev:.1f}x / {sp.vol_mult_ma20:.1f}x均量 (+{sp.spike_ret*100:.1f}%)</span>"
             f"<span class='tag' style='color:#f472b6'>量縮至 {sig.vol_ratio_spike*100:.1f}% (前日比 {sig.vol_ratio_prev*100:.1f}%)</span>"
             f"<span class='tag'>等 {sig.wait_days} 日</span>"
             f"<span class='tag'>Low距MA5 {sig.ma5_low_gap*100:+.2f}% / 收距MA5 {sig.ma5_close_gap*100:+.2f}%</span>"
             f"{pre_tag}</div>"
             "<pre class='trade-detail'>"
             f"entry {t.entry_price:.2f}  stop {t.stop_price:.2f} (−{risk:.2f} / {risk/t.entry_price*100:.1f}%)  "
-            f"target {t.target_price:.2f}  exit {t.exit_price:.2f} ({t.exit_reason})\n"
+            f"target {tgt_txt}  exit {t.exit_price:.2f} ({t.exit_reason})\n"
             f"爆量日 {st_dt.strftime('%Y-%m-%d')} 收 {sp.spike_close:.2f} 低 {sp.spike_low:.2f} "
             f"成交額 {sp.turnover/1e8:.2f}億 ({sp.vol_mult_ma20:.1f}x MA20量)\n"
             f"五日線 MA5 {sig.ma5:.2f} / MA10 {sig.ma10:.2f} / MA20 {sig.ma20:.2f}\n"
@@ -1582,25 +1747,35 @@ def write_report_html(
         if params.max_pre_gain_20d is not None
         else "（不限前 20 日漲幅）"
     )
-    exit_desc = (
-        f"停利 {params.target_r:g}R 或持有 {params.time_bars} 日收盤時間出場"
-        if params.exit_mode == "r_target"
-        else f"收盤跌破五日線（Close &lt; MA5）移動出場，或最多持有 {params.time_bars} 日"
-    )
+    if params.exit_mode == "r_target":
+        exit_desc = f"停利 {params.target_r:g}R 或持有 {params.time_bars} 日收盤時間出場"
+    elif params.exit_mode == "grace_ma_trail":
+        exit_desc = (
+            f"前 <code>{params.grace_bars}</code> 日寬限期僅守結構停損防洗盤；滿 <code>{params.grace_bars}</code> 日起若收盤跌破 "
+            f"<code>MA{params.trail_ma}</code> 則汰弱／移動停利出場（<strong>不設停利上限</strong>，捕捉右尾大波段，最長持有 {params.time_bars} 日）"
+        )
+    else:
+        exit_desc = f"收盤跌破五日線（Close &lt; MA5）移動出場，或最多持有 {params.time_bars} 日"
 
-    stop_desc = (
-        "爆量長紅最低點 <code>spike_low</code>"
-        if params.stop_mode == "spike_low"
-        else f"緊貼五日線 <code>min(Low[t], MA5[t]) × (1 − {params.stop_buffer*100:.1f}%)</code>"
-    )
+    if params.stop_mode == "close_spike":
+        stop_desc = (
+            f"<strong>收盤結構停損</strong>（收盤跌破爆量紅 K 低點 <code>spike_low</code> 或 <code>−{params.max_stop_pct*100:.1f}%</code> 出場，"
+            f"另設盤中閃崩硬停損 <code>−{params.disaster_stop_pct*100:.1f}%</code>，避開盤中下影線洗盤）"
+        )
+    elif params.stop_mode == "spike_low":
+        stop_desc = f"盤中觸及爆量長紅最低點 <code>spike_low</code>（限制於 <code>{params.min_stop_pct*100:.1f}%～{params.max_stop_pct*100:.1f}%</code>）"
+    else:
+        stop_desc = f"緊貼五日線 <code>min(Low[t], MA5[t]) × (1 − {params.stop_buffer*100:.1f}%)</code>"
+
+    rising_txt = f" 且 <code>MA{params.market_ma}</code> 當日上彎" if params.market_ma_rising else ""
     mkt_desc = (
-        f"<li><b>大盤多頭濾網</b>：訊號當日加權指數 <code>^TWII 收盤 &gt; MA{params.market_ma}</code>（排除大盤空頭段逆勢接刀，零未來函數）。</li>"
+        f"<li><b>大盤多頭濾網</b>：訊號當日加權指數 <code>^TWII 收盤 &gt; MA{params.market_ma}</code>{rising_txt}（排除空頭與死貓跳逆勢接刀，零未來函數）。</li>"
         if params.market_ma > 0
         else "<li><b>大盤濾網</b>：關閉（全天候進場）。</li>"
     )
 
-    is_air = params.ma5_mode == "air_refuel"
-    if is_air:
+    tov_yi = params.min_spike_turnover / 1e8
+    if params.ma5_mode == "air_refuel":
         mode_title = "乾淨書本長相・高姿態量縮不碰線（空中加油 ≥5億）"
         ma5_rule_html = (
             f"<li><b>五日線高姿態鎖碼（空中加油）</b>：粉色五日線 <code>MA5[t] &gt; MA5[t−1]</code> 上彎，"
@@ -1609,12 +1784,19 @@ def write_report_html(
             "代表爆量後主力完全鎖碼不給五日線低接機會。</li>"
         )
         stat_subtitle = f"量縮 ≤ {params.max_vol_ratio*100:.0f}% + 高掛不碰五日線 ≥ +{params.min_close_ma5_gap*100:.1f}%"
+    elif params.ma5_mode == "above":
+        mode_title = f"優化波段旗艦版・{tov_yi:g}億機構突破量縮守五日線（沿 MA{params.trail_ma} 抱波段）"
+        ma5_rule_html = (
+            f"<li><b>統一五日線強勢守穩區</b>：粉色五日線 <code>MA5[t] &gt; MA5[t−1]</code> 上彎，"
+            f"收盤守穩五日線（<code>−{params.max_ma5_break*100:.1f}% ≤ Close[t]/MA5[t]−1 ≤ +{params.max_close_ma5_gap*100:.1f}%</code>），"
+            "<strong>不強迫最低價壓回碰線</strong>（同時涵蓋淺回踩與強勢高掛鎖碼，消除只買到轉弱次等股的逆向選擇）。</li>"
+        )
+        stat_subtitle = f"爆量 ≥{tov_yi:g}億 + 量縮 ≤{params.max_vol_ratio*100:.0f}% 守五日線上方 + {params.grace_bars}日汰弱/沿MA{params.trail_ma}抱波段"
     else:
-        tov_yi = params.min_spike_turnover / 1e8
         if tov_yi >= 9.5:
             mode_title = "乾淨書本長相・10億主流焦點回踩五日線"
         elif tov_yi >= 4.5:
-            mode_title = "乾淨書本長相・5億主力回踩五日線（預設主軌）"
+            mode_title = "乾淨書本長相・5億主力回踩五日線（短打對照）"
         else:
             mode_title = "爆量起漲 → 量縮回踩五日線（書中標準版）"
         ma5_rule_html = (
@@ -1629,6 +1811,8 @@ def write_report_html(
         f"不准收黑實體 <code>&gt; {params.max_consol_bear_body*100:.1f}%</code> 長黑倒貨 K"
         + ("、且收盤須守在爆量紅 K 實體中值以上（橫盤等五日線追上）" if params.hold_spike_mid else "")
     )
+    adj_note = "已啟用還原權息（AdjOHLC）消除除息假破線，成交額維持歷史當日真實金額；" if params.use_adj_ohlc else ""
+    reason_summary = " · ".join(f"{k} {v}" for k, v in sorted(reasons.items(), key=lambda kv: -kv[1])) or "無"
 
     html = f"""<!DOCTYPE html>
 <html lang="zh-Hant"><head>
@@ -1665,7 +1849,7 @@ code{{font-size:12px;background:#0d1117;padding:1px 5px;border-radius:4px;color:
 <section class="summary">
 <h1>台股日線「{escape(mode_title)}」回測報告</h1>
 <p class="muted">{escape(period)} · 事前選股基準日 {escape(date)} · 掃描 {len(universe)} 檔普通股（末名基準日成交額約 {cutoff:.2f} 億）</p>
-<h2>量化規則（對齊《社畜的財務自由計畫》Kuk Young G&amp;M 乾淨長相・零未來函數）</h2>
+<h2>量化規則（經 2022–2026 五年樣本內外驗證・零未來函數）</h2>
 <ol class="rules">
 <li><b>爆量起漲日 (t0)</b>：日成交量 <code>Vol[t0] ≥ {params.min_spike_mult:g} × Vol[t0−1]</code>（比前日增加 {(params.min_spike_mult-1)*100:.0f}% 以上），
 且 <code>Vol[t0] ≥ {params.min_vol_ma20_mult:g} × 前20日均量</code>、當日成交額 <code>≥ {params.min_spike_turnover/1e8:.2f} 億</code>；
@@ -1673,30 +1857,30 @@ code{{font-size:12px;background:#0d1117;padding:1px 5px;border-radius:4px;color:
 <li><b>量縮整理日 (t ∈ t0+1..t0+{params.max_wait})</b>：{ref_desc} <code>≤ {params.max_vol_ratio*100:.0f}%</code>{clean_consol_desc}；排除單日漲跌幅 <code>≥ {params.limit_up_guard*100:.1f}%</code> 的漲跌停鎖死無量棒。</li>
 {ma5_rule_html}
 {mkt_desc}
-<li><b>進出場與風控</b>：進場方式 <code>{escape(params.entry_mode)}</code>；初始停損設於 {stop_desc}（限制於進場價下方 <code>{params.min_stop_pct*100:.1f}%～{params.max_stop_pct*100:.1f}%</code>，跳空跌破以開盤價成交）；{exit_desc}。</li>
+<li><b>進出場與風控</b>：進場方式 <code>{escape(params.entry_mode)}</code>；停損設於 {stop_desc}；{exit_desc}。</li>
 </ol>
-<p class="note">未扣手續費與交易稅。圖中粉紅粗線＝五日線（MA5），紅K＝上漲、藍K＝下跌；下方成交量橘柱＝t0 爆量日、粉紅柱＝量縮進場日，並標示爆量日 25% 與 12% 量縮水位線。</p>
+<p class="note">{adj_note}已內建扣除台股來回交易成本 <b>{params.cost_pct*100:.2f}%</b>（證交稅 0.3%＋手續費＋滑價）。圖中粉紅粗線＝五日線（MA5）、淺藍＝十日線（MA10）、黃線＝月線（MA20）、紫線＝季線（MA60）。</p>
 <h2>主策略回測統計（{escape(stat_subtitle)}）</h2>
 <p class="muted">漏斗：原始倍量 {fun.get('vol_spike_raw', 0)} → 通過爆量起漲 {fun.get('spike_ok', 0)} → 出現量縮 {fun.get('vol_shrunk', 0)} → 原始訊號 {fun.get('entry', 0)} → 區間與大盤濾網後成交 {stats['count']}
-（均量不足 {fun.get('fail_vol_ma20', 0)} · 成交額不足 {fun.get('fail_turnover', 0)} · 非強勢紅K {fun.get('fail_spike_bull', 0)} · 壓MA20下 {fun.get('fail_spike_above_ma20', 0)} · 長上影 {fun.get('fail_spike_wick', 0)} · 次日爆量倒貨 {fun.get('consol_dump_vol', 0)} · 破紅K中值 {fun.get('broke_spike_mid', 0)} · 長黑倒貨 {fun.get('consol_long_black', 0)} · 離MA5太遠 {fun.get('ma5_too_far', 0)} · 未達高姿態 {fun.get('not_high_tight', 0)} · 跌破MA5 {fun.get('ma5_broken', 0)} · 漲停鎖量 {fun.get('limit_up_locked', 0)} · 逾時 {fun.get('wait_timeout', 0)} · 大盤MA下剔除 {fun.get('market_below_ma', 0)}）
-<br/>出場分佈：停利 {reasons.get('target', 0)} · 停損 {reasons.get('stop', 0)} · 破MA5 {reasons.get('ma5_break', 0)} · 時間 {reasons.get('time', 0)} · 未平 {reasons.get('open', 0)}
+（均量不足 {fun.get('fail_vol_ma20', 0)} · 成交額不足 {fun.get('fail_turnover', 0)} · 非強勢紅K {fun.get('fail_spike_bull', 0)} · 壓MA20下 {fun.get('fail_spike_above_ma20', 0)} · 長上影 {fun.get('fail_spike_wick', 0)} · 次日爆量倒貨 {fun.get('consol_dump_vol', 0)} · 破紅K中值 {fun.get('broke_spike_mid', 0)} · 長黑倒貨 {fun.get('consol_long_black', 0)} · 離MA5太遠 {fun.get('ma5_too_far', 0)} · 未達高姿態 {fun.get('not_high_tight', 0)} · 跌破MA5 {fun.get('ma5_broken', 0)} · 漲停鎖量 {fun.get('limit_up_locked', 0)} · 逾時 {fun.get('wait_timeout', 0)} · 大盤濾網剔除 {fun.get('market_below_ma', 0)}）
+<br/>出場分佈：{escape(reason_summary)}
 <br/>進場後順向表現：隔日上漲率 {_fmt_rate(stats.get('fwd_1d_win'))} · +1d {_fmt_pct(stats.get('fwd_1d'))} · +3d {_fmt_pct(stats.get('fwd_3d'))} · +5d {_fmt_pct(stats.get('fwd_5d'))} · +10d {_fmt_pct(stats.get('fwd_10d'))}</p>
 <div class="cards">
 <div class="card">訊號筆數<b>{stats['count']}</b></div>
-<div class="card">總 R<b>{stats['total_r']:+.2f}R</b></div>
-<div class="card">平均期望 R<b>{stats['avg_r']:+.2f}R</b></div>
-<div class="card">最大回撤<b>{stats['max_drawdown_r']:.2f}R</b></div>
-<div class="card">已平勝率<b>{stats['closed_win_rate']:.1f}%</b></div>
-<div class="card">平均報酬<b class="{'pnl-win' if stats['avg_pct']>=0 else 'pnl-loss'}">{stats['avg_pct']*100:+.2f}%</b></div>
-<div class="card">中位數<b class="{'pnl-win' if stats['median_pct']>=0 else 'pnl-loss'}">{stats['median_pct']*100:+.2f}%</b></div>
-<div class="card">最佳單筆<b class="pnl-win">{stats['best_pct']*100:+.2f}%</b></div>
-<div class="card">最差單筆<b class="pnl-loss">{stats['worst_pct']*100:+.2f}%</b></div>
-<div class="card">觸發檔數<b>{len({h.row['code'] for h in hits})}</b></div>
+<div class="card">扣費淨均報酬<b class="{'pnl-win' if stats['net_avg_pct']>=0 else 'pnl-loss'}">{stats['net_avg_pct']*100:+.2f}%</b></div>
+<div class="card">扣費淨 PF<b>{stats['net_pf']:.2f}</b></div>
+<div class="card">扣費總 R<b class="{'pnl-win' if stats['net_total_r']>=0 else 'pnl-loss'}">{stats['net_total_r']:+.2f}R</b></div>
+<div class="card">統計 t 值<b>{stats['net_t_stat']:+.2f}</b></div>
+<div class="card">扣費勝率<b>{stats['net_closed_win_rate']:.1f}%</b></div>
+<div class="card">稅前均報酬<b class="{'pnl-win' if stats['avg_pct']>=0 else 'pnl-loss'}">{stats['avg_pct']*100:+.2f}%</b></div>
+<div class="card">最大回撤<b>{stats['net_max_drawdown_r']:.2f}R</b></div>
+<div class="card">最佳單筆(淨)<b class="pnl-win">{stats['net_best_pct']*100:+.2f}%</b></div>
+<div class="card">最差單筆(淨)<b class="pnl-loss">{stats['net_worst_pct']*100:+.2f}%</b></div>
 </div>
-<p class="muted">同日進場均分 1R 試算：總計 {stats['shared_total_r']:+.2f}R，最大回撤 {stats['shared_drawdown_r']:.2f}R。</p>
+<p class="muted">同日進場均分 1R 試算（稅前）：總計 {stats['shared_total_r']:+.2f}R，最大回撤 {stats['shared_drawdown_r']:.2f}R。</p>
 </section>
 {_render_grid_html(grid)}
-{''.join(cards) or "<div class='empty'>此區間與參數下無符合訊號（可放寬 --max-vol-ratio 或 --spike-mult 對照）</div>"}
+{''.join(cards) or "<div class='empty'>此區間與參數下無符合訊號（如大盤處於季線空頭保護期或條件較嚴格）</div>"}
 </div></body></html>
 """
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -1732,8 +1916,10 @@ def dump_results_json(
                 "signal_date": df.index[sig.entry_idx].strftime("%Y-%m-%d"),
                 "entry_date": df.index[t.exec_entry_idx].strftime("%Y-%m-%d"),
                 "exit_date": df.index[t.exit_idx].strftime("%Y-%m-%d"),
+                "held_bars": t.exit_idx - t.exec_entry_idx,
                 "wait_days": sig.wait_days,
                 "spike_mult_prev": sp.vol_mult_prev,
+                "spike_mult_ma20": sp.vol_mult_ma20,
                 "spike_ret": sp.spike_ret,
                 "spike_turnover": sp.turnover,
                 "pre_gain_20d": sp.pre_gain_20d,
@@ -1747,7 +1933,9 @@ def dump_results_json(
                 "exit": t.exit_price,
                 "reason": t.exit_reason,
                 "pnl_pct": t.pnl_pct,
+                "net_pnl_pct": t.net_pnl_pct,
                 "pnl_r": t.pnl_r,
+                "net_pnl_r": t.net_pnl_r,
                 "fwd_1d": t.fwd_1d,
                 "fwd_3d": t.fwd_3d,
                 "fwd_5d": t.fwd_5d,
@@ -1767,22 +1955,22 @@ def dump_results_json(
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
-    ap = argparse.ArgumentParser(description="台股日線「爆量後量縮回踩五日線 / 高姿態空中加油」乾淨書本長相雙軌回測")
+    ap = argparse.ArgumentParser(description="台股日線「機構爆量量縮守五日線 → 無上限波段追蹤」回測與實證驗證")
     ap.add_argument(
         "--preset",
-        choices=["liquid", "liquid10", "air_refuel", "book"],
-        default="liquid",
-        help="預設策略：liquid=5億主力回踩(預設), liquid10=10億焦點回踩, air_refuel=5億高姿態空中加油, book=書中6x/25%回踩",
+        choices=["swing", "swing10", "liquid", "liquid10", "air_refuel", "book"],
+        default="swing",
+        help="策略預設：swing=15億機構波段旗艦(預設), swing10=10億機構波段, liquid=舊版5億短打, liquid10=舊版10億短打, air_refuel=空中加油短打, book=書本字面",
     )
     ap.add_argument("--date", default="", help="事前選股基準日 YYYYMMDD（建議設在 --start 之前避免事後選股）")
     ap.add_argument("--limit", type=int, default=0, help="基準日成交額前 N 檔普通股；預設 0 = 全市場上市櫃普通股")
     ap.add_argument("--min-price", type=float, default=12.0, help="基準日最低股價門檻，預設 12 元")
-    ap.add_argument("--max-price", type=float, default=1000.0, help="基準日最高股價門檻，預設 1000 元；0 不限")
+    ap.add_argument("--max-price", type=float, default=0.0, help="基準日最高股價門檻，預設 0 = 不限（納入千金主流領頭羊）")
     ap.add_argument("--days", type=int, default=180, help="回測最近 N 日進場訊號（有 --start/--end 時忽略）")
     ap.add_argument("--start", default="", help="回測進場起日 YYYY-MM-DD（含）")
     ap.add_argument("--end", default="", help="回測截止日 YYYY-MM-DD（含）")
-    ap.add_argument("--range", dest="range_", default="1y", help="Yahoo 日 K 下載區間，預設 1y")
-    ap.add_argument("--ma5-mode", choices=["touch", "air_refuel"], default=None, help="覆寫五日線模式")
+    ap.add_argument("--range", dest="range_", default="5y", help="Yahoo 日 K 下載區間，預設 5y")
+    ap.add_argument("--ma5-mode", choices=["touch", "air_refuel", "above"], default=None, help="覆寫五日線模式")
     ap.add_argument("--spike-mult", type=float, default=None, help="覆寫爆量日相對前一日倍數")
     ap.add_argument("--vol-ma20-mult", type=float, default=None, help="覆寫爆量日相對前20日均量倍數")
     ap.add_argument("--min-turnover", type=float, default=None, help="覆寫爆量日最低成交額（元）")
@@ -1792,20 +1980,23 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     ap.add_argument("--shrink-ref", choices=["spike", "prev"], default=None, help="覆寫量縮比較基準")
     ap.add_argument("--max-wait", type=int, default=None, help="覆寫爆量後最多觀察幾個交易日")
     ap.add_argument("--low-ma5-gap", type=float, default=None, help="touch 模式最低價距 MA5 上限")
-    ap.add_argument("--close-ma5-gap", type=float, default=None, help="touch 模式收盤價距 MA5 上限")
+    ap.add_argument("--close-ma5-gap", type=float, default=None, help="touch / above 模式收盤價距 MA5 上限")
     ap.add_argument("--min-low-ma5-gap", type=float, default=None, help="air_refuel 模式最低價距 MA5 下限")
     ap.add_argument("--min-close-ma5-gap", type=float, default=None, help="air_refuel 模式收盤價距 MA5 下限")
     ap.add_argument("--ma5-break", type=float, default=None, help="收盤跌破 MA5 容許度")
     ap.add_argument("--market-ma", type=int, default=None, help="加權指數 ^TWII 收盤須 > MA(N)；設 0 關閉")
     ap.add_argument("--entry-mode", choices=["close", "next_open"], default=None, help="進場時機：close 或 next_open")
-    ap.add_argument("--stop-mode", choices=["spike_low", "ma5"], default=None, help="停損基準：spike_low 或 ma5")
-    ap.add_argument("--exit-mode", choices=["r_target", "ma5_trail"], default=None, help="出場模式")
+    ap.add_argument("--stop-mode", choices=["spike_low", "close_spike", "ma5"], default=None, help="停損基準")
+    ap.add_argument("--exit-mode", choices=["r_target", "ma5_trail", "grace_ma_trail"], default=None, help="出場模式")
+    ap.add_argument("--grace-bars", type=int, default=None, help="grace_ma_trail 寬限交易日數")
+    ap.add_argument("--trail-ma", type=int, default=None, help="grace_ma_trail 追蹤均線天數（如 10 或 20）")
     ap.add_argument("--target-r", type=float, default=None, help="停利 R 倍數")
-    ap.add_argument("--time-bars", type=int, default=None, help="時間出場交易日數")
+    ap.add_argument("--time-bars", type=int, default=None, help="最長持有交易日數")
+    ap.add_argument("--cost-pct", type=float, default=None, help="來回交易成本比例，預設 0.0055 (0.55%)")
     ap.add_argument("--grid", action="store_true", help="計算並輸出（量縮比例 × 五日線距離）二維實證表")
-    ap.add_argument("--workers", type=int, default=6, help="平行下載執行緒數，預設 6")
+    ap.add_argument("--workers", type=int, default=8, help="平行下載執行緒數，預設 8")
     ap.add_argument("--cache-dir", default="", help="日 K JSON 本地快取目錄（加速多組參數重複驗證）")
-    ap.add_argument("--pages", action="store_true", help="依 preset 自動輸出至 docs/tw-vol-shrink-{liquid,air,ma5}/index.html")
+    ap.add_argument("--pages", action="store_true", help="依 preset 自動輸出至 docs/tw-vol-shrink-*/index.html")
     ap.add_argument("--embed", action="store_true", help="將 K 線圖以 Base64 內嵌於單一 HTML")
     ap.add_argument("--html", default="", help="自訂 HTML 輸出路徑")
     ap.add_argument("--json", dest="json_path", default="", help="自訂 JSON 輸出路徑")
@@ -1831,8 +2022,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         entry_mode=args.entry_mode,
         stop_mode=args.stop_mode,
         exit_mode=args.exit_mode,
+        grace_bars=args.grace_bars,
+        trail_ma=args.trail_ma,
         target_r=args.target_r,
         time_bars=args.time_bars,
+        cost_pct=args.cost_pct,
     )
 
     sess = _make_session()
@@ -1863,8 +2057,9 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return 1
     print(
         f"preset={args.preset} mode={params.ma5_mode} universe date={date} kept={len(universe)} dropped={len(dropped)} "
-        f"start={start} end={end} days={days} spike>={params.min_spike_mult}x tov>={params.min_spike_turnover/1e8:.2f}億 "
-        f"shrink<={params.max_vol_ratio:.0%} market_ma={params.market_ma} stop={params.stop_mode}"
+        f"start={start} end={end} days={days} spike>={params.min_spike_mult}x/{params.min_vol_ma20_mult}xMA20 "
+        f"tov>={params.min_spike_turnover/1e8:.2f}億 shrink<={params.max_vol_ratio:.0%} "
+        f"market_ma={params.market_ma}{'(↑)' if params.market_ma_rising else ''} stop={params.stop_mode} exit={params.exit_mode}"
     )
 
     cache_dir = Path(args.cache_dir).resolve() if args.cache_dir else None
@@ -1879,11 +2074,15 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             grid_bull_dates = {
                 twii_df.index[i].date()
                 for i in range(ma_n, len(twii_df))
-                if not np.isnan(twii_ma[i]) and twii_c[i] > twii_ma[i]
+                if not np.isnan(twii_ma[i])
+                and twii_c[i] > twii_ma[i]
+                and (not params.market_ma_rising or (i > ma_n and not np.isnan(twii_ma[i - 1]) and twii_ma[i] > twii_ma[i - 1]))
             }
             if params.market_ma > 0:
                 market_bull_dates = grid_bull_dates
-            print(f"index ^TWII bars={len(twii_df)} bull_days(>MA{ma_n})={len(grid_bull_dates)}")
+            print(
+                f"index ^TWII bars={len(twii_df)} bull_days(>MA{ma_n}{'↑' if params.market_ma_rising else ''})={len(grid_bull_dates)}"
+            )
     except Exception as exc:  # noqa: BLE001
         if params.market_ma > 0:
             raise RuntimeError(f"無法取得 ^TWII 大盤資料: {exc}") from exc
@@ -1906,7 +2105,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 errors += 1
             else:
                 bars_by_code[code] = backtest_bars(df, end=end)
-            if idx % 200 == 0 or idx == len(universe):
+            if idx % 300 == 0 or idx == len(universe):
                 print(f"  fetched [{idx}/{len(universe)}] ok={len(bars_by_code)} err={errors}")
 
     hits: List[TwHit] = []
@@ -1936,9 +2135,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     hits.sort(key=lambda h: (h.df.index[h.trade.exec_entry_idx], h.row["code"]))
     stats = summarize_hits(hits)
     print(
-        f"done stocks={len(bars_by_code)} trades={stats['count']} closed_WR={stats['closed_win_rate']:.1f}% "
-        f"avg={stats['avg_pct']*100:+.2f}% avg_R={stats['avg_r']:+.2f}R total_R={stats['total_r']:+.2f}R "
-        f"DD={stats['max_drawdown_r']:.2f}R fwd1d={_fmt_pct(stats['fwd_1d'])} fwd5d={_fmt_pct(stats['fwd_5d'])}"
+        f"done stocks={len(bars_by_code)} trades={stats['count']} "
+        f"gross_avg={stats['avg_pct']*100:+.2f}% | NET(after {params.cost_pct*100:.2f}%): "
+        f"WR={stats['net_closed_win_rate']:.1f}% net_avg={stats['net_avg_pct']*100:+.2f}% "
+        f"PF={stats['net_pf']:.2f} net_total_R={stats['net_total_r']:+.2f}R DD={stats['net_max_drawdown_r']:.2f}R "
+        f"t={stats['net_t_stat']:+.2f} best={stats['net_best_pct']*100:+.2f}%"
     )
 
     grid_data = build_verification_grid(all_obs, use_market_bull=params.market_ma > 0) if args.grid else None

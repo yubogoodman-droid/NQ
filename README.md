@@ -113,34 +113,35 @@ python3 examples/test_tw_1h_reclaim.py
 
 月報預覽：https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-1h-reclaim-30d/view.html
 
-## 台股日線「爆量後量縮回踩五日線 / 空中加油」雙軌策略（乾淨書本長相版）
+## 台股日線「爆量後量縮守五日線 → 機構波段追蹤」策略（五年樣本內外驗證版）
 
-對齊《社畜的財務自由計畫》p.142–143 Kuk Young G&M 幾何長相（零未來函數、事前選股名單、同日先判停損保守成交），強制加入 **4 項乾淨長相濾網**：爆量日收強勢實體紅 K（漲幅 `≥ 5%`、收振幅 `≥ 65%` 且站上 `MA20`）、整理期間禁止爆出 `≥ 85%` 爆量日出貨巨量、禁止收黑實體 `> 2.5%` 吞噬長黑、且收盤須守在爆量紅 K 實體中值以上（橫盤等粉色五日線追上）。實證顯示決定勝率的核心分水嶺為**爆量日成交額（排除 5,000 萬級冷門一日遊）**：
-
-- **主軌預設 `--preset liquid`（5 億主力回踩五日線）**：爆量 `≥ 4x`、`≥ 2x` 20日均量、**成交額 `≥ 5 億`**；5 日內量縮至 `≤ 35%`、碰上彎 `MA5` 守穩；停損守爆量紅 K 低點（3%～7%），`1.5R / 5d`。
-  - 全年事前（2026-01-26～12-24，`20260123` 1,794 檔，全天候）：**20 筆、勝率 55.0%、+7.17R（單筆平均 +1.66% / +0.36R）、最大回撤 4.21R、+5d 平均 +1.96%**（其中量縮 `< 25%` 碰線達 **66.7% 勝率、+0.51R**）。
-- **精選焦點 `--preset liquid10`（10 億主流焦點回踩五日線）**：同上但爆量成交額拉高至 **`≥ 10 億`**。
-  - 全年事前（全天候）：**10 筆、勝率 60.0%、+5.85R（單筆平均 +2.74% / +0.58R）、最大回撤僅 1.51R、+5d 平均 +2.33%**（其中量縮 `< 25%` 碰線達 **75.0% 勝率、隔日 +1.75%、+0.63R**；對照量縮不足 `≥ 40%` 僅 25% 勝率、−0.41R）。
-- **副軌狙擊 `--preset air_refuel`（5 億高姿態空中加油）**：乾淨書本長相 + 爆量 `≥ 6x`、`≥ 5 億` + 5 日內極致量縮 `≤ 25%` 且**完全不碰五日線**（`Low > MA5×1.015`、`Close ≥ MA5×1.055`）。
-  - 全年事前（全天候）：**6 筆、勝率 100.0%（6 勝 0 敗）、+7.54R（單筆平均 +8.80% / +1.26R）、最大回撤 0.00R、隔日 +6.48%**。
+從《社畜的財務自由計畫》p.142–143 Kuk Young G&M 型態出發，經 **2022–2026 五年全市場（2022–2024 訓練集 ＋ 2025–2026 樣本外盲測，內建扣除 0.55% 來回證交稅／手續費／滑價）** 實證診斷與結構優化：
+- **原版短打瓶頸（`liquid` 5億回踩 + `1.5R / 5日`）**：五年 211 筆扣費後單筆淨均僅 **`−0.02%`（Net PF `0.99`、`+1.9R`、`t = −0.06`）**——主因是 5 日／1.5R 提早砍斷右尾大飆股、強迫壓回碰五日線造成次等股逆向選擇、盤中窄停損易被下影線洗出，且未過濾 2022 空頭年。
+- **優化旗艦預設 `--preset swing`（15 億機構波段追蹤版）**：
+  1. **還原權息＋真實歷史成交額分離**：以 `AdjOHLC` 消除 6–9 月除息假破線，成交額維持當日真實 `Close × Volume`，並解除 `1,000 元` 股價上限納入千金主流領頭羊。
+  2. **真機構爆量門檻**：`Vol[t0] ≥ 3.5 × 前20日均量` 且 `≥ 3.0 × 前日量`、**爆量日成交額 `≥ 15 億`**。
+  3. **統一五日線強勢守穩區（`ma5_mode=above`）**：5 日內量縮至 `≤ 40%`、收盤守上彎 `MA5`（`−1% ～ +9%`），不強迫最低價跌回碰線。
+  4. **大盤季線多頭上彎濾網**：訊號日加權 `^TWII > MA60` 且 `MA60` 上揚（2022 大空頭年自動縮減至僅出手 2 筆）。
+  5. **收盤結構停損 ＋ 15 日汰弱／沿 `MA10` 無上限抱波段**：前 15 日僅守收盤破爆量低點（上限 `−8%`、盤中閃崩硬停 `−10%`）防下影線洗盤；滿 15 日起若 `Close < MA10` 則汰弱／移動停利出場，不設停利天花板。
+  - **五年事前名單驗證（`2022-01-04 ～ 2026-12-31`，`20220103` 基準 1,579 檔，已扣 0.55% 稅費）**：**101 筆、扣費勝率 45.5%、單筆淨均 `+3.80%`（稅前 `+4.35%`）、Net PF `2.22`、累計 `+61.13R`、最大回撤 `8.82R`、`t = +2.30`**；其中 **2025–2026 樣本外 42 筆：勝率 50.0%、單筆淨均 `+3.53%`、Net PF `2.22`、`+25.59R`**（3 槽位實盤資金模擬：五年總報酬 **`+97.8%`**、年化 **`+14.6%`**、MaxDD **`20.1%`**、資金平均動用率僅 `29.1%`）。
 
 ```bash
-# 主軌預設：5 億主力乾淨長相回踩五日線（輸出至 docs/tw-vol-shrink-liquid/）
-python3 examples/tw_vol_shrink_ma5.py --preset liquid --date 20260123 --start 2026-01-26 --end 2026-12-24 --grid --pages
+# 優化旗艦預設：15 億機構突破量縮守五日線 → 沿 MA10 無上限抱波段（輸出至 docs/tw-vol-shrink-swing/）
+python3 examples/tw_vol_shrink_ma5.py --preset swing --range 5y --date 20220103 --start 2022-01-04 --end 2026-12-31 --grid --pages
 
-# 精選焦點：10 億主流焦點回踩五日線（輸出至 docs/tw-vol-shrink-ma5/）
-python3 examples/tw_vol_shrink_ma5.py --preset liquid10 --date 20260123 --start 2026-01-26 --end 2026-12-24 --grid --pages
-
-# 副軌狙擊：5 億高姿態量縮空中加油（輸出至 docs/tw-vol-shrink-air/）
-python3 examples/tw_vol_shrink_ma5.py --preset air_refuel --date 20260123 --start 2026-01-26 --end 2026-12-24 --pages
+# 舊版短打對照（5億回踩 / 10億回踩 / 5億空中加油，1.5R / 5日）
+python3 examples/tw_vol_shrink_ma5.py --preset liquid --range 1y --date 20260123 --start 2026-01-26 --end 2026-12-24 --grid --pages
+python3 examples/tw_vol_shrink_ma5.py --preset liquid10 --range 1y --date 20260123 --start 2026-01-26 --end 2026-12-24 --grid --pages
+python3 examples/tw_vol_shrink_ma5.py --preset air_refuel --range 1y --date 20260123 --start 2026-01-26 --end 2026-12-24 --pages
 
 # 離線單元測試（不打網路）
 python3 examples/test_tw_vol_shrink_ma5.py
 ```
 
-- [主軌 `liquid`（5 億主力）全年 20 筆乾淨 K 線預覽](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-vol-shrink-liquid/view.html) · [hits.json](docs/tw-vol-shrink-liquid/hits.json)
-- [精選 `liquid10`（10 億焦點）全年 10 筆 K 線＋二維矩陣預覽](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-vol-shrink-ma5/view.html) · [hits.json](docs/tw-vol-shrink-ma5/hits.json)
-- [副軌 `air_refuel`（5 億空中加油）全年 6 筆全勝 K 線預覽](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-vol-shrink-air/view.html) · [hits.json](docs/tw-vol-shrink-air/hits.json)
+- [優化旗艦 `swing`（15 億機構波段）2022–2026 五年 101 筆 K 線預覽](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-vol-shrink-swing/view.html) · [hits.json](docs/tw-vol-shrink-swing/hits.json)
+- [短打對照 `liquid`（5 億主力回踩）2026 全年 20 筆 K 線預覽](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-vol-shrink-liquid/view.html) · [hits.json](docs/tw-vol-shrink-liquid/hits.json)
+- [短打對照 `liquid10`（10 億焦點回踩）2026 全年 10 筆 K 線預覽](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-vol-shrink-ma5/view.html) · [hits.json](docs/tw-vol-shrink-ma5/hits.json)
+- [短打對照 `air_refuel`（5 億空中加油）2026 全年 6 筆 K 線預覽](https://htmlpreview.github.io/?https://raw.githubusercontent.com/yubogoodman-droid/NQ/main/docs/tw-vol-shrink-air/view.html) · [hits.json](docs/tw-vol-shrink-air/hits.json)
 
 ## 幣安黏帶三幕 Telegram（活盤優化版）
 
